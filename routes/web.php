@@ -197,6 +197,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
     Route::get('/orang-tua', [LoginController::class, 'portalOrangTua'])->name('orang-tua');
     Route::get('/portal-orang-tua', [LoginController::class, 'portalOrangTua'])->name('portal.orang-tua');
+    Route::get('/orang-tua/anak/{id}', [LoginController::class, 'getProfilAnak'])->name('orang-tua.anak');
 });
 
 // ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56) ───────

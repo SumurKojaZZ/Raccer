@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -747,6 +748,36 @@ class LoginController extends Controller
             $siswaList = DB::table('siswa')->where('id_keluarga', $idKeluarga)->get();
         }
 
+        // B-42: Child Switcher & Validasi Akses Data Anak (IDOR Protection)
+        $selectedChild = null;
+        if ($request->filled('anak_id')) {
+            $targetId = $request->input('anak_id');
+            $targetSiswa = Schema::hasTable('siswa') ? DB::table('siswa')->where('id_siswa', $targetId)->first() : null;
+
+            if ($targetSiswa) {
+                // Keamanan: Validasi kepemilikan keluarga (AC Gagal/Keamanan: HTTP 403)
+                if ((int)$targetSiswa->id_keluarga !== (int)$idKeluarga) {
+                    abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.');
+                }
+                $selectedChild = $targetSiswa;
+            } else {
+                abort(404, 'Data profil anak tidak ditemukan.');
+            }
+        } else {
+            // AC Utama: Tampilkan profil anak pertama secara default
+            $selectedChild = $siswaList->first();
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'selected_child' => $selectedChild,
+                    'all_children' => $siswaList,
+                ],
+            ]);
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -755,8 +786,54 @@ class LoginController extends Controller
             'keluarga',
             'primaryParent',
             'secondaryParent',
-            'siswaList'
+            'siswaList',
+            'selectedChild'
         ));
+    }
+
+    /**
+     * Endpoint API AJAX untuk mendapatkan profil spesifik anak di bawah keluarga (B-42).
+     */
+    public function getProfilAnak(Request $request, int|string $id): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        $idPengguna = session('id_pengguna');
+        if (!$idPengguna && Schema::hasTable('pengguna')) {
+            $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
+        }
+
+        $orangTua = null;
+        if (Schema::hasTable('orang_tua')) {
+            if ($idPengguna) {
+                $orangTua = DB::table('orang_tua')->where('id_pengguna', $idPengguna)->first();
+            }
+            if (!$orangTua) {
+                $orangTua = DB::table('orang_tua')->where('nama_lengkap', $user->name)->first();
+            }
+        }
+
+        $idKeluarga = $orangTua->id_keluarga ?? session('id_keluarga') ?? 1;
+
+        $targetSiswa = DB::table('siswa')->where('id_siswa', $id)->first();
+        if (!$targetSiswa) {
+            return response()->json(['success' => false, 'message' => 'Data profil anak tidak ditemukan.'], 404);
+        }
+
+        if ((int)$targetSiswa->id_keluarga !== (int)$idKeluarga) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.'
+            ], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $targetSiswa,
+        ]);
     }
 
     /**
