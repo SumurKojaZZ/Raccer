@@ -590,8 +590,9 @@ class TutorController extends Controller
         if ($tutorRecord) {
             if (!empty($tutorRecord->nama_lengkap)) {
                 $identifiers[] = $tutorRecord->nama_lengkap;
-                $parts = explode(' ', trim($tutorRecord->nama_lengkap));
-                if (!empty($parts[0])) {
+                $cleanNama = preg_replace('/^kak\s+/i', '', trim($tutorRecord->nama_lengkap));
+                $parts = explode(' ', trim($cleanNama));
+                if (!empty($parts[0]) && strcasecmp($parts[0], 'Kak') !== 0 && strcasecmp($parts[0], 'Tutor') !== 0) {
                     $identifiers[] = $parts[0];
                     $identifiers[] = 'Kak ' . $parts[0];
                 }
@@ -664,11 +665,10 @@ class TutorController extends Controller
 
         foreach ($identifiers as $ident) {
             $ident = trim((string) $ident);
-            if ($ident === '') continue;
+            if ($ident === '' || strcasecmp($ident, 'Kak') === 0 || strcasecmp($ident, 'Tutor') === 0) continue;
 
             if (strcasecmp($tutorJadwal, $ident) === 0
-                || stripos($tutorJadwal, $ident) !== false
-                || stripos($ident, $tutorJadwal) !== false) {
+                || (strlen($ident) >= 3 && (stripos($tutorJadwal, $ident) !== false || stripos($ident, $tutorJadwal) !== false))) {
                 return true;
             }
         }
@@ -764,6 +764,8 @@ class TutorController extends Controller
                 'jam_mulai' => $jadwal->jam_mulai ?? $jadwal->waktu_mulai,
                 'jam_selesai' => $jadwal->jam_selesai ?? $jadwal->waktu_selesai,
                 'lokasi' => $jadwal->lokasi,
+                'moda' => $jadwal->moda ?? 'Offline',
+                'link_kelas' => $jadwal->link_kelas ?? null,
                 'status' => $jadwal->status,
             ],
             'total_peserta' => $formattedPeserta->count(),
@@ -782,6 +784,129 @@ class TutorController extends Controller
     public function detailJadwal(Request $request, int $id): JsonResponse
     {
         return $this->getPesertaJadwal($request, $id);
+    }
+
+    /**
+     * Menautkan dan memperbarui tautan kelas online (Google Meet / Zoom).
+     * Backlog B-29: Menautkan dan memperbarui link kelas online.
+     *
+     * Acceptance Criteria:
+     * 1. [Utama] Pada detail jadwal kelas yang bermoda Online, Tutor pengampu (atau Admin) dapat memasukkan dan memperbarui URL ruang rapat (Google Meet/Zoom).
+     * 2. [Gagal] Sistem memvalidasi bahwa tautan yang dimasukkan berformat URL https://... yang sah; input bukan URL atau percobaan mengisi link pada kelas Offline ditolak.
+     * 3. [Keamanan] Tutor ditolak oleh server (HTTP 403) jika mencoba mengubah tautan pada jadwal kelas milik Tutor lain.
+     */
+    public function updateLinkKelas(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        // 1. Verifikasi Autentikasi
+        if (!Auth::check()) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
+                ], 401);
+            }
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+
+        // 2. Verifikasi Otorisasi: Khusus Tutor pengampu atau Admin
+        $isTutor = method_exists($user, 'isTutor')
+            ? $user->isTutor()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Tutor') === 0;
+
+        $isAdmin = method_exists($user, 'isAdmin')
+            ? $user->isAdmin()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
+
+        if (!$isTutor && !$isAdmin) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized. Akses ini khusus untuk Tutor pengampu atau Admin.',
+                ], 403);
+            }
+            abort(403, 'Akses ditolak. Tindakan ini hanya dapat dilakukan oleh Tutor pengampu atau Admin.');
+        }
+
+        // 3. Cari Jadwal Kelas
+        $jadwal = Jadwal::find($id);
+        if (!$jadwal) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Jadwal dengan ID {$id} tidak ditemukan.",
+                ], 404);
+            }
+            abort(404, "Jadwal dengan ID {$id} tidak ditemukan.");
+        }
+
+        // 4. Verifikasi Kepemilikan Jadwal: Tolak Tutor Lain (AC Keamanan: HTTP 403)
+        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+            $msg = 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk mengubah tautan kelas online pada jadwal milik Tutor lain.';
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 403);
+            }
+            abort(403, $msg);
+        }
+
+        // 5. Verifikasi Moda Kelas: Tolak Jika Kelas Offline (AC Gagal: Percobaan mengisi link pada kelas Offline ditolak)
+        $moda = trim((string) ($jadwal->moda ?? 'Offline'));
+        if (strcasecmp($moda, 'Online') !== 0) {
+            $msg = 'Percobaan mengisi link pada kelas Offline ditolak. Tautan ruang rapat hanya dapat diisi pada jadwal bermoda Online.';
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                    'errors' => [
+                        'link_kelas' => [$msg],
+                    ],
+                ], 422);
+            }
+            return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
+        }
+
+        // 6. Validasi Tautan URL: Wajib format URL sah dan diawali https:// (AC Gagal)
+        $link = trim((string) ($request->input('link_kelas') ?? $request->input('link') ?? $request->input('url') ?? ''));
+
+        $isHttps = str_starts_with(strtolower($link), 'https://');
+        $isValidUrl = filter_var($link, FILTER_VALIDATE_URL) !== false && $isHttps;
+
+        if (!$isValidUrl) {
+            $msg = 'Tautan kelas online tidak valid. URL harus merupakan tautan sah yang diawali dengan https:// (contoh: https://meet.google.com/... atau https://zoom.us/...).';
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                    'errors' => [
+                        'link_kelas' => [$msg],
+                    ],
+                ], 422);
+            }
+            return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
+        }
+
+        // 7. Simpan Tautan Kelas Online (AC Utama)
+        $jadwal->link_kelas = $link;
+        $jadwal->save();
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tautan kelas online berhasil diperbarui.',
+                'data' => [
+                    'id' => $jadwal->id,
+                    'kelas' => $jadwal->kelas ?? $jadwal->program,
+                    'moda' => $jadwal->moda,
+                    'link_kelas' => $jadwal->link_kelas,
+                ],
+            ]);
+        }
+
+        return back()->with('success', 'Tautan kelas online berhasil diperbarui.');
     }
 }
 

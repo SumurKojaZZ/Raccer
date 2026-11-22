@@ -1511,6 +1511,61 @@
                                 </div>
                             </div>
 
+                            {{-- Backlog B-29: Menautkan dan memperbarui link kelas online --}}
+                            @php
+                                $isOnline = strcasecmp((string)($modalJadwal->moda ?? 'Offline'), 'Online') === 0;
+                            @endphp
+                            @if ($isOnline)
+                                <div class="card border border-primary-subtle bg-primary-subtle bg-opacity-10 rounded-3 p-3 mb-3 section-link-online" id="sectionLinkOnline{{ $modalJadwal->id }}">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <i class="bi bi-camera-video-fill text-primary fs-5"></i>
+                                            <div>
+                                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.88rem;">Tautan Kelas Online (Google Meet / Zoom)</h6>
+                                                <small class="text-muted" style="font-size: 0.74rem;">Tutor pengampu dapat menautkan & memperbarui link ruang rapat</small>
+                                            </div>
+                                        </div>
+                                        @if(!empty($modalJadwal->link_kelas))
+                                            <a href="{{ $modalJadwal->link_kelas }}" target="_blank" rel="noopener noreferrer"
+                                               class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 btn-buka-ruang-rapat"
+                                               style="font-size: 0.78rem;" id="btnBukaLink{{ $modalJadwal->id }}">
+                                                <i class="bi bi-box-arrow-up-right"></i> Buka Ruang Rapat
+                                            </a>
+                                        @endif
+                                    </div>
+
+                                    <form action="{{ route('tutor.jadwal.link.store', $modalJadwal->id) }}" method="POST" class="form-link-online" data-jadwal-id="{{ $modalJadwal->id }}" id="formLinkOnline{{ $modalJadwal->id }}">
+                                        @csrf
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text bg-white border-end-0">
+                                                <i class="bi bi-link-45deg text-primary fs-6"></i>
+                                            </span>
+                                            <input type="url" name="link_kelas" class="form-control border-start-0 input-link-kelas"
+                                                   placeholder="https://meet.google.com/... atau https://zoom.us/..."
+                                                   value="{{ $modalJadwal->link_kelas ?? '' }}"
+                                                   required
+                                                   pattern="https://.*"
+                                                   title="Tautan harus diawali dengan https://"
+                                                   id="inputLinkKelas{{ $modalJadwal->id }}">
+                                            <button type="submit" class="btn btn-primary px-3 fw-semibold btn-simpan-link" style="background-color: var(--primary-blue);" id="btnSimpanLink{{ $modalJadwal->id }}">
+                                                <i class="bi bi-check2 me-1"></i> Simpan Tautan
+                                            </button>
+                                        </div>
+                                        <div class="form-text text-muted mt-1" style="font-size: 0.72rem;">
+                                            <i class="bi bi-shield-check text-success me-1"></i> Format URL wajib sah berprotokol aman (diawali <code>https://</code>).
+                                        </div>
+                                    </form>
+                                </div>
+                            @else
+                                <div class="p-2 px-3 bg-light rounded-3 mb-3 border d-flex align-items-center justify-content-between text-muted section-link-offline" id="sectionLinkOffline{{ $modalJadwal->id }}" style="font-size: 0.8rem;">
+                                    <div>
+                                        <i class="bi bi-building me-1 text-secondary"></i>
+                                        <span>Moda Kelas: <strong>Offline (Tatap Muka di Lokasi)</strong></span>
+                                    </div>
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.72rem;">Tautan Online Tidak Tersedia</span>
+                                </div>
+                            @endif
+
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem;">
                                     <i class="bi bi-people-fill text-primary me-2"></i>Daftar Siswa Peserta ({{ $modalPeserta->count() }} Terdaftar)
