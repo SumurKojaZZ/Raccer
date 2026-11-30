@@ -22,6 +22,7 @@ class Jadwal extends Model
         'kelas',
         'tipe_kelas',
         'lokasi',
+        'link_kelas',
         'tutor',
         'tutor_pengampu',
         'tanggal',
