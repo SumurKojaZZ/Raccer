@@ -70,24 +70,6 @@ class LoginController extends Controller
         $password = (string) $request->input('password');
         $throttleKey = $this->throttleKey($request, $loginInput);
 
-        // Periksa apakah pengguna telah melebihi batas 5 kali percobaan login gagal (RateLimiter)
-        if (RateLimiter::tooManyAttempts($throttleKey, $this->maxAttempts)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            $minutes = max(1, (int) ceil($seconds / 60));
-
-            Log::warning('Percobaan login ditolak: melebihi batas 5 kali percobaan gagal', [
-                'username' => $loginInput,
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'menit_tunggu' => $minutes,
-                'detik_tunggu' => $seconds,
-            ]);
-
-            return back()->withErrors([
-                'username' => "Terlalu banyak percobaan login gagal (batas 5 kali). Akun Anda dikunci sementara. Silakan coba lagi dalam {$minutes} menit.",
-            ])->onlyInput('username');
-        }
-
         // Pastikan kolom 'username' dan 'role' ada di tabel users secara otomatis untuk kompatibilitas
         if (Schema::hasTable('users')) {
             if (!Schema::hasColumn('users', 'username')) {
@@ -167,14 +149,14 @@ class LoginController extends Controller
             }
         }
 
-        // Periksa status terkunci pada database untuk pengguna / Orang Tua (batas 5 kali gagal)
+        // Periksa status terkunci pada database untuk pengguna / Orang Tua / Siswa (batas 5 kali gagal)
         if ($pengguna && !empty($pengguna->terkunci_sampai)) {
             $lockUntil = \Illuminate\Support\Carbon::parse($pengguna->terkunci_sampai);
             if (now()->lessThan($lockUntil)) {
                 $secondsLeft = now()->diffInSeconds($lockUntil, false);
                 $minutesLeft = max(1, (int) ceil($secondsLeft / 60));
 
-                Log::warning('Percobaan login ditolak: akun Orang Tua / pengguna sedang terkunci', [
+                Log::warning('Percobaan login ditolak: akun Orang Tua / Siswa / pengguna sedang terkunci', [
                     'username' => $pengguna->username,
                     'role' => $pengguna->role,
                     'terkunci_sampai' => $pengguna->terkunci_sampai,
@@ -182,7 +164,7 @@ class LoginController extends Controller
                     'ip_address' => $request->ip(),
                 ]);
 
-                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : 'Akun';
+                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : (($pengguna->role === 'Siswa') ? 'Akun Siswa' : 'Akun');
                 return back()->withErrors([
                     'username' => "{$label} Anda sedang dikunci sementara karena telah 5 kali salah memasukkan password. Silakan coba lagi dalam {$minutesLeft} menit.",
                 ])->onlyInput('username');
@@ -195,6 +177,24 @@ class LoginController extends Controller
                 $pengguna->terkunci_sampai = null;
                 $pengguna->jumlah_gagal_login = 0;
             }
+        }
+
+        // Periksa apakah pengguna telah melebihi batas 5 kali percobaan login gagal (RateLimiter)
+        if (RateLimiter::tooManyAttempts($throttleKey, $this->maxAttempts)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            $minutes = max(1, (int) ceil($seconds / 60));
+
+            Log::warning('Percobaan login ditolak: melebihi batas 5 kali percobaan gagal', [
+                'username' => $loginInput,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'menit_tunggu' => $minutes,
+                'detik_tunggu' => $seconds,
+            ]);
+
+            return back()->withErrors([
+                'username' => "Terlalu banyak percobaan login gagal (batas 5 kali). Akun Anda dikunci sementara. Silakan coba lagi dalam {$minutes} menit.",
+            ])->onlyInput('username');
         }
 
         $isPasswordValid = false;
@@ -229,6 +229,11 @@ class LoginController extends Controller
                 $orangTuaRecord = DB::table('orang_tua')->where('id_pengguna', $pengguna->id_pengguna)->first();
                 if ($orangTuaRecord) {
                     $displayName = $orangTuaRecord->nama_lengkap;
+                }
+            } elseif ($pengguna->role === 'Siswa' && Schema::hasTable('siswa')) {
+                $siswaRecord = DB::table('siswa')->where('id_pengguna', $pengguna->id_pengguna)->first();
+                if ($siswaRecord) {
+                    $displayName = $siswaRecord->nama_lengkap ?? $siswaRecord->nama;
                 }
             }
 
@@ -291,6 +296,10 @@ class LoginController extends Controller
                 return redirect()->route('orang-tua')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai {$labelWali}.");
             }
 
+            if ($pengguna->role === 'Siswa') {
+                return redirect()->route('home')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai Siswa.");
+            }
+
             return redirect()->route('admin');
         }
 
@@ -314,7 +323,7 @@ class LoginController extends Controller
 
                 DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
-                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : 'Akun';
+                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : (($pengguna->role === 'Siswa') ? 'Akun Siswa' : 'Akun');
                 return back()->withErrors([
                     'username' => "{$label} Anda telah dikunci sementara selama 15 menit karena telah mencapai batas 5 kali salah memasukkan password.",
                 ])->onlyInput('username');
@@ -323,7 +332,7 @@ class LoginController extends Controller
             DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
             $sisa = $this->maxAttempts - $newGagal;
-            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : '';
+            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : (($pengguna->role === 'Siswa') ? ' Siswa' : '');
 
             Log::warning('Percobaan login gagal: password salah', [
                 'username' => $pengguna->username,

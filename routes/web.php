@@ -68,13 +68,14 @@ Route::get('/register-tutor', [TutorController::class, 'showRegister'])->name('t
 Route::post('/register-tutor', [TutorController::class, 'processRegister'])->name('tutor.register.store');
 
 // ── Admin Protected Routes (Khusus Admin) ──────────────
-Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class, 'admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/admin/penjadwalan', [AdminController::class, 'penjadwalan'])->name('admin.penjadwalan');
     Route::get('/admin/tutor', [AdminController::class, 'tutor'])->name('admin.tutor');
     Route::post('/admin/tutor', [AdminController::class, 'storeTutor'])->name('admin.tutor.store');
     Route::post('/admin/tutor/{id}/toggle-status', [AdminController::class, 'toggleStatusTutor'])->name('admin.tutor.toggle-status');
+    Route::post('/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('admin.siswa.toggle-status');
     Route::post('/admin/jadwal', [AdminController::class, 'storeJadwal'])->name('admin.jadwal.store');
     Route::get('/admin/keluarga', [AdminController::class, 'keluarga'])->name('admin.keluarga');
     Route::post('/admin/keluarga/aktivasi-paket', [AdminController::class, 'aktivasiPaket'])->name('admin.keluarga.aktivasi-paket');
@@ -161,6 +162,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/api/keluarga/{id}/siswa', [AdminController::class, 'storeSiswa'])->name('api.keluarga.siswa.store');
     Route::post('/api/admin/siswa', [AdminController::class, 'storeSiswa'])->name('api.admin.siswa.store');
     Route::post('/api/siswa', [AdminController::class, 'storeSiswa'])->name('api.siswa.store');
+    Route::post('/api/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('api.admin.siswa.toggle-status');
 
     // API Update Kontak WhatsApp Wali & Domisili Akun Keluarga Beserta Pencatatan Log (Backlog B-42 - Arta Maruf Rifaa Ulwan)
     Route::get('/api/admin/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.admin.keluarga.show');

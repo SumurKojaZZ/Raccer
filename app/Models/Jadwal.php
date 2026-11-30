@@ -13,11 +13,14 @@ class Jadwal extends Model
 
     protected $appends = [
         'formatted_tanggal',
+        'tipe_kelas',
+        'max_kapasitas',
     ];
 
     protected $fillable = [
         'program',
         'kelas',
+        'tipe_kelas',
         'lokasi',
         'tutor',
         'tutor_pengampu',
@@ -29,6 +32,32 @@ class Jadwal extends Model
         'moda',
         'status',
     ];
+
+    /**
+     * Accessor untuk tipe kelas (Privat atau Reguler).
+     */
+    public function getTipeKelasAttribute(?string $value): string
+    {
+        if (!empty($value)) {
+            return $value;
+        }
+
+        $text = ($this->attributes['kelas'] ?? '') . ' ' . ($this->attributes['program'] ?? '');
+        if (stripos($text, 'Privat') !== false || stripos($text, 'Private') !== false) {
+            return 'Privat';
+        }
+
+        return 'Reguler';
+    }
+
+    /**
+     * Accessor untuk kapasitas maksimal peserta:
+     * Privat = 1, Reguler = 8.
+     */
+    public function getMaxKapasitasAttribute(): int
+    {
+        return (strcasecmp($this->tipe_kelas, 'Privat') === 0 || strcasecmp($this->tipe_kelas, 'Private') === 0) ? 1 : 8;
+    }
 
     /**
      * Format tampilan tanggal relatif sesuai kalender:

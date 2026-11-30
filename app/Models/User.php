@@ -270,4 +270,30 @@ class User extends Authenticatable
             return false;
         }
     }
+
+    /**
+     * Memeriksa apakah user memiliki peran Siswa.
+     */
+    public function isSiswa(): bool
+    {
+        if (!empty($this->role)) {
+            return strcasecmp((string) $this->role, 'Siswa') === 0;
+        }
+
+        if (session()->has('role')) {
+            return strcasecmp((string) session('role'), 'Siswa') === 0;
+        }
+
+        try {
+            $pengguna = \Illuminate\Support\Facades\DB::table('pengguna')
+                ->where('username', $this->username)
+                ->first();
+
+            if ($pengguna && isset($pengguna->role)) {
+                return strcasecmp((string) $pengguna->role, 'Siswa') === 0;
+            }
+        } catch (\Throwable $e) {}
+
+        return false;
+    }
 }

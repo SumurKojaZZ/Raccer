@@ -41,6 +41,11 @@ class AdminController extends Controller
             return redirect()->route('orang-tua');
         }
 
+        // Proteksi hak akses: Jika siswa mencoba akses dashboard admin, tolak akses (403 Forbidden)
+        if ($request->session()->get('role') === 'Siswa' || (Auth::check() && method_exists(Auth::user(), 'isSiswa') && Auth::user()->isSiswa())) {
+            abort(403, 'Akses ditolak. Tindakan ini hanya dapat dilakukan oleh Admin.');
+        }
+
         // Pastikan tabel-tabel dashboard ada di database
         $this->ensureTablesExist();
 
@@ -253,6 +258,7 @@ class AdminController extends Controller
             'waktu_selesai' => ['required_without:jam_selesai', 'nullable', 'string', 'max:50'],
             'moda' => ['nullable', 'string', 'max:50'],
             'lokasi' => ['nullable', 'string', 'max:255'],
+            'tipe_kelas' => ['nullable', 'string', 'max:50'],
             'status' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -267,6 +273,10 @@ class AdminController extends Controller
         $lokasiInput = trim((string) $request->input('lokasi', ''));
         $lokasi = $lokasiInput !== '' ? $lokasiInput : ($moda === 'Online' ? 'Daring / Google Meet' : 'Lab Robotika 1');
         $status = $request->input('status') ?? 'Terjadwal';
+        $tipeKelas = $request->input('tipe_kelas');
+        if (empty($tipeKelas)) {
+            $tipeKelas = (stripos((string)$program, 'Privat') !== false || stripos((string)$program, 'Private') !== false) ? 'Privat' : 'Reguler';
+        }
 
         // 1. Validasi: jam selesai harus lebih besar dari jam mulai (jam_selesai > jam_mulai)
         $startMinutes = $this->parseTimeToMinutes((string) $jamMulai);
@@ -296,6 +306,7 @@ class AdminController extends Controller
         $jadwal = Jadwal::create([
             'program' => $program,
             'kelas' => $program,
+            'tipe_kelas' => $tipeKelas,
             'tutor' => $tutor,
             'tutor_pengampu' => $tutor,
             'tanggal' => $tanggal,
@@ -1428,16 +1439,21 @@ class AdminController extends Controller
         $customUsername = !empty($validated['username']) ? strtolower(ltrim(trim($validated['username']), '@')) : null;
         if ($customUsername) {
             $usernameSec = $customUsername;
+            if (Schema::hasTable('pengguna') && DB::table('pengguna')->where('username', $usernameSec)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'username' => ["Username '{$usernameSec}' untuk Secondary Parent sudah dipakai akun lain."],
+                ]);
+            }
         } else {
             $hubunganLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $hubungan)) ?: 'wali';
             $firstWord = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', explode(' ', $cleanName)[0])) ?: 'wali';
-            $usernameSec = $hubunganLower . '.' . $firstWord;
-        }
-
-        if (Schema::hasTable('pengguna') && DB::table('pengguna')->where('username', $usernameSec)->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'username' => ["Username '{$usernameSec}' untuk Secondary Parent sudah dipakai akun lain."],
-            ]);
+            $baseUsername = $hubunganLower . '.' . $firstWord;
+            $usernameSec = $baseUsername;
+            $counter = 1;
+            while (Schema::hasTable('pengguna') && DB::table('pengguna')->where('username', $usernameSec)->exists()) {
+                $usernameSec = $baseUsername . $counter;
+                $counter++;
+            }
         }
 
         $passwordSec = $validated['password'] ?? 'RacerWali2026!';
@@ -2369,6 +2385,35 @@ class AdminController extends Controller
         $catatan = $validated['catatan'] ?? null;
         $idPaketReq = $validated['id_paket_siswa'] ?? null;
 
+        // Validasi Batas Kuota Peserta: Privat (1) dan Reguler (maks. 8)
+        $tipeKelas = $jadwal->tipe_kelas;
+        $isPrivat = (strcasecmp((string)$tipeKelas, 'Privat') === 0 || strcasecmp((string)$tipeKelas, 'Private') === 0);
+        $maxKapasitas = $isPrivat ? 1 : 8;
+        $namaTipe = $isPrivat ? 'Privat' : 'Reguler';
+
+        $currentCount = PesertaJadwal::where('id_jadwal', $jadwal->id)->count();
+
+        if ($currentCount >= $maxKapasitas) {
+            $pesan = $isPrivat
+                ? "Kelas Privat telah penuh (maksimal 1 peserta)."
+                : "Kelas Reguler telah mencapai batas kuota (maksimal 8 peserta).";
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'id_siswa' => [$pesan],
+            ]);
+        }
+
+        if ($currentCount + count($siswaIds) > $maxKapasitas) {
+            $sisaSlot = max(0, $maxKapasitas - $currentCount);
+            $pesan = $isPrivat
+                ? "Kelas Privat hanya dapat menampung maksimal 1 peserta."
+                : "Kapasitas kelas Reguler tidak mencukupi (Maksimal 8 peserta, tersisa {$sisaSlot} slot).";
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'id_siswa' => [$pesan],
+            ]);
+        }
+
         $createdPeserta = [];
 
         foreach ($siswaIds as $sid) {
@@ -2399,9 +2444,23 @@ class AdminController extends Controller
             }
 
             // 2. Validasi status paket aktif dan kuota sisa sesi > 0
-            $statusPaket = $activePkg?->status_paket ?: $siswa->status_paket;
-            $totalSesi = $activePkg ? (int) $activePkg->total_sesi : (int) $siswa->total_sesi;
-            $sesiTerpakai = $activePkg ? (int) $activePkg->sesi_terpakai : (int) $siswa->sesi_terpakai;
+            $activePkg = $siswa->activePaket;
+            if ($activePkg) {
+                $statusPaket = $activePkg->status_paket;
+                $totalSesi = (int) $activePkg->total_sesi;
+                $sesiTerpakai = (int) $activePkg->sesi_terpakai;
+            } else {
+                $latestPkg = PaketSiswa::where('id_siswa', $siswa->id_siswa)->latest('id_paket_siswa')->first();
+                if ($latestPkg) {
+                    $statusPaket = $latestPkg->status_paket;
+                    $totalSesi = (int) $latestPkg->total_sesi;
+                    $sesiTerpakai = (int) $latestPkg->sesi_terpakai;
+                } else {
+                    $statusPaket = $siswa->status_paket;
+                    $totalSesi = (int) $siswa->total_sesi;
+                    $sesiTerpakai = (int) $siswa->sesi_terpakai;
+                }
+            }
             $sisaSesi = max(0, $totalSesi - $sesiTerpakai);
 
             if (strcasecmp((string)$statusPaket, 'Aktif') !== 0 || $sisaSesi <= 0) {
@@ -2804,11 +2863,56 @@ class AdminController extends Controller
     }
 
     /**
+     * Aktifkan atau Nonaktifkan akun Siswa (Khusus Admin).
+     */
+    public function toggleStatusSiswa(int $id): JsonResponse|RedirectResponse
+    {
+        $this->ensureTablesExist();
+
+        $siswa = DB::table('siswa')->where('id_siswa', $id)->first();
+        if ($siswa && isset($siswa->id_pengguna) && Schema::hasTable('pengguna')) {
+            $pengguna = DB::table('pengguna')->where('id_pengguna', $siswa->id_pengguna)->first();
+            $newStatus = ($pengguna && $pengguna->status_aktif) ? 0 : 1;
+            DB::table('pengguna')->where('id_pengguna', $siswa->id_pengguna)->update(['status_aktif' => $newStatus]);
+
+            $labelStatus = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
+            if (request()->expectsJson() || request()->is('api/*')) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Akun siswa {$siswa->nama_lengkap} berhasil {$labelStatus}.",
+                    'status_aktif' => $newStatus,
+                ]);
+            }
+            return back()->with('success', "Akun siswa {$siswa->nama_lengkap} berhasil {$labelStatus}.");
+        }
+
+        if (request()->expectsJson() || request()->is('api/*')) {
+            return response()->json(['success' => false, 'message' => 'Siswa tidak ditemukan.'], 404);
+        }
+        return back()->with('error', 'Siswa tidak ditemukan.');
+    }
+
+    /**
      * Helper untuk membuat tabel otomatis dan mengisi data awal jika kosong.
      */
     public function ensureTablesExist(): void
     {
         try {
+            // 0.0 Tabel Users (Auth Laravel)
+            if (!Schema::hasTable('users')) {
+                Schema::create('users', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('name')->nullable();
+                    $table->string('username')->nullable()->unique();
+                    $table->string('email')->nullable();
+                    $table->timestamp('email_verified_at')->nullable();
+                    $table->string('password')->nullable();
+                    $table->string('role', 50)->nullable();
+                    $table->rememberToken();
+                    $table->timestamps();
+                });
+            }
+
             // 0.1 Tabel Pengguna
             if (!Schema::hasTable('pengguna')) {
                 Schema::create('pengguna', function (Blueprint $table) {
@@ -2866,6 +2970,7 @@ class AdminController extends Controller
                     $table->string('waktu_mulai')->nullable();
                     $table->string('waktu_selesai')->nullable();
                     $table->string('moda')->default('Offline');
+                    $table->string('tipe_kelas')->nullable()->default('Reguler');
                     $table->string('status')->default('Terjadwal');
                     $table->timestamps();
                 });
@@ -2895,6 +3000,9 @@ class AdminController extends Controller
                     }
                     if (!Schema::hasColumn('jadwal', 'moda')) {
                         $table->string('moda')->default('Offline');
+                    }
+                    if (!Schema::hasColumn('jadwal', 'tipe_kelas')) {
+                        $table->string('tipe_kelas')->nullable()->default('Reguler');
                     }
                 });
             }
