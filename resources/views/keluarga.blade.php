@@ -2202,6 +2202,32 @@
         });
         @endif
 
+        @if (request('open') === 'renewal')
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectSiswa = document.getElementById('renewalIdSiswa');
+            if (selectSiswa && selectSiswa.options.length > 0) {
+                if (typeof onRenewalSiswaChange === 'function') onRenewalSiswaChange();
+                if (typeof onRenewalPaketChange === 'function') onRenewalPaketChange();
+            }
+            const modalEl = document.getElementById('modalRenewalPaket');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        });
+        @endif
+
+        @if (request('open') === 'secondary' || request('open') === 'secondary_parent' || session('open_modal_secondary'))
+        document.addEventListener('DOMContentLoaded', function () {
+            const idKeluarga = '{{ session("selected_keluarga_id") ?: (request("id_keluarga") ?: 2) }}';
+            const namaSiswa = '{{ request("nama_siswa") ?? "Siswa" }}';
+            const namaWali = '{{ request("nama_wali") ?? "Wali Siswa" }}';
+            if (typeof openSecondaryParentModal === 'function') {
+                openSecondaryParentModal(idKeluarga, namaSiswa, namaWali);
+            }
+        });
+        @endif
+
         // Fungsi Membuka Modal Tambah / Edit Akun Keluarga & Siswa
         function openTambahKeluargaModal() {
             const title = document.getElementById('modalAkunKeluargaTitle');

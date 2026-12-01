@@ -538,6 +538,12 @@
                             <i class="bi bi-mortarboard-fill"></i>
                             <span>Portal Tutor</span>
                         </a>
+                    @elseif(session('role') === 'Siswa' || (Auth::user()->isSiswa()))
+                        <div class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-1" style="font-size: 0.84rem;">
+                            <i class="bi bi-person-badge-fill text-success"></i>
+                            <span>Portal Siswa</span>
+                            <span class="badge rounded-pill bg-success text-white ms-1" style="font-size: 0.68rem;">Siswa</span>
+                        </div>
                     @else
                         <a href="{{ route('admin') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-1" style="font-size: 0.84rem;">
                             <i class="bi bi-speedometer2"></i>
@@ -563,6 +569,16 @@
             @endauth
         </div>
     </header>
+
+    @if(session('success'))
+        <div class="container-fluid px-lg-5 pt-3">
+            <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm d-flex align-items-center gap-2 mb-0" role="alert" id="alertLoginSukses">
+                <i class="bi bi-check-circle-fill fs-5"></i>
+                <div class="fw-semibold">{{ session('success') }}</div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    @endif
 
     <!-- ================= HERO CAROUSEL (ANTI-MENCIUT) ================= -->
     <section class="hero-carousel-container">

@@ -21,6 +21,39 @@ class CheckIdleTimeout
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check()) {
+            $user = Auth::user();
+
+            // Proteksi Akun Non-Aktif: Batalkan sesi jika akun dinonaktifkan oleh Admin
+            if ($user && \Illuminate\Support\Facades\Schema::hasTable('pengguna')) {
+                $statusAktif = \Illuminate\Support\Facades\DB::table('pengguna')
+                    ->where(function ($q) use ($user, $request) {
+                        if (!empty($user->username)) {
+                            $q->where('username', $user->username);
+                        }
+                        if ($request->session()->has('id_pengguna')) {
+                            $q->orWhere('id_pengguna', $request->session()->get('id_pengguna'));
+                        }
+                    })
+                    ->value('status_aktif');
+
+                if ($statusAktif !== null && (int) $statusAktif === 0) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    if ($request->expectsJson() || $request->is('api/*')) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Akun Anda dinonaktifkan atau menunggu persetujuan admin.',
+                        ], 403);
+                    }
+
+                    return redirect()->route('login')->withErrors([
+                        'username' => 'Akun Anda sedang dinonaktifkan atau menunggu persetujuan admin.',
+                    ]);
+                }
+            }
+
             $lastActivity = $request->session()->get('last_activity_time');
 
             // Jika ada riwayat aktivitas dan jeda waktu melebihi batas AFK (15 menit = 900 detik)

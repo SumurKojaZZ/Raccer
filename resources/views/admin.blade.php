@@ -490,6 +490,18 @@
                     </div>
                 @endif
 
+                @if ($errors->any())
+                    <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terjadi kesalahan input:</div>
+                        <ul class="mb-0 ps-3">
+                            @foreach ($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
                 <!-- Welcome Greeting & Action Buttons -->
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
                     <div>
@@ -914,50 +926,63 @@
                 <form action="{{ route('admin.jadwal.store') }}" method="POST">
                     @csrf
                     <div class="modal-body">
+                        @if ($errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
+                            <div class="alert alert-danger py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2" role="alert">
+                                <i class="bi bi-exclamation-circle-fill text-danger fs-5 flex-shrink-0"></i>
+                                <div style="font-size: 0.85rem;">
+                                    <strong>Perhatian:</strong> {{ $errors->first('jam_selesai') ?: $errors->first('tutor_pengampu') ?: $errors->first('program') ?: $errors->first() }}
+                                </div>
+                            </div>
+                        @endif
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Program Kelas</label>
                             <input type="text" name="program" class="form-control rounded-3"
-                                placeholder="Contoh: Junior Robotics" required>
+                                placeholder="Contoh: Junior Robotics" value="{{ old('program') }}" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Lokasi / Ruangan</label>
                             <input type="text" name="lokasi" class="form-control rounded-3"
-                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet" required>
+                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet" value="{{ old('lokasi') }}" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tutor Pengampu <span
                                     class="badge bg-success-subtle text-success fw-normal ms-1"
                                     style="font-size: 0.72rem;">Aktif</span></label>
                             <select name="tutor_pengampu" class="form-select rounded-3" required>
-                                <option value="" disabled selected>Pilih Tutor Pengampu...</option>
+                                <option value="" disabled {{ old('tutor_pengampu') ? '' : 'selected' }}>Pilih Tutor Pengampu...</option>
                                 @if(isset($activeTutors) && count($activeTutors) > 0)
                                     @foreach($activeTutors as $tut)
-                                        <option value="{{ $tut->nama_panggilan ?? $tut->nama_lengkap }}">
+                                        <option value="{{ $tut->nama_panggilan ?? $tut->nama_lengkap }}" {{ old('tutor_pengampu') === ($tut->nama_panggilan ?? $tut->nama_lengkap) ? 'selected' : '' }}>
                                             {{ $tut->nama_gelar ?? $tut->nama_lengkap }} ({{ $tut->nama_panggilan }})
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="Kak Dimas">Kak Dimas</option>
-                                    <option value="Kak Sarah">Kak Sarah</option>
-                                    <option value="Kak Reza">Kak Reza</option>
+                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>Kak Dimas</option>
+                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>Kak Sarah</option>
+                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak Reza</option>
                                 @endif
                             </select>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tanggal Kelas</label>
-                            <input type="date" name="tanggal" class="form-control rounded-3" value="{{ date('Y-m-d') }}"
+                            <input type="date" name="tanggal" class="form-control rounded-3" value="{{ old('tanggal', date('Y-m-d')) }}"
                                 required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Mulai</label>
-                                <input type="time" name="jam_mulai" class="form-control rounded-3" value="09:00"
+                                <input type="time" name="jam_mulai" class="form-control rounded-3 {{ $errors->has('jam_mulai') ? 'is-invalid' : '' }}" value="{{ old('jam_mulai', '09:00') }}"
                                     required>
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Selesai</label>
-                                <input type="time" name="jam_selesai" class="form-control rounded-3" value="10:30"
+                                <input type="time" name="jam_selesai" class="form-control rounded-3 {{ $errors->has('jam_selesai') ? 'is-invalid' : '' }}" value="{{ old('jam_selesai', '10:30') }}"
                                     required>
+                                @if($errors->has('jam_selesai'))
+                                    <div class="invalid-feedback d-block" style="font-size: 0.78rem;">
+                                        {{ $errors->first('jam_selesai') }}
+                                    </div>
+                                @endif
                             </div>
                         </div>
                         <div class="row g-2 mb-3">
@@ -1800,6 +1825,16 @@
                 window.location.reload();
             }
         });
+
+        @if ($errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
+            document.addEventListener('DOMContentLoaded', function () {
+                const modalBuatJadwalEl = document.getElementById('modalBuatJadwal');
+                if (modalBuatJadwalEl && window.bootstrap) {
+                    const modalInstance = bootstrap.Modal.getOrCreateInstance(modalBuatJadwalEl);
+                    modalInstance.show();
+                }
+            });
+        @endif
     </script>
 </body>
 

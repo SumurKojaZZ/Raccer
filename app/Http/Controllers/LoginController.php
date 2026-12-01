@@ -15,9 +15,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use App\Http\Controllers\Concerns\Auth\RendersAuthPortals;
+use App\Http\Controllers\Concerns\Auth\SeedsSampleAuthAccounts;
 
 class LoginController extends Controller
 {
+    use RendersAuthPortals;
+    use SeedsSampleAuthAccounts;
+
     /**
      * Jumlah maksimum percobaan login gagal sebelum akun terkunci sementara.
      */
@@ -135,7 +140,6 @@ class LoginController extends Controller
                 'username' => $pesanTerkunci,
             ])->withInput($request->except(['password', 'pin']));
         }
-
         // Pastikan kolom 'username' dan 'role' ada di tabel users secara otomatis untuk kompatibilitas
         if (Schema::hasTable('users')) {
             if (!Schema::hasColumn('users', 'username')) {
@@ -254,7 +258,7 @@ class LoginController extends Controller
             }
         }
 
-        // ── KHUSUS ROLE SISWA (Backlog B-56 - Muhammad Fadhil Swarigading) ──
+        // â”€â”€ KHUSUS ROLE SISWA (Backlog B-56 - Muhammad Fadhil Swarigading) â”€â”€
         if ($pengguna && $pengguna->role === 'Siswa') {
             $siswaRecord = null;
             if (Schema::hasTable('siswa')) {
@@ -362,7 +366,7 @@ class LoginController extends Controller
             $request->session()->put('id_keluarga', $siswaRecord?->id_keluarga);
             $request->session()->put('nama_siswa', $siswaRecord?->nama_lengkap ?? $displayName);
             $request->session()->put('nama_panggilan', $displayName);
-            $request->session()->put('avatar', $request->input('avatar', '🤖'));
+            $request->session()->put('avatar', $request->input('avatar', 'ðŸ¤–'));
             $request->session()->put('jenjang', $siswaRecord?->jenjang ?? 'SD');
             $request->session()->put('kelas', $siswaRecord?->kelas ?? '1');
             $request->session()->put('program', $siswaRecord?->program ?? 'Junior Robotics');
@@ -382,7 +386,7 @@ class LoginController extends Controller
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀",
+                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€",
                     'redirect' => route('siswa.beranda'),
                     'user' => [
                         'username' => $user->username,
@@ -392,7 +396,7 @@ class LoginController extends Controller
                 ]);
             }
 
-            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀");
+            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€");
         }
 
         $isPasswordValid = false;
@@ -427,6 +431,11 @@ class LoginController extends Controller
                 $orangTuaRecord = DB::table('orang_tua')->where('id_pengguna', $pengguna->id_pengguna)->first();
                 if ($orangTuaRecord) {
                     $displayName = $orangTuaRecord->nama_lengkap;
+                }
+            } elseif ($pengguna->role === 'Siswa' && Schema::hasTable('siswa')) {
+                $siswaRecord = DB::table('siswa')->where('id_pengguna', $pengguna->id_pengguna)->first();
+                if ($siswaRecord) {
+                    $displayName = $siswaRecord->nama_lengkap ?? $siswaRecord->nama;
                 }
             }
 
@@ -489,6 +498,10 @@ class LoginController extends Controller
                 return redirect()->route('orang-tua')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai {$labelWali}.");
             }
 
+            if ($pengguna->role === 'Siswa') {
+                return redirect()->route('home')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai Siswa.");
+            }
+
             return redirect()->route('admin');
         }
 
@@ -512,7 +525,7 @@ class LoginController extends Controller
 
                 DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
-                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : 'Akun';
+                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : (($pengguna->role === 'Siswa') ? 'Akun Siswa' : 'Akun');
                 return back()->withErrors([
                     'username' => "{$label} Anda telah dikunci sementara selama 60 detik karena telah mencapai batas 5 kali salah memasukkan password.",
                 ])->withInput($request->except(['password', 'pin']));
@@ -521,7 +534,7 @@ class LoginController extends Controller
             DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
             $sisa = $this->maxAttempts - $newGagal;
-            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : '';
+            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : (($pengguna->role === 'Siswa') ? ' Siswa' : '');
 
             Log::warning('Percobaan login gagal: password salah', [
                 'username' => $pengguna->username,
@@ -626,7 +639,7 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         $pesanSukses = ($role === 'Siswa')
-            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. 🤖✨'
+            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. ðŸ¤–âœ¨'
             : 'Anda telah berhasil keluar dari akun.';
 
         if ($request->expectsJson() || $request->is('api/*')) {
@@ -644,351 +657,6 @@ class LoginController extends Controller
             ->header('Expires', 'Sun, 02 Jan 1990 00:00:00 GMT');
     }
 
-    /**
-     * Tampilkan Beranda & Portal Khusus Orang Tua (Primary & Secondary Parent).
-     */
-    public function portalOrangTua(Request $request): View|RedirectResponse
-    {
-        $user = Auth::user();
-        if (!$user) {
-            return redirect()->route('login');
-        }
-
-        $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
-            $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
-        }
-
-        $orangTua = null;
-        if (Schema::hasTable('orang_tua')) {
-            if ($idPengguna) {
-                $orangTua = DB::table('orang_tua')->where('id_pengguna', $idPengguna)->first();
-            }
-            if (!$orangTua) {
-                $orangTua = DB::table('orang_tua')->where('nama_lengkap', $user->name)->first();
-            }
-        }
-
-        $idKeluarga = OrangTuaController::resolveKeluargaIdFromUser($user) ?? $orangTua->id_keluarga ?? session('id_keluarga') ?? 1;
-        $jenisWali = $orangTua->jenis_wali ?? session('jenis_wali') ?? 'Primary_Parent';
-        $hubungan = $orangTua->hubungan ?? session('hubungan_wali') ?? 'Orang Tua';
-
-        $keluarga = null;
-        $primaryParent = null;
-        $secondaryParent = null;
-        $siswaList = collect();
-
-        if (Schema::hasTable('akun_keluarga')) {
-            $keluarga = DB::table('akun_keluarga')->where('id_keluarga', $idKeluarga)->first();
-        }
-
-        if (Schema::hasTable('orang_tua')) {
-            $allOrtu = DB::table('orang_tua')->where('id_keluarga', $idKeluarga)->get();
-            $primaryParent = $allOrtu->firstWhere('jenis_wali', 'Primary_Parent');
-            $secondaryParent = $allOrtu->firstWhere('jenis_wali', 'Secondary_Parent');
-        }
-
-        if (Schema::hasTable('siswa')) {
-            $siswaList = DB::table('siswa')->where('id_keluarga', $idKeluarga)->get();
-        }
-
-        // Child Switcher: Menentukan anak aktif tanpa login ulang (via query param / session / fallback anak pertama)
-        $selectedChildId = $request->input('anak') ?? $request->input('siswa') ?? session('active_child_id') ?? ($siswaList->first()->id_siswa ?? $siswaList->first()->id ?? null);
-        if ($selectedChildId) {
-            session(['active_child_id' => $selectedChildId]);
-        }
-
-        $activeChild = $siswaList->firstWhere('id_siswa', $selectedChildId)
-            ?? $siswaList->firstWhere('id', $selectedChildId)
-            ?? $siswaList->first();
-
-        $activeChildUsername = null;
-        if ($activeChild && !empty($activeChild->id_pengguna) && Schema::hasTable('pengguna')) {
-            $activeChildUsername = DB::table('pengguna')->where('id_pengguna', $activeChild->id_pengguna)->value('username');
-        }
-
-        return view('portal-orang-tua', compact(
-            'user',
-            'orangTua',
-            'jenisWali',
-            'hubungan',
-            'keluarga',
-            'primaryParent',
-            'secondaryParent',
-            'siswaList',
-            'activeChild',
-            'activeChildUsername'
-        ));
-    }
-
-    /**
-     * Endpoint khusus autentikasi Siswa berbasis username + hash PIN (API / AJAX).
-     * Backlog B-56 Backend - Muhammad Fadhil Swarigading
-     */
-    public function authenticateSiswa(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
-    {
-        $request->merge(['login_mode' => 'siswa']);
-        return $this->authenticate($request);
-    }
-
-    /**
-     * Tampilkan Beranda & Portal Siswa ramah anak dengan tombol Keluar.
-     * Backlog B-56 Front-end (Fahriel Aziz Satrio) & Backend (Muhammad Fadhil Swarigading)
-     */
-    public function berandaSiswa(Request $request): View|RedirectResponse
-    {
-        $user = Auth::user();
-        if (!$user) {
-            return redirect()->route('login');
-        }
-
-        $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
-            $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
-        }
-
-        $siswa = null;
-        if (Schema::hasTable('siswa')) {
-            if ($idPengguna) {
-                $siswa = Siswa::where('id_pengguna', $idPengguna)->first();
-            }
-            if (!$siswa && session('id_siswa')) {
-                $siswa = Siswa::find(session('id_siswa'));
-            }
-            if (!$siswa) {
-                $siswa = Siswa::where('nama_lengkap', $user->name)
-                    ->orWhere('nama_panggilan', $user->name)
-                    ->first();
-            }
-        }
-
-        // Pengecekan keamanan: Tolak jika status siswa Non-Aktif / Alumni
-        if ($siswa && $siswa->status_siswa !== 'Aktif') {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->withErrors([
-                'username' => 'Akun siswa kamu berstatus Non-Aktif / Alumni. Silakan hubungi admin atau orang tuamu ya!',
-            ]);
-        }
-
-        $namaPanggilan = $siswa?->nama_panggilan ?? $user->name;
-        $namaLengkap = $siswa?->nama_lengkap ?? $user->name;
-        $jenjang = $siswa?->jenjang ?? session('jenjang') ?? 'SD';
-        $kelas = $siswa?->kelas ?? session('kelas') ?? '3';
-        $program = $siswa?->program ?? session('program') ?? 'Junior Robotics';
-        $totalSesi = $siswa?->total_sesi ?? 8;
-        $sesiTerpakai = $siswa?->sesi_terpakai ?? 3;
-        $sisaSesi = max(0, $totalSesi - $sesiTerpakai);
-        $persentase = $totalSesi > 0 ? min(100, round(($sesiTerpakai / $totalSesi) * 100)) : 0;
-
-        $keluarga = null;
-        if ($siswa && $siswa->id_keluarga && Schema::hasTable('akun_keluarga')) {
-            $keluarga = DB::table('akun_keluarga')->where('id_keluarga', $siswa->id_keluarga)->first();
-        }
-
-        // Cari jadwal belajar peserta siswa jika tabel tersedia
-        $jadwalList = collect();
-        if ($siswa && Schema::hasTable('peserta_jadwal') && Schema::hasTable('jadwal')) {
-            try {
-                $jadwalList = DB::table('peserta_jadwal')
-                    ->join('jadwal', 'peserta_jadwal.id_jadwal', '=', 'jadwal.id_jadwal')
-                    ->leftJoin('tutor', 'jadwal.id_tutor', '=', 'tutor.id_tutor')
-                    ->where('peserta_jadwal.id_siswa', $siswa->id_siswa)
-                    ->select('jadwal.*', 'tutor.nama_lengkap as nama_tutor')
-                    ->orderBy('jadwal.hari', 'asc')
-                    ->get();
-            } catch (\Throwable $e) {}
-        }
-
-        return view('siswa', compact(
-            'user',
-            'siswa',
-            'namaPanggilan',
-            'namaLengkap',
-            'jenjang',
-            'kelas',
-            'program',
-            'totalSesi',
-            'sesiTerpakai',
-            'sisaSesi',
-            'persentase',
-            'keluarga',
-            'jadwalList'
-        ));
-    }
-
-    /**
-     * Memastikan akun contoh Siswa Aktif dan Siswa Non-Aktif / Alumni tersedia untuk kemudahan pengujian B-56.
-     */
-    protected function ensureSampleSiswaExist(): void
-    {
-        try {
-            if (!Schema::hasTable('pengguna') || !Schema::hasTable('siswa')) {
-                return;
-            }
-
-            $idKeluarga = 1;
-
-            // 1. Sample Siswa Aktif: kenzo.robot (PIN: 123456)
-            $siswaAktif = DB::table('pengguna')->where('username', 'kenzo.robot')->first();
-            if (!$siswaAktif) {
-                $idPenggunaAktif = DB::table('pengguna')->insertGetId([
-                    'username' => 'kenzo.robot',
-                    'password_hash' => Hash::make('123456'),
-                    'role' => 'Siswa',
-                    'status_aktif' => 1,
-                    'jumlah_gagal_login' => 0,
-                    'dibuat_pada' => now(),
-                ]);
-
-                DB::table('siswa')->insert([
-                    'id_keluarga' => $idKeluarga,
-                    'id_pengguna' => $idPenggunaAktif,
-                    'nisn' => '0012345678',
-                    'nama_lengkap' => 'Kenzo Pratama',
-                    'nama_panggilan' => 'Kenzo',
-                    'jenjang' => 'SD',
-                    'kelas' => '3',
-                    'tanggal_lahir' => '2016-04-12',
-                    'status_siswa' => 'Aktif',
-                    'pin_hash' => Hash::make('123456'),
-                    'nama' => 'Kenzo Pratama',
-                    'nama_wali' => 'Wali: Ibu Ratna',
-                    'program' => 'Junior Robotics',
-                    'jenis_paket' => 'Semester',
-                    'paket_belajar' => 'Junior Robotics · Semester (12 Sesi)',
-                    'total_sesi' => 12,
-                    'sesi_terpakai' => 3,
-                    'status_paket' => 'Aktif',
-                    'status_pembayaran' => 'Lunas',
-                    'dibuat_pada' => now(),
-                ]);
-            }
-
-            // 2. Sample Siswa Non-Aktif / Alumni: budi.alumni (PIN: 654321)
-            $siswaAlumni = DB::table('pengguna')->where('username', 'budi.alumni')->first();
-            if (!$siswaAlumni) {
-                $idPenggunaAlumni = DB::table('pengguna')->insertGetId([
-                    'username' => 'budi.alumni',
-                    'password_hash' => Hash::make('654321'),
-                    'role' => 'Siswa',
-                    'status_aktif' => 1,
-                    'jumlah_gagal_login' => 0,
-                    'dibuat_pada' => now(),
-                ]);
-
-                DB::table('siswa')->insert([
-                    'id_keluarga' => $idKeluarga,
-                    'id_pengguna' => $idPenggunaAlumni,
-                    'nisn' => '0098765432',
-                    'nama_lengkap' => 'Budi Alumni Wijaya',
-                    'nama_panggilan' => 'Budi',
-                    'jenjang' => 'SD',
-                    'kelas' => '6',
-                    'tanggal_lahir' => '2013-08-20',
-                    'status_siswa' => 'Non_Aktif_Alumni',
-                    'pin_hash' => Hash::make('654321'),
-                    'nama' => 'Budi Alumni Wijaya',
-                    'nama_wali' => 'Wali: Bpk. Arif Wibowo',
-                    'program' => 'Robotic Scratch',
-                    'jenis_paket' => 'Semester',
-                    'paket_belajar' => 'Robotic Scratch · Semester (12 Sesi)',
-                    'total_sesi' => 12,
-                    'sesi_terpakai' => 12,
-                    'status_paket' => 'Selesai',
-                    'status_pembayaran' => 'Lunas',
-                    'dibuat_pada' => now(),
-                ]);
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika terjadi race condition
-        }
-    }
-
-    /**
-     * Memastikan akun contoh Primary Parent dan Secondary Parent tersedia untuk kemudahan pengujian login.
-     */
-    protected function ensureSampleParentsExist(): void
-    {
-        try {
-            if (!Schema::hasTable('pengguna') || !Schema::hasTable('orang_tua')) {
-                return;
-            }
-
-            // 1. Pastikan Akun Keluarga ID 1 ada
-            $idKeluarga = 1;
-            if (Schema::hasTable('akun_keluarga')) {
-                $famExists = DB::table('akun_keluarga')->where('id_keluarga', $idKeluarga)->exists();
-                if (!$famExists) {
-                    DB::table('akun_keluarga')->insert([
-                        'id_keluarga' => 1,
-                        'nama_keluarga' => 'Keluarga Ratna & Arif',
-                        'alamat_domisili' => 'Jl. Menteng Raya No. 12',
-                        'kelurahan' => 'Menteng',
-                        'kecamatan' => 'Menteng',
-                        'kota_kabupaten' => 'Jakarta Pusat',
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-            }
-
-            // 2. Sample Primary Parent: ibu.ratna (081234567890)
-            $primaryOrtu = DB::table('orang_tua')->where('id_keluarga', $idKeluarga)->where('jenis_wali', 'Primary_Parent')->first();
-            if (!$primaryOrtu) {
-                $idPenggunaPrimary = DB::table('pengguna')->where('username', 'ibu.ratna')->value('id_pengguna');
-                if (!$idPenggunaPrimary) {
-                    $idPenggunaPrimary = DB::table('pengguna')->insertGetId([
-                        'username' => 'ibu.ratna',
-                        'password_hash' => Hash::make('RacerWali2026!'),
-                        'role' => 'Orang_Tua',
-                        'status_aktif' => 1,
-                        'jumlah_gagal_login' => 0,
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-                DB::table('orang_tua')->insert([
-                    'id_keluarga' => $idKeluarga,
-                    'id_pengguna' => $idPenggunaPrimary,
-                    'jenis_wali' => 'Primary_Parent',
-                    'nama_lengkap' => 'Ibu Ratna',
-                    'hubungan' => 'Ibu',
-                    'nomor_whatsapp' => '081234567890',
-                ]);
-            }
-
-            // 3. Sample Secondary Parent: ayah.arif (081399998888)
-            $secondaryOrtu = DB::table('orang_tua')->where('id_keluarga', $idKeluarga)->where('jenis_wali', 'Secondary_Parent')->first();
-            if (!$secondaryOrtu) {
-                $idPenggunaSec = DB::table('pengguna')->where('username', 'ayah.arif')->value('id_pengguna');
-                if (!$idPenggunaSec) {
-                    $idPenggunaSec = DB::table('pengguna')->insertGetId([
-                        'username' => 'ayah.arif',
-                        'password_hash' => Hash::make('RacerWali2026!'),
-                        'role' => 'Orang_Tua',
-                        'status_aktif' => 1,
-                        'jumlah_gagal_login' => 0,
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-                DB::table('orang_tua')->insert([
-                    'id_keluarga' => $idKeluarga,
-                    'id_pengguna' => $idPenggunaSec,
-                    'jenis_wali' => 'Secondary_Parent',
-                    'nama_lengkap' => 'Bpk. Arif Wibowo',
-                    'hubungan' => 'Ayah',
-                    'nomor_whatsapp' => '081399998888',
-                ]);
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika terjadi race condition
-        }
-    }
-
-    /**
-     * Kunci identifikasi unik untuk pembatasan rate limiter (kombinasi username & alamat IP).
-     */
     protected function throttleKey(Request $request, string $username): string
     {
         return Str::transliterate(Str::lower($username) . '|' . $request->ip());
