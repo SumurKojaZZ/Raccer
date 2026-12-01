@@ -31,6 +31,7 @@ class Jadwal extends Model
         'waktu_mulai',
         'waktu_selesai',
         'moda',
+        'link_kelas',
         'status',
     ];
 

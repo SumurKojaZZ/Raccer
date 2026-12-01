@@ -355,243 +355,8 @@
             </div>
         </div>
 
-        <!-- ================= SECTION 3: CHILD SWITCHER & KARTU PROFIL ANAK (FAHRIEL AZIZ SATRIO) ================= -->
-        @if($siswaList->isNotEmpty())
-            <!-- Komponen Child Switcher: Pergantian Antar-Anak Tanpa Login Ulang -->
-            <div class="portal-card p-3 p-md-4 mb-4 bg-white">
-                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-                    <div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold" style="font-size: 0.76rem;">
-                                <i class="bi bi-arrow-left-right me-1"></i> Child Switcher
-                            </span>
-                            <h5 class="fw-bold mb-0 text-dark" style="font-size: 1.05rem;">Pilih Profil Anak yang Dipantau</h5>
-                        </div>
-                        <small class="text-muted" style="font-size: 0.8rem;">
-                            Beralih antar-anak secara instan tanpa perlu keluar (logout) dari akun keluarga Anda.
-                        </small>
-                    </div>
-                    <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.78rem;">
-                        <i class="bi bi-people-fill me-1 text-primary"></i> {{ $siswaList->count() }} Anak Terdaftar
-                    </span>
-                </div>
-
-                <!-- Barisan Kartu Switcher Anak -->
-                <div class="d-flex align-items-center gap-2 overflow-x-auto pb-2 flex-nowrap" id="childSwitcherContainer" style="scrollbar-width: thin;">
-                    @foreach($siswaList as $idx => $s)
-                        @php
-                            $sId = $s->id_siswa ?? $s->id;
-                            $isActive = ($activeChild && ($activeChild->id_siswa ?? $activeChild->id) == $sId) || (!$activeChild && $idx === 0);
-                        @endphp
-                        <button type="button" 
-                                class="btn child-switcher-btn d-flex align-items-center gap-2 px-3 py-2 rounded-4 text-start {{ $isActive ? 'active btn-primary shadow-sm' : 'btn-light border bg-white text-dark' }}" 
-                                data-child-id="{{ $sId }}"
-                                onclick="switchActiveChild('{{ $sId }}', this)"
-                                style="min-width: 200px; flex-shrink: 0; cursor: pointer; transition: all 0.2s ease;">
-                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm {{ $isActive ? 'bg-white text-primary' : 'bg-primary-subtle text-primary' }}"
-                                style="width: 38px; height: 38px; font-size: 0.9rem; flex-shrink: 0;">
-                                {{ strtoupper(substr($s->nama_lengkap ?? $s->nama ?? 'A', 0, 1)) }}
-                            </div>
-                            <div class="text-truncate" style="max-width: 140px;">
-                                <div class="fw-bold text-truncate" style="font-size: 0.86rem;">
-                                    {{ $s->nama_panggilan ?? $s->nama_lengkap ?? $s->nama }}
-                                </div>
-                                <div class="small opacity-75 text-truncate" style="font-size: 0.72rem;">
-                                    {{ $s->jenjang ?? 'SD' }} Kelas {{ $s->kelas ?? '1' }}
-                                </div>
-                            </div>
-                            @if($isActive)
-                                <i class="bi bi-check-circle-fill ms-auto fs-5 text-white"></i>
-                            @endif
-                        </button>
-                    @endforeach
-                </div>
-            </div>
-
-            <!-- Kartu Profil Utama Anak Aktif (Detail Lengkap & Kredensial Siswa) -->
-            @foreach($siswaList as $idx => $s)
-                @php
-                    $sId = $s->id_siswa ?? $s->id;
-                    $isActive = ($activeChild && ($activeChild->id_siswa ?? $activeChild->id) == $sId) || (!$activeChild && $idx === 0);
-                    $totalSesi = (int) ($s->total_sesi ?? 12);
-                    $terpakai = (int) ($s->sesi_terpakai ?? 0);
-                    $sisa = max(0, $totalSesi - $terpakai);
-                    $persen = ($totalSesi > 0) ? min(100, round(($terpakai / $totalSesi) * 100, 1)) : 0;
-                    $isLunas = ($s->status_pembayaran ?? 'Lunas') === 'Lunas';
-                    
-                    $sUsername = null;
-                    if (!empty($s->id_pengguna) && Schema::hasTable('pengguna')) {
-                        $sUsername = DB::table('pengguna')->where('id_pengguna', $s->id_pengguna)->value('username');
-                    }
-                    
-                    $usia = null;
-                    if (!empty($s->tanggal_lahir)) {
-                        try {
-                            $usia = \Carbon\Carbon::parse($s->tanggal_lahir)->age;
-                        } catch (\Throwable $e) {}
-                    }
-                @endphp
-
-                <div class="child-profile-panel {{ $isActive ? '' : 'd-none' }}" id="panelProfilAnak{{ $sId }}">
-                    <div class="portal-card p-4 mb-4 border-2 shadow-sm" style="border-color: #cbd5e1;">
-                        <!-- Header Kartu Profil Anak -->
-                        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="position-relative">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow"
-                                        style="width: 58px; height: 58px; font-size: 1.4rem; background: linear-gradient(135deg, #1570EF, #00A3FF);">
-                                        {{ strtoupper(substr($s->nama_lengkap ?? $s->nama ?? 'A', 0, 1)) }}
-                                    </div>
-                                    <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-white rounded-circle" title="Siswa Aktif" style="width: 14px; height: 14px;"></span>
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                                        <h4 class="fw-bold text-dark mb-0" style="letter-spacing: -0.2px;">
-                                            {{ $s->nama_lengkap ?? $s->nama }}
-                                        </h4>
-                                        @if(!empty($s->nama_panggilan))
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1" style="font-size: 0.76rem;">
-                                                Panggilan: {{ $s->nama_panggilan }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2 text-muted mt-1 flex-wrap" style="font-size: 0.8rem;">
-                                        <span><i class="bi bi-mortarboard-fill text-primary me-1"></i>{{ $s->jenjang ?? 'SD' }} Kelas {{ $s->kelas ?? '1' }}</span>
-                                        <span>&bull;</span>
-                                        <span><i class="bi bi-shield-check text-success me-1"></i>NISN: <strong>{{ $s->nisn ?? '-' }}</strong></span>
-                                        @if($usia !== null)
-                                            <span>&bull;</span>
-                                            <span><i class="bi bi-calendar2-heart text-danger me-1"></i>Usia: {{ $usia }} Tahun</span>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Status Akun & Pembayaran Badge -->
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="badge {{ $isLunas ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} rounded-pill px-3 py-2 fw-semibold" style="font-size: 0.78rem;">
-                                    <i class="bi {{ $isLunas ? 'bi-check-circle-fill' : 'bi-clock-history' }} me-1"></i>
-                                    Pembayaran: {{ $s->status_pembayaran ?? 'Lunas' }}
-                                </span>
-                                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-semibold" style="font-size: 0.78rem;">
-                                    Status: {{ $s->status_siswa ?? 'Aktif' }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- 3 Grid Metrik / Kartu Ringkasan Anak -->
-                        <div class="row g-3 mb-4">
-                            <!-- Box 1: Paket & Program Kursus -->
-                            <div class="col-md-4">
-                                <div class="p-3 rounded-4 bg-light h-100 border">
-                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">PROGRAM & PAKET KURSUS</span>
-                                    <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">
-                                        {{ $s->program ?? $s->paket_belajar ?? 'Junior Robotics' }}
-                                    </h6>
-                                    <small class="text-secondary d-block" style="font-size: 0.78rem;">
-                                        {{ $s->paket_belajar ?? 'Reguler Bulanan (Robotika Dasar)' }}
-                                    </small>
-                                </div>
-                            </div>
-
-                            <!-- Box 2: Kuota & Progres Sesi Belajar -->
-                            <div class="col-md-4">
-                                <div class="p-3 rounded-4 bg-light h-100 border">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="text-muted" style="font-size: 0.74rem;">KUOTA SESI PERTEMUAN</span>
-                                        <span class="fw-bold text-primary" style="font-size: 0.8rem;">Sisa: {{ $sisa }} Sesi</span>
-                                    </div>
-                                    <div class="d-flex align-items-baseline gap-1 mb-2">
-                                        <h4 class="fw-bold text-dark mb-0">{{ $terpakai }}</h4>
-                                        <span class="text-muted" style="font-size: 0.82rem;">/ {{ $totalSesi }} Sesi Selesai</span>
-                                    </div>
-                                    <div class="progress" style="height: 7px; background-color: #e2e8f0; border-radius: 10px;">
-                                        <div class="progress-bar progress-bar-racer" role="progressbar" style="width: {{ $persen }}%;" aria-valuenow="{{ $persen }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Box 3: Kredensial Akun Siswa Mandiri -->
-                            <div class="col-md-4">
-                                <div class="p-3 rounded-4 bg-light h-100 border">
-                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">AKUN LOGIN SISWA MANDIRI</span>
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <i class="bi bi-person-fill-lock text-primary fs-5"></i>
-                                        <div>
-                                            <span class="badge bg-white text-dark border px-2 py-1 font-monospace" style="font-size: 0.82rem;">
-                                                {{ $sUsername ?? 'akun.' . strtolower(str_replace(' ', '', $s->nama_panggilan ?? 'siswa')) }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <small class="text-muted d-block" style="font-size: 0.73rem;">
-                                        <i class="bi bi-shield-lock-fill text-success me-1"></i>PIN 6-digit terenkripsi (keamanan aktif)
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Informasi Rinci Profil Anak (Tabel Grid Informasi Lengkap) -->
-                        <div class="border rounded-4 p-3 bg-white mb-3">
-                            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem;">
-                                    <i class="bi bi-info-circle-fill text-primary me-2"></i>Rincian Identitas & Data Belajar Siswa
-                                </h6>
-                                <span class="badge bg-light text-muted border" style="font-size: 0.72rem;">ID Siswa: #{{ $sId }}</span>
-                            </div>
-                            <div class="row g-3" style="font-size: 0.84rem;">
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Nama Lengkap:</span>
-                                    <strong class="text-dark">{{ $s->nama_lengkap ?: $s->nama }}</strong>
-                                </div>
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Nama Panggilan:</span>
-                                    <span class="text-dark">{{ $s->nama_panggilan ?? '-' }}</span>
-                                </div>
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Nomor Induk Siswa Nasional (NISN):</span>
-                                    <span class="fw-semibold text-dark">{{ $s->nisn ?? 'Belum tercatat' }}</span>
-                                </div>
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Jenjang Pendidikan & Kelas:</span>
-                                    <span class="text-dark">{{ $s->jenjang ?? 'SD' }} - Kelas {{ $s->kelas ?? '-' }}</span>
-                                </div>
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Tanggal Lahir:</span>
-                                    <span class="text-dark">
-                                        {{ $s->tanggal_lahir ? \Carbon\Carbon::parse($s->tanggal_lahir)->isoFormat('dddd, D MMMM Y') : '-' }}
-                                    </span>
-                                </div>
-                                <div class="col-sm-6 col-md-4">
-                                    <span class="text-muted d-block" style="font-size: 0.74rem;">Terdaftar di Keluarga:</span>
-                                    <span class="text-dark">{{ $keluarga->nama_keluarga ?? 'Keluarga Siswa' }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Footer Kartu Profil & Tombol Aksi Cepat -->
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
-                            <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.78rem;">
-                                <i class="bi bi-shield-check text-success fs-6"></i>
-                                <span>Data tersinkronisasi otomatis dengan server Raccer Robotic.</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <a href="https://wa.me/6281234567890?text=Halo%20Admin%20Racer,%20saya%20ingin%20konsultasi%20mengenai%20jadwal%20dan%20paket%20anak%20saya%20({{ urlencode($s->nama_lengkap ?? $s->nama) }})" 
-                                   target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1" style="font-size: 0.8rem;">
-                                    <i class="bi bi-whatsapp me-1"></i> Konsultasi Paket Anak
-                                </a>
-                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1" style="background-color: var(--primary-blue); font-size: 0.8rem;" 
-                                        data-bs-toggle="modal" data-bs-target="#modalDetailAnak{{ $sId }}">
-                                    <i class="bi bi-eye me-1"></i> Modal Ringkas
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        @endif
-
-        <!-- Daftar Ringkas Seluruh Anak dalam Keluarga -->
-        <div class="portal-card p-4 mb-4">
+        <!-- Section 3: Data Siswa (Anak) Terdaftar - Backlog B-42 -->
+        <div class="portal-card p-4 mb-4" id="sectionDataAnak">
             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                 <div class="d-flex align-items-center gap-2">
                     <div class="rounded-circle d-flex align-items-center justify-content-center text-white"
@@ -599,77 +364,147 @@
                         <i class="bi bi-backpack4 fs-5"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 1.05rem;">Daftar Siswa Terhubung</h5>
-                        <small class="text-muted" style="font-size: 0.78rem;">Semua anak yang berada di bawah naungan akun keluarga Anda</small>
+                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 1.05rem;">Profil Siswa (Anak)</h5>
+                        <small class="text-muted" style="font-size: 0.78rem;">Pilih dan pantau perkembangan belajar anak di bawah akun keluarga Anda</small>
                     </div>
                 </div>
-                <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
+                <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;" id="childCountBadge">
                     {{ $siswaList->count() }} Anak Terdaftar
                 </span>
             </div>
 
             @if($siswaList->isNotEmpty())
-                <div class="row g-3">
+                {{-- Komponen Pemilih Anak (Child Switcher) jika keluarga memiliki >1 anak --}}
+                @if($siswaList->count() > 1)
+                    <div class="p-3 mb-3 rounded-3 bg-light border" id="childSwitcherContainer">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark" style="font-size: 0.85rem;">
+                                <i class="bi bi-people-fill text-primary me-1"></i> Beralih Profil Anak:
+                            </span>
+                            <span class="text-muted" style="font-size: 0.75rem;">Klik nama anak untuk berganti profil instan</span>
+                        </div>
+                        <div class="child-switcher d-flex flex-wrap gap-2" id="childSwitcher" role="tablist" aria-label="Pemilih Profil Anak">
+                            @foreach($siswaList as $idx => $s)
+                                @php
+                                    $isSelected = (isset($selectedChild) && $selectedChild->id_siswa == $s->id_siswa) || (!isset($selectedChild) && $loop->first);
+                                @endphp
+                                <button type="button"
+                                    class="btn rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 child-tab-btn transition-all {{ $isSelected ? 'btn-primary text-white shadow-sm active' : 'btn-outline-primary bg-white text-primary' }}"
+                                    id="btn-child-{{ $s->id_siswa }}"
+                                    data-child-id="{{ $s->id_siswa }}"
+                                    role="tab"
+                                    aria-controls="child-pane-{{ $s->id_siswa }}"
+                                    aria-selected="{{ $isSelected ? 'true' : 'false' }}">
+                                    <span class="rounded-circle {{ $isSelected ? 'bg-white text-primary' : 'bg-primary text-white' }} d-inline-flex align-items-center justify-content-center fw-bold child-tab-avatar"
+                                        style="width: 22px; height: 22px; font-size: 0.72rem;">
+                                        {{ strtoupper(substr($s->nama_panggilan ?? $s->nama_lengkap ?? 'A', 0, 1)) }}
+                                    </span>
+                                    <span class="child-tab-name">{{ $s->nama_panggilan ?? $s->nama_lengkap }}</span>
+                                    <span class="badge {{ $isSelected ? 'bg-white text-primary' : 'bg-primary-subtle text-primary' }} rounded-pill child-tab-level" style="font-size: 0.68rem;">
+                                        {{ $s->jenjang ?? 'SD' }}
+                                    </span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                {{-- Tampilan Profil Kartu Anak (Default menampilkan anak pertama atau yang dipilih) --}}
+                <div id="childPanesContainer">
                     @foreach($siswaList as $s)
                         @php
+                            $isPaneActive = (isset($selectedChild) && $selectedChild->id_siswa == $s->id_siswa) || (!isset($selectedChild) && $loop->first);
                             $totalSesi = (int) ($s->total_sesi ?? 12);
                             $terpakai = (int) ($s->sesi_terpakai ?? 0);
                             $sisa = max(0, $totalSesi - $terpakai);
                             $persen = ($totalSesi > 0) ? min(100, round(($terpakai / $totalSesi) * 100, 1)) : 0;
                             $isLunas = ($s->status_pembayaran ?? 'Lunas') === 'Lunas';
+                            $statusSiswa = $s->status_siswa ?? 'Aktif';
+                            $isAktif = strtolower($statusSiswa) === 'aktif';
                         @endphp
-                        <div class="col-md-6">
-                            <div class="card border rounded-3 p-3 bg-light h-100">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div class="d-flex align-items-center gap-2">
+                        <div class="child-card-pane {{ $isPaneActive ? '' : 'd-none' }}"
+                             id="child-pane-{{ $s->id_siswa }}"
+                             data-child-id="{{ $s->id_siswa }}"
+                             role="tabpanel"
+                             aria-labelledby="btn-child-{{ $s->id_siswa }}">
+                            <div class="card border rounded-4 p-3 p-md-4 bg-light shadow-xs child-profile-card">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                    <div class="d-flex align-items-center gap-3">
                                         <div class="rounded-circle bg-white text-primary border shadow-sm d-flex align-items-center justify-content-center fw-bold"
-                                            style="width: 38px; height: 38px; font-size: 0.85rem;">
+                                            style="width: 48px; height: 48px; font-size: 1.15rem; flex-shrink: 0;">
                                             {{ strtoupper(substr($s->nama_lengkap ?? $s->nama ?? 'S', 0, 1)) }}
                                         </div>
                                         <div>
-                                            <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">
-                                                {{ $s->nama_lengkap ?? $s->nama }}
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <h5 class="fw-bold text-dark mb-0 child-nama-lengkap" style="font-size: 1.05rem;">
+                                                    {{ $s->nama_lengkap ?? $s->nama }}
+                                                </h5>
                                                 @if(!empty($s->nama_panggilan))
-                                                    <span class="text-muted fw-normal">({{ $s->nama_panggilan }})</span>
+                                                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill child-nama-panggilan" style="font-size: 0.75rem;">
+                                                        Panggilan: {{ $s->nama_panggilan }}
+                                                    </span>
                                                 @endif
-                                            </h6>
-                                            <small class="text-muted" style="font-size: 0.75rem;">
-                                                {{ $s->jenjang ?? 'SD' }} &bull; Kelas {{ $s->kelas ?? '3' }}
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1 text-muted" style="font-size: 0.8rem;">
+                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill child-jenjang">
+                                                    Jenjang: {{ $s->jenjang ?? 'SD' }}
+                                                </span>
+                                                <span class="child-kelas">&bull; Kelas {{ $s->kelas ?? '3' }}</span>
                                                 @if(!empty($s->nisn))
-                                                    &bull; NISN: {{ $s->nisn }}
+                                                    <span class="child-nisn">&bull; NISN: {{ $s->nisn }}</span>
                                                 @endif
-                                            </small>
+                                            </div>
                                         </div>
                                     </div>
-                                    <span class="badge {{ $isLunas ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} rounded-pill px-2 py-1" style="font-size: 0.72rem;">
-                                        <i class="bi {{ $isLunas ? 'bi-check-circle' : 'bi-clock-history' }} me-1"></i>
-                                        {{ $s->status_pembayaran ?? 'Lunas' }}
-                                    </span>
-                                </div>
-
-                                <hr class="my-2 border-secondary-subtle">
-
-                                <div class="mb-2">
-                                    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.78rem;">
-                                        <span class="text-muted">Paket: <strong>{{ $s->paket_belajar ?? 'Junior Robotics' }}</strong></span>
-                                        <span class="fw-semibold text-dark">{{ $terpakai }} / {{ $totalSesi }} Sesi (Sisa: {{ $sisa }})</span>
-                                    </div>
-                                    <div class="progress" style="height: 6px; background-color: #e2e8f0; border-radius: 10px;">
-                                        <div class="progress-bar progress-bar-racer" role="progressbar" style="width: {{ $persen }}%;" aria-valuenow="{{ $persen }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="badge {{ $isAktif ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} rounded-pill px-3 py-2 child-status-keaktifan" style="font-size: 0.75rem;">
+                                            <i class="bi {{ $isAktif ? 'bi-check-circle-fill' : 'bi-pause-circle' }} me-1"></i>
+                                            Status: {{ $statusSiswa }}
+                                        </span>
+                                        <span class="badge {{ $isLunas ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                            <i class="bi {{ $isLunas ? 'bi-credit-card-2-front' : 'bi-clock-history' }} me-1"></i>
+                                            {{ $s->status_pembayaran ?? 'Lunas' }}
+                                        </span>
                                     </div>
                                 </div>
 
-                                <div class="d-flex justify-content-between align-items-center mt-2 pt-1" style="font-size: 0.76rem;">
-                                    <span class="badge bg-white text-secondary border rounded-pill px-2 py-1">
-                                        Status: {{ $s->status_paket ?? 'Aktif' }}
-                                    </span>
-                                    <div class="d-flex align-items-center gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-2 py-0" style="font-size: 0.72rem; background-color: var(--primary-blue);" onclick="switchActiveChild('{{ $s->id_siswa ?? $s->id }}', document.querySelector('.child-switcher-btn[data-child-id=\'{{ $s->id_siswa ?? $s->id }}\']'))">
-                                            <i class="bi bi-person-check-fill me-1"></i>Pilih Anak Ini
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 0.72rem;" data-bs-toggle="modal" data-bs-target="#modalDetailAnak{{ $s->id_siswa ?? $s->id }}">
-                                            <i class="bi bi-eye"></i>
-                                        </button>
+                                <hr class="my-3 border-secondary-subtle">
+
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-7">
+                                        <div class="p-3 bg-white rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.82rem;">
+                                                <span class="text-muted">Paket: <strong class="text-dark">{{ $s->paket_belajar ?? 'Junior Robotics' }}</strong></span>
+                                                <span class="fw-semibold text-dark">{{ $terpakai }} / {{ $totalSesi }} Sesi (Sisa: {{ $sisa }})</span>
+                                            </div>
+                                            <div class="progress" style="height: 8px; background-color: #e2e8f0; border-radius: 10px;">
+                                                <div class="progress-bar progress-bar-racer" role="progressbar" style="width: {{ $persen }}%;" aria-valuenow="{{ $persen }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                            <div class="d-flex justify-content-between align-items-center mt-2 pt-1" style="font-size: 0.76rem;">
+                                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1">
+                                                    Status Paket: {{ $s->status_paket ?? 'Aktif' }}
+                                                </span>
+                                                <span class="text-muted">
+                                                    <i class="bi bi-shield-check text-success me-1"></i> Terpantau Resmi Racer
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-5">
+                                        <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column justify-content-center">
+                                            <div class="d-flex align-items-center justify-content-between mb-1" style="font-size: 0.82rem;">
+                                                <span class="text-muted">ID Siswa:</span>
+                                                <span class="fw-semibold text-dark font-monospace">#{{ $s->id_siswa }}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center justify-content-between mb-1" style="font-size: 0.82rem;">
+                                                <span class="text-muted">Jenjang Pendidikan:</span>
+                                                <span class="fw-bold text-primary">{{ $s->jenjang ?? 'SD' }}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center justify-content-between" style="font-size: 0.82rem;">
+                                                <span class="text-muted">Status Keaktifan:</span>
+                                                <span class="fw-semibold {{ $isAktif ? 'text-success' : 'text-secondary' }}">{{ $statusSiswa }}</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -973,73 +808,67 @@
             }
         });
 
-        // Child Switcher: Pergantian Antar-Anak Tanpa Login Ulang (Fahriel Aziz Satrio)
-        function switchActiveChild(childId, btnElement) {
-            if (!childId) return;
+        // Backlog B-42: Child Switcher interaktif instan tanpa reload / login ulang
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabButtons = document.querySelectorAll('.child-tab-btn');
+            const cardPanes = document.querySelectorAll('.child-card-pane');
 
-            // 1. Update status aktif tombol di container switcher
-            document.querySelectorAll('.child-switcher-btn').forEach(btn => {
-                btn.classList.remove('active', 'btn-primary', 'shadow-sm');
-                btn.classList.add('btn-light', 'border', 'bg-white', 'text-dark');
-                const avatar = btn.querySelector('.rounded-circle');
-                if (avatar) {
-                    avatar.classList.remove('bg-white', 'text-primary');
-                    avatar.classList.add('bg-primary-subtle', 'text-primary');
-                }
-                const checkIcon = btn.querySelector('.bi-check-circle-fill');
-                if (checkIcon) checkIcon.remove();
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    const targetChildId = this.getAttribute('data-child-id');
+                    if (!targetChildId) return;
+
+                    // Update styling semua tombol switcher
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('btn-primary', 'text-white', 'shadow-sm', 'active');
+                        btn.classList.add('btn-outline-primary', 'bg-white', 'text-primary');
+                        btn.setAttribute('aria-selected', 'false');
+
+                        const avatar = btn.querySelector('.child-tab-avatar');
+                        if (avatar) {
+                            avatar.classList.remove('bg-white', 'text-primary');
+                            avatar.classList.add('bg-primary', 'text-white');
+                        }
+                        const badge = btn.querySelector('.child-tab-level');
+                        if (badge) {
+                            badge.classList.remove('bg-white', 'text-primary');
+                            badge.classList.add('bg-primary-subtle', 'text-primary');
+                        }
+                    });
+
+                    // Set tombol yang diklik menjadi aktif
+                    this.classList.remove('btn-outline-primary', 'bg-white', 'text-primary');
+                    this.classList.add('btn-primary', 'text-white', 'shadow-sm', 'active');
+                    this.setAttribute('aria-selected', 'true');
+
+                    const activeAvatar = this.querySelector('.child-tab-avatar');
+                    if (activeAvatar) {
+                        activeAvatar.classList.remove('bg-primary', 'text-white');
+                        activeAvatar.classList.add('bg-white', 'text-primary');
+                    }
+                    const activeBadge = this.querySelector('.child-tab-level');
+                    if (activeBadge) {
+                        activeBadge.classList.remove('bg-primary-subtle', 'text-primary');
+                        activeBadge.classList.add('bg-white', 'text-primary');
+                    }
+
+                    // Tampilkan kartu profil anak yang dipilih secara instan tanpa reload halaman
+                    cardPanes.forEach(pane => {
+                        if (pane.getAttribute('data-child-id') === targetChildId) {
+                            pane.classList.remove('d-none');
+                        } else {
+                            pane.classList.add('d-none');
+                        }
+                    });
+
+                    // Sinkronkan parameter URL ?anak_id=... secara halus tanpa full reload
+                    if (window.history && window.history.replaceState) {
+                        const url = new URL(window.location);
+                        url.searchParams.set('anak_id', targetChildId);
+                        window.history.replaceState({}, '', url);
+                    }
+                });
             });
-
-            // Target tombol switcher yang sesuai
-            const activeBtn = btnElement || document.querySelector(`.child-switcher-btn[data-child-id="${childId}"]`);
-            if (activeBtn) {
-                activeBtn.classList.add('active', 'btn-primary', 'shadow-sm');
-                activeBtn.classList.remove('btn-light', 'border', 'bg-white', 'text-dark');
-                const avatar = activeBtn.querySelector('.rounded-circle');
-                if (avatar) {
-                    avatar.classList.add('bg-white', 'text-primary');
-                    avatar.classList.remove('bg-primary-subtle', 'text-primary');
-                }
-                if (!activeBtn.querySelector('.bi-check-circle-fill')) {
-                    const icon = document.createElement('i');
-                    icon.className = 'bi bi-check-circle-fill ms-auto fs-5 text-white';
-                    activeBtn.appendChild(icon);
-                }
-            }
-
-            // 2. Tampilkan panel profil anak terpilih, sembunyikan yang lain
-            document.querySelectorAll('.child-profile-panel').forEach(panel => {
-                panel.classList.add('d-none');
-            });
-            const targetPanel = document.getElementById('panelProfilAnak' + childId);
-            if (targetPanel) {
-                targetPanel.classList.remove('d-none');
-                targetPanel.style.opacity = '0';
-                setTimeout(() => {
-                    targetPanel.style.transition = 'opacity 0.2s ease-in-out';
-                    targetPanel.style.opacity = '1';
-                }, 10);
-            }
-
-            // 3. Simpan state anak terpilih di URL query parameter & localStorage
-            try {
-                const currentUrl = new URL(window.location.href);
-                currentUrl.searchParams.set('anak', childId);
-                window.history.replaceState({ childId: childId }, '', currentUrl.toString());
-                localStorage.setItem('raccer_selected_child_id', childId);
-            } catch (e) {}
-        }
-
-        // Otomatis aktifkan anak sesuai query URL atau localStorage saat halaman selesai dimuat
-        document.addEventListener('DOMContentLoaded', function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const savedChildId = urlParams.get('anak') || urlParams.get('siswa') || localStorage.getItem('raccer_selected_child_id');
-            if (savedChildId) {
-                const targetBtn = document.querySelector(`.child-switcher-btn[data-child-id="${savedChildId}"]`);
-                if (targetBtn) {
-                    switchActiveChild(savedChildId, targetBtn);
-                }
-            }
         });
     </script>
 </body>

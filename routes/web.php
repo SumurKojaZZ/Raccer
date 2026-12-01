@@ -207,8 +207,8 @@ Route::middleware(['auth', 'tutor', \App\Http\Middleware\CheckIdleTimeout::class
     Route::get('/tutor/jadwal', [TutorController::class, 'jadwalPribadi'])->name('tutor.jadwal');
     Route::get('/tutor/jadwal/{id}', [TutorController::class, 'detailJadwal'])->name('tutor.jadwal.detail');
     Route::get('/tutor/jadwal/{id}/peserta', [TutorController::class, 'getPesertaJadwal'])->name('tutor.jadwal.peserta');
-    Route::match(['post', 'put', 'patch'], '/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.update-link');
-    Route::match(['post', 'put', 'patch'], '/tutor/jadwal/{id}/link-kelas', [TutorController::class, 'updateLinkKelas']);
+    Route::post('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.store');
+    Route::put('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.update');
 });
 
 // ── API Tutor Endpoint (Jadwal Mengajar Pribadi Terisolasi & Filter Hari/Minggu) ──
@@ -217,26 +217,20 @@ Route::middleware(['auth', 'tutor'])->group(function () {
     Route::get('/api/tutor/jadwal-pribadi', [TutorController::class, 'jadwalPribadi'])->name('api.tutor.jadwal-pribadi');
     Route::get('/api/tutor/jadwal/{id}', [TutorController::class, 'detailJadwal'])->name('api.tutor.jadwal.detail');
     Route::get('/api/tutor/jadwal/{id}/peserta', [TutorController::class, 'getPesertaJadwal'])->name('api.tutor.jadwal.peserta');
-    Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.tutor.jadwal.update-link');
-    Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/link-kelas', [TutorController::class, 'updateLinkKelas']);
-    Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/url-online', [TutorController::class, 'updateLinkKelas']);
+    Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.tutor.jadwal.link');
 });
 
-// ── Shared Endpoint Peserta Jadwal (Akses untuk Admin & Tutor Pengampu) ──
+// ── Shared Endpoint Peserta Jadwal & Link Kelas Online (Akses Admin & Tutor Pengampu - Backlog B-29) ──
 Route::middleware(['auth'])->group(function () {
     Route::get('/api/jadwal/{id}/peserta', [AdminController::class, 'getPesertaJadwal'])->name('api.jadwal.peserta.index');
+    Route::match(['post', 'put', 'patch'], '/api/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.jadwal.link');
 });
 
 // ── Orang Tua Protected Routes (Khusus Portal Orang Tua / Wali) ───────
 Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
     Route::get('/orang-tua', [LoginController::class, 'portalOrangTua'])->name('orang-tua');
     Route::get('/portal-orang-tua', [LoginController::class, 'portalOrangTua'])->name('portal.orang-tua');
-    Route::get('/orang-tua/anak/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('orang-tua.anak.detail');
-    Route::get('/orang-tua/edit-kontak', [OrangTuaController::class, 'editKontakKeluarga'])->name('orang-tua.edit-kontak');
-    Route::get('/orang-tua/profil/edit', [OrangTuaController::class, 'editKontakKeluarga'])->name('orang-tua.profil.edit');
-    Route::match(['put', 'patch', 'post'], '/orang-tua/profil', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('orang-tua.profil.update');
-    Route::match(['put', 'patch', 'post'], '/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('orang-tua.secondary-parent.update');
-    Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
+    Route::get('/orang-tua/anak/{id}', [LoginController::class, 'getProfilAnak'])->name('orang-tua.anak');
 });
 
 // ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56) ───────
