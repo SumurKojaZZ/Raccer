@@ -37,6 +37,14 @@ class AdminMiddleware
                 ], 403);
             }
 
+            if ($request->session()->get('role') === 'Tutor' || (method_exists($user, 'isTutor') && $user->isTutor())) {
+                return redirect()->route('tutor');
+            }
+
+            if ($request->session()->get('role') === 'Orang_Tua' || (method_exists($user, 'isOrangTua') && $user->isOrangTua())) {
+                return redirect()->route('orang-tua');
+            }
+
             abort(403, 'Akses ditolak. Tindakan ini hanya dapat dilakukan oleh Admin.');
         }
 

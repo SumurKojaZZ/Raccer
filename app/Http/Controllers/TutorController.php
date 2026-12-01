@@ -7,6 +7,7 @@ use App\Models\Pengumuman;
 use App\Models\PesertaJadwal;
 use App\Models\Siswa;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -574,12 +575,30 @@ class TutorController extends Controller
             }
             if (!$tutorRecord) {
                 $tutorRecord = DB::table('tutor')
-                    ->where('id_pengguna', $user->id)
-                    ->orWhere('username', '@' . $user->username)
-                    ->orWhere('username', $user->username)
-                    ->orWhere('email', $user->email)
-                    ->orWhere('nama_lengkap', $user->name)
-                    ->orWhere('nama_panggilan', $user->name)
+                    ->where(function ($q) use ($user) {
+                        $hasCondition = false;
+                        if (!empty($user->id)) {
+                            $q->where('id_pengguna', $user->id);
+                            $hasCondition = true;
+                        }
+                        if (!empty($user->username)) {
+                            if ($hasCondition) {
+                                $q->orWhere('username', '@' . $user->username)
+                                  ->orWhere('username', $user->username);
+                            } else {
+                                $q->where('username', '@' . $user->username)
+                                  ->orWhere('username', $user->username);
+                                $hasCondition = true;
+                            }
+                        }
+                        if (!empty($user->email)) {
+                            $q->orWhere('email', $user->email);
+                        }
+                        if (!empty($user->name)) {
+                            $q->orWhere('nama_lengkap', $user->name)
+                              ->orWhere('nama_panggilan', $user->name);
+                        }
+                    })
                     ->first();
             }
         }

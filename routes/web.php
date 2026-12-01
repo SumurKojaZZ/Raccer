@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\OrangTuaController;
 use App\Http\Controllers\TutorController;
 use App\Models\Pengumuman;
 use Illuminate\Http\Request;
@@ -68,13 +69,14 @@ Route::get('/register-tutor', [TutorController::class, 'showRegister'])->name('t
 Route::post('/register-tutor', [TutorController::class, 'processRegister'])->name('tutor.register.store');
 
 // ── Admin Protected Routes (Khusus Admin) ──────────────
-Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class, 'admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/admin/penjadwalan', [AdminController::class, 'penjadwalan'])->name('admin.penjadwalan');
     Route::get('/admin/tutor', [AdminController::class, 'tutor'])->name('admin.tutor');
     Route::post('/admin/tutor', [AdminController::class, 'storeTutor'])->name('admin.tutor.store');
     Route::post('/admin/tutor/{id}/toggle-status', [AdminController::class, 'toggleStatusTutor'])->name('admin.tutor.toggle-status');
+    Route::post('/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('admin.siswa.toggle-status');
     Route::post('/admin/jadwal', [AdminController::class, 'storeJadwal'])->name('admin.jadwal.store');
     Route::get('/admin/keluarga', [AdminController::class, 'keluarga'])->name('admin.keluarga');
     Route::post('/admin/keluarga/aktivasi-paket', [AdminController::class, 'aktivasiPaket'])->name('admin.keluarga.aktivasi-paket');
@@ -104,8 +106,8 @@ Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class])->group
     Route::post('/admin/siswa', [AdminController::class, 'storeSiswa'])->name('admin.siswa.store');
 
     // Update Kontak WhatsApp Wali & Domisili Akun Keluarga (Backlog B-42 - Arta Maruf Rifaa Ulwan)
-    Route::match(['post', 'put'], '/admin/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('admin.keluarga.update-kontak-domisili');
-    Route::put('/admin/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('admin.keluarga.update');
+    Route::match(['post', 'put', 'patch'], '/admin/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('admin.keluarga.update-kontak-domisili');
+    Route::match(['put', 'patch'], '/admin/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('admin.keluarga.update');
 });
 
 // ── API Admin Endpoint ──────────────────────────────────
@@ -155,20 +157,47 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/api/keluarga/{id}/secondary-parent', [AdminController::class, 'destroySecondaryParent'])->name('api.keluarga.secondary-parent.destroy');
 
     // API Tambah Akun Anak (Siswa) dengan Username & PIN 6 Digit (B-14 - Muhammad Fadhil Swarigading)
-    Route::get('/api/admin/keluarga/{id}/siswa', [AdminController::class, 'getSiswaKeluarga'])->name('api.admin.keluarga.siswa.index');
-    Route::get('/api/keluarga/{id}/siswa', [AdminController::class, 'getSiswaKeluarga'])->name('api.keluarga.siswa.index');
     Route::post('/api/admin/keluarga/{id}/siswa', [AdminController::class, 'storeSiswa'])->name('api.admin.keluarga.siswa.store');
     Route::post('/api/keluarga/{id}/siswa', [AdminController::class, 'storeSiswa'])->name('api.keluarga.siswa.store');
     Route::post('/api/admin/siswa', [AdminController::class, 'storeSiswa'])->name('api.admin.siswa.store');
     Route::post('/api/siswa', [AdminController::class, 'storeSiswa'])->name('api.siswa.store');
+    Route::post('/api/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('api.admin.siswa.toggle-status');
 
     // API Update Kontak WhatsApp Wali & Domisili Akun Keluarga Beserta Pencatatan Log (Backlog B-42 - Arta Maruf Rifaa Ulwan)
     Route::get('/api/admin/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.admin.keluarga.show');
     Route::get('/api/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.keluarga.show');
-    Route::match(['post', 'put'], '/api/admin/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update-kontak-domisili');
-    Route::match(['post', 'put'], '/api/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.keluarga.update-kontak-domisili');
-    Route::put('/api/admin/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update');
-    Route::put('/api/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.keluarga.update');
+    Route::match(['post', 'put', 'patch'], '/api/admin/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update-kontak-domisili');
+    Route::match(['post', 'put', 'patch'], '/api/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.keluarga.update-kontak-domisili');
+    Route::match(['put', 'patch'], '/api/admin/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update');
+    Route::match(['put', 'patch'], '/api/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.keluarga.update');
+});
+
+// ── Shared / Orang Tua Authenticated Endpoints (Validasi Kepemilikan Sesi di Server - Muhammad Fadhil Swarigading) ──
+Route::middleware(['auth'])->group(function () {
+    // API Daftar Anak per ID Keluarga
+    Route::get('/api/admin/keluarga/{id}/siswa', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.admin.keluarga.siswa.index');
+    Route::get('/api/keluarga/{id}/siswa', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.keluarga.siswa.index');
+    Route::get('/api/admin/keluarga/{id}/anak', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.admin.keluarga.anak.index');
+    Route::get('/api/keluarga/{id}/anak', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.keluarga.anak.index');
+    Route::get('/api/orang-tua/keluarga/{id}/anak', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.orang-tua.keluarga.anak.index');
+    Route::get('/api/orang-tua/anak', [OrangTuaController::class, 'getAnakPerKeluarga'])->name('api.orang-tua.anak.index');
+
+    // Detail Profil Anak
+    Route::get('/api/admin/siswa/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.admin.siswa.show');
+    Route::get('/api/siswa/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.siswa.show');
+    Route::get('/api/anak/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.anak.show');
+    Route::get('/api/keluarga/{id}/anak/{id_siswa}', [OrangTuaController::class, 'getDetailAnak'])->name('api.keluarga.anak.show');
+    Route::get('/api/keluarga/{id}/siswa/{id_siswa}', [OrangTuaController::class, 'getDetailAnak'])->name('api.keluarga.siswa.show');
+
+    // API Pembaruan WhatsApp Sendiri, Alamat Domisili, dan Data Secondary Parent (PUT/PATCH)
+    Route::match(['put', 'patch', 'post'], '/api/orang-tua/profil', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('api.orang-tua.profil.update');
+    Route::match(['put', 'patch', 'post'], '/api/orang-tua/kontak-domisili', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('api.orang-tua.kontak-domisili.update');
+    Route::match(['put', 'patch', 'post'], '/api/keluarga/{id}/orang-tua', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('api.keluarga.orang-tua.update');
+    Route::match(['put', 'patch', 'post'], '/api/keluarga/{id}/profil', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('api.keluarga.profil.update');
+    Route::match(['put', 'patch', 'post'], '/api/keluarga/{id}/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('api.keluarga.secondary-parent.update');
+    Route::match(['put', 'patch', 'post'], '/api/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('api.orang-tua.secondary-parent.update');
+    Route::delete('/api/keluarga/{id}/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('api.keluarga.secondary-parent.destroy');
+    Route::delete('/api/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('api.orang-tua.secondary-parent.destroy');
 });
 
 // ── Tutor Protected Routes (Khusus Portal Tutor) ───────
@@ -256,3 +285,9 @@ Route::post('/reset-password', function (Request $request) {
         ? redirect()->route('login')->with('status', __($status))
         : back()->withErrors(['email' => __($status)]);
 })->name('password.update');
+
+// ── Route Simulasi Error untuk Pengujian Keamanan (Bukti 2) ──
+Route::get('/simulasi-error', function () {
+    throw new \RuntimeException('Database SQL connection failed: username=db_admin password=SuperSecretDbPassword123');
+})->name('simulasi.error');
+

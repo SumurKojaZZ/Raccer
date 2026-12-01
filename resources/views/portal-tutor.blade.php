@@ -910,6 +910,11 @@
                                                         <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1" style="font-size: 0.74rem;">
                                                             <i class="bi bi-geo-alt me-1"></i>{{ $jadwalItem->moda ?? 'Offline' }} ({{ $jadwalItem->lokasi ?? 'Lab Robotika' }})
                                                         </span>
+                                                        @if (!empty($jadwalItem->link_kelas))
+                                                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                                <i class="bi bi-camera-video me-1"></i> Link Kelas Aktif
+                                                            </span>
+                                                        @endif
                                                         <span class="text-muted" style="font-size: 0.8rem;">
                                                             <i class="bi bi-calendar3 me-1"></i>{{ $jadwalItem->tanggal ? \Carbon\Carbon::parse($jadwalItem->tanggal)->isoFormat('dddd, D MMMM Y') : 'Sesuai Jadwal' }}
                                                         </span>
@@ -922,12 +927,17 @@
                                                     </small>
                                                 </div>
 
-                                                <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+                                                <div class="d-flex align-items-center gap-2 mt-2 mt-md-0 flex-wrap">
+                                                    @if (!empty($jadwalItem->link_kelas))
+                                                        <a href="{{ $jadwalItem->link_kelas }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success rounded-3 px-2 py-1" style="font-size: 0.78rem;" title="Buka Link Kelas Online">
+                                                            <i class="bi bi-camera-video me-1"></i> Buka Kelas
+                                                        </a>
+                                                    @endif
                                                     <span class="badge bg-light text-dark border px-3 py-2 rounded-3" style="font-size: 0.82rem;">
                                                         <i class="bi bi-people-fill text-primary me-1"></i> {{ $pesertaCount }} Siswa Terdaftar
                                                     </span>
                                                     <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3" data-bs-toggle="modal" data-bs-target="#modalDetailJadwal{{ $jadwalItem->id }}">
-                                                        <i class="bi bi-eye me-1"></i> Detail
+                                                        <i class="bi bi-pencil-square me-1"></i> Detail & Tautan
                                                     </button>
                                                 </div>
                                             </div>

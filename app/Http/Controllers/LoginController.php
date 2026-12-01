@@ -16,9 +16,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use App\Http\Controllers\Concerns\Auth\RendersAuthPortals;
+use App\Http\Controllers\Concerns\Auth\SeedsSampleAuthAccounts;
 
 class LoginController extends Controller
 {
+    use RendersAuthPortals;
+    use SeedsSampleAuthAccounts;
+
     /**
      * Jumlah maksimum percobaan login gagal sebelum akun terkunci sementara.
      */
@@ -136,7 +141,6 @@ class LoginController extends Controller
                 'username' => $pesanTerkunci,
             ])->withInput($request->except(['password', 'pin']));
         }
-
         // Pastikan kolom 'username' dan 'role' ada di tabel users secara otomatis untuk kompatibilitas
         if (Schema::hasTable('users')) {
             if (!Schema::hasColumn('users', 'username')) {
@@ -305,7 +309,7 @@ class LoginController extends Controller
             }
         }
 
-        // ── KHUSUS ROLE SISWA (Backlog B-56 - Muhammad Fadhil Swarigading) ──
+        // â”€â”€ KHUSUS ROLE SISWA (Backlog B-56 - Muhammad Fadhil Swarigading) â”€â”€
         if ($pengguna && $pengguna->role === 'Siswa') {
             $siswaRecord = null;
             if (Schema::hasTable('siswa')) {
@@ -413,7 +417,7 @@ class LoginController extends Controller
             $request->session()->put('id_keluarga', $siswaRecord?->id_keluarga);
             $request->session()->put('nama_siswa', $siswaRecord?->nama_lengkap ?? $displayName);
             $request->session()->put('nama_panggilan', $displayName);
-            $request->session()->put('avatar', $request->input('avatar', '🤖'));
+            $request->session()->put('avatar', $request->input('avatar', 'ðŸ¤–'));
             $request->session()->put('jenjang', $siswaRecord?->jenjang ?? 'SD');
             $request->session()->put('kelas', $siswaRecord?->kelas ?? '1');
             $request->session()->put('program', $siswaRecord?->program ?? 'Junior Robotics');
@@ -433,7 +437,7 @@ class LoginController extends Controller
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀",
+                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€",
                     'redirect' => route('siswa.beranda'),
                     'user' => [
                         'username' => $user->username,
@@ -443,7 +447,7 @@ class LoginController extends Controller
                 ]);
             }
 
-            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀");
+            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€");
         }
 
         $isPasswordValid = false;
@@ -478,6 +482,11 @@ class LoginController extends Controller
                 $orangTuaRecord = DB::table('orang_tua')->where('id_pengguna', $pengguna->id_pengguna)->first();
                 if ($orangTuaRecord) {
                     $displayName = $orangTuaRecord->nama_lengkap;
+                }
+            } elseif ($pengguna->role === 'Siswa' && Schema::hasTable('siswa')) {
+                $siswaRecord = DB::table('siswa')->where('id_pengguna', $pengguna->id_pengguna)->first();
+                if ($siswaRecord) {
+                    $displayName = $siswaRecord->nama_lengkap ?? $siswaRecord->nama;
                 }
             }
 
@@ -545,6 +554,10 @@ class LoginController extends Controller
                 return redirect()->route('orang-tua')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai {$labelWali}.");
             }
 
+            if ($pengguna->role === 'Siswa') {
+                return redirect()->route('home')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai Siswa.");
+            }
+
             return redirect()->route('admin');
         }
 
@@ -568,7 +581,7 @@ class LoginController extends Controller
 
                 DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
-                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : 'Akun';
+                $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : (($pengguna->role === 'Siswa') ? 'Akun Siswa' : 'Akun');
                 return back()->withErrors([
                     'username' => "{$label} Anda telah dikunci sementara selama 60 detik karena telah mencapai batas 5 kali salah memasukkan password.",
                 ])->withInput($request->except(['password', 'pin']));
@@ -577,7 +590,7 @@ class LoginController extends Controller
             DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
             $sisa = $this->maxAttempts - $newGagal;
-            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : '';
+            $label = ($pengguna->role === 'Orang_Tua') ? ' Orang Tua' : (($pengguna->role === 'Siswa') ? ' Siswa' : '');
 
             Log::warning('Percobaan login gagal: password salah', [
                 'username' => $pengguna->username,
@@ -682,7 +695,7 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         $pesanSukses = ($role === 'Siswa')
-            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. 🤖✨'
+            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. ðŸ¤–âœ¨'
             : 'Anda telah berhasil keluar dari akun.';
 
         if ($request->expectsJson() || $request->is('api/*')) {

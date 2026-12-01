@@ -2,28 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AkunKeluarga;
-use App\Models\AturanPaketBelajar;
-use App\Models\Jadwal;
-use App\Models\OrangTua;
-use App\Models\PaketSiswa;
-use App\Models\PesertaJadwal;
-use App\Models\Pengumuman;
-use App\Models\Reschedule;
-use App\Models\Siswa;
-use App\Models\Tutor;
-use App\Rules\ValidasiSesiPaket;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\View\View;
+use App\Http\Controllers\Concerns\Admin\EnsuresAdminSchema;
+use App\Http\Controllers\Concerns\Admin\ManagesAdminDashboardAndTutor;
+use App\Http\Controllers\Concerns\Admin\ManagesJadwalAndPeserta;
+use App\Http\Controllers\Concerns\Admin\ManagesKeluarga;
+use App\Http\Controllers\Concerns\Admin\ManagesOrangTuaAndKontak;
+use App\Http\Controllers\Concerns\Admin\ManagesPaketBelajar;
+use App\Http\Controllers\Concerns\Admin\ManagesSiswa;
 
+/**
+ * Controller utama panel Admin Raccer.
+ *
+ * Logika domain dipecah ke dalam trait pada namespace Concerns\Admin
+ * agar tetap ringkas tanpa mengubah signature route maupun perilaku.
+ */
 class AdminController extends Controller
 {
     /**
