@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RACER ROBOTIC - Administrasi Akademik</title>
+    <title>RACER ROBOTIC - kacau</title>
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -289,13 +289,13 @@
         /* Table styling */
         .table-custom th {
             co or: #94a3b8;
-            font-size: 0.75rem; 
+            font-size: 0.75rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             border-bottom: 1px dashed #cbd5e1;
             padding-bottom: 0.75rem;
-        }   
+        }
 
         .table-custom td {
             vertical-align: middle;
@@ -444,20 +444,24 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge border bg-light text-secondary rounded-pill px-3 py-2 fw-semibold" style="font-size: 0.78rem;">
+                    <span class="badge border bg-light text-secondary rounded-pill px-3 py-2 fw-semibold"
+                        style="font-size: 0.78rem;">
                         <i class="bi bi-calendar-event me-1 text-primary"></i> T.A 2026/2027
                     </span>
 
-                    <button class="btn btn-white bg-white border rounded-circle p-2 position-relative" style="width: 40px; height: 40px;" title="Notifikasi">
+                    <button class="btn btn-white bg-white border rounded-circle p-2 position-relative"
+                        style="width: 40px; height: 40px;" title="Notifikasi">
                         <i class="bi bi-bell text-secondary"></i>
-                        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                        <span
+                            class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
                     </button>
 
                     <div class="d-flex align-items-center gap-2 ps-2 border-start">
                         <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=fee2e2&color=dc2626&bold=true"
                             alt="Avatar" class="rounded-circle" width="36" height="36">
                         <div class="d-none d-md-block text-start">
-                            <div class="fw-bold text-dark" style="font-size: 0.8rem; line-height: 1.1;">{{ Auth::user()->name ?? 'Admin' }}</div>
+                            <div class="fw-bold text-dark" style="font-size: 0.8rem; line-height: 1.1;">
+                                {{ Auth::user()->name ?? 'Admin' }}</div>
                             <small class="text-muted" style="font-size: 0.68rem;">Super Admin</small>
                         </div>
                     </div>
@@ -469,13 +473,15 @@
 
                 <!-- Flash Alert Messages -->
                 @if (session('success'))
-                    <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert">
+                    <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+                        role="alert">
                         <div class="d-flex align-items-center">
                             <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                             <span>{{ session('success') }}</span>
                         </div>
                         @if (session('selected_siswa_id'))
-                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => session('selected_siswa_id')]) }}" class="btn btn-sm btn-success text-white fw-semibold rounded-pill px-3 py-1 shadow-sm">
+                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => session('selected_siswa_id')]) }}"
+                                class="btn btn-sm btn-success text-white fw-semibold rounded-pill px-3 py-1 shadow-sm">
                                 <i class="bi bi-lightning-charge me-1"></i> Aktivasi Paket Sekarang
                             </a>
                         @endif
@@ -492,7 +498,8 @@
 
                 @if ($errors->any())
                     <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
-                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terjadi kesalahan input:</div>
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terjadi kesalahan
+                            input:</div>
                         <ul class="mb-0 ps-3">
                             @foreach ($errors->all() as $err)
                                 <li>{{ $err }}</li>
@@ -648,7 +655,8 @@
                                                     @endif
 
                                                     <!-- Tombol Buka Detail & Peserta Jadwal -->
-                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1 me-1"
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1 me-1"
                                                         onclick="openPesertaModalAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->program ?? '') }}', '{{ addslashes($j->tutor ?? '') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->tanggal ?? 'Hari Ini') }}', '{{ addslashes($j->waktu_mulai . ' - ' . $j->waktu_selesai) }}', '{{ addslashes($j->moda ?? 'Offline') }}', '{{ addslashes($j->status ?? 'Terjadwal') }}')"
                                                         title="Detail & Peserta Siswa" style="font-size: 0.76rem;">
                                                         <i class="bi bi-people-fill me-1"></i> Peserta
@@ -927,10 +935,12 @@
                     @csrf
                     <div class="modal-body">
                         @if ($errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
-                            <div class="alert alert-danger py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2" role="alert">
+                            <div class="alert alert-danger py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2"
+                                role="alert">
                                 <i class="bi bi-exclamation-circle-fill text-danger fs-5 flex-shrink-0"></i>
                                 <div style="font-size: 0.85rem;">
-                                    <strong>Perhatian:</strong> {{ $errors->first('jam_selesai') ?: $errors->first('tutor_pengampu') ?: $errors->first('program') ?: $errors->first() }}
+                                    <strong>Perhatian:</strong>
+                                    {{ $errors->first('jam_selesai') ?: $errors->first('tutor_pengampu') ?: $errors->first('program') ?: $errors->first() }}
                                 </div>
                             </div>
                         @endif
@@ -942,14 +952,16 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Lokasi / Ruangan</label>
                             <input type="text" name="lokasi" class="form-control rounded-3"
-                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet" value="{{ old('lokasi') }}" required>
+                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet"
+                                value="{{ old('lokasi') }}" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tutor Pengampu <span
                                     class="badge bg-success-subtle text-success fw-normal ms-1"
                                     style="font-size: 0.72rem;">Aktif</span></label>
                             <select name="tutor_pengampu" class="form-select rounded-3" required>
-                                <option value="" disabled {{ old('tutor_pengampu') ? '' : 'selected' }}>Pilih Tutor Pengampu...</option>
+                                <option value="" disabled {{ old('tutor_pengampu') ? '' : 'selected' }}>Pilih Tutor
+                                    Pengampu...</option>
                                 @if(isset($activeTutors) && count($activeTutors) > 0)
                                     @foreach($activeTutors as $tut)
                                         <option value="{{ $tut->nama_panggilan ?? $tut->nama_lengkap }}" {{ old('tutor_pengampu') === ($tut->nama_panggilan ?? $tut->nama_lengkap) ? 'selected' : '' }}>
@@ -957,27 +969,32 @@
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>Kak Dimas</option>
-                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>Kak Sarah</option>
-                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak Reza</option>
+                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>
+                                        Kak Dimas</option>
+                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>
+                                        Kak Sarah</option>
+                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak
+                                        Reza</option>
                                 @endif
                             </select>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tanggal Kelas</label>
-                            <input type="date" name="tanggal" class="form-control rounded-3" value="{{ old('tanggal', date('Y-m-d')) }}"
-                                required>
+                            <input type="date" name="tanggal" class="form-control rounded-3"
+                                value="{{ old('tanggal', date('Y-m-d')) }}" required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Mulai</label>
-                                <input type="time" name="jam_mulai" class="form-control rounded-3 {{ $errors->has('jam_mulai') ? 'is-invalid' : '' }}" value="{{ old('jam_mulai', '09:00') }}"
-                                    required>
+                                <input type="time" name="jam_mulai"
+                                    class="form-control rounded-3 {{ $errors->has('jam_mulai') ? 'is-invalid' : '' }}"
+                                    value="{{ old('jam_mulai', '09:00') }}" required>
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Selesai</label>
-                                <input type="time" name="jam_selesai" class="form-control rounded-3 {{ $errors->has('jam_selesai') ? 'is-invalid' : '' }}" value="{{ old('jam_selesai', '10:30') }}"
-                                    required>
+                                <input type="time" name="jam_selesai"
+                                    class="form-control rounded-3 {{ $errors->has('jam_selesai') ? 'is-invalid' : '' }}"
+                                    value="{{ old('jam_selesai', '10:30') }}" required>
                                 @if($errors->has('jam_selesai'))
                                     <div class="invalid-feedback d-block" style="font-size: 0.78rem;">
                                         {{ $errors->first('jam_selesai') }}
@@ -1017,7 +1034,8 @@
     </div>
 
     <!-- ================= MODAL: DETAIL JADWAL & PEMILIHAN PESERTA SISWA ================= -->
-    <div class="modal fade" id="modalPesertaJadwalAdmin" tabindex="-1" aria-labelledby="modalPesertaJadwalAdminLabel" aria-hidden="true">
+    <div class="modal fade" id="modalPesertaJadwalAdmin" tabindex="-1" aria-labelledby="modalPesertaJadwalAdminLabel"
+        aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content rounded-4 border-0 shadow-lg">
                 <div class="modal-header border-0 pb-0">
@@ -1033,15 +1051,21 @@
                 </div>
                 <div class="modal-body p-4 pt-3">
                     <!-- Ringkasan Detail Jadwal Kelas -->
-                    <div class="card border-0 rounded-3 p-3 mb-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important;">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                    <div class="card border-0 rounded-3 p-3 mb-3"
+                        style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important;">
+                        <div
+                            class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
                             <div>
-                                <span class="fw-bold text-dark" id="adminDetailKelasNama" style="font-size: 1rem;">-</span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" id="adminDetailProgram">-</span>
+                                <span class="fw-bold text-dark" id="adminDetailKelasNama"
+                                    style="font-size: 1rem;">-</span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2"
+                                    id="adminDetailProgram">-</span>
                             </div>
                             <div class="d-flex align-items-center gap-1">
-                                <span class="badge bg-secondary-subtle text-secondary" id="adminDetailModa">Offline</span>
-                                <span class="badge bg-success-subtle text-success" id="adminDetailStatus">Terjadwal</span>
+                                <span class="badge bg-secondary-subtle text-secondary"
+                                    id="adminDetailModa">Offline</span>
+                                <span class="badge bg-success-subtle text-success"
+                                    id="adminDetailStatus">Terjadwal</span>
                             </div>
                         </div>
                         <div class="row g-2 text-muted" style="font-size: 0.82rem;">
@@ -1067,19 +1091,25 @@
                     <!-- Form Tambah Peserta -->
                     <div class="card border-0 bg-light rounded-3 p-3 mb-4">
                         <h6 class="fw-bold text-dark mb-2" style="font-size: 0.9rem;">
-                            <i class="bi bi-person-plus-fill text-primary me-1"></i> Tambah Peserta Sesuai Program & Kuota Aktif
+                            <i class="bi bi-person-plus-fill text-primary me-1"></i> Tambah Peserta Sesuai Program &
+                            Kuota Aktif
                         </h6>
                         <form id="formTambahPesertaAdmin" onsubmit="submitTambahPesertaAdmin(event)">
                             <input type="hidden" id="currentJadwalIdAdmin">
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-8">
-                                    <label class="form-label text-muted fw-semibold mb-1" style="font-size: 0.78rem;">Pilih Siswa (Hanya Siswa dengan Program Sesuai & Sisa Sesi > 0)</label>
-                                    <select id="selectPilihPesertaAdmin" class="form-select rounded-3" required style="font-size: 0.85rem;">
+                                    <label class="form-label text-muted fw-semibold mb-1"
+                                        style="font-size: 0.78rem;">Pilih Siswa (Hanya Siswa dengan Program Sesuai &
+                                        Sisa Sesi > 0)</label>
+                                    <select id="selectPilihPesertaAdmin" class="form-select rounded-3" required
+                                        style="font-size: 0.85rem;">
                                         <option value="">-- Memuat siswa yang memenuhi syarat... --</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <button type="submit" id="btnSubmitPesertaAdmin" class="btn btn-primary w-100 rounded-3 fw-semibold py-2" style="background-color: var(--primary-blue); font-size: 0.85rem;">
+                                    <button type="submit" id="btnSubmitPesertaAdmin"
+                                        class="btn btn-primary w-100 rounded-3 fw-semibold py-2"
+                                        style="background-color: var(--primary-blue); font-size: 0.85rem;">
                                         <i class="bi bi-plus-circle me-1"></i> Daftarkan Peserta
                                     </button>
                                 </div>
@@ -1090,7 +1120,8 @@
 
                     <!-- Daftar Peserta Terdaftar -->
                     <h6 class="fw-bold text-dark mb-3" style="font-size: 0.9rem;">
-                        <i class="bi bi-card-checklist text-primary me-1"></i> Daftar Peserta Terdaftar (<span id="totalPesertaCountAdmin">0</span>)
+                        <i class="bi bi-card-checklist text-primary me-1"></i> Daftar Peserta Terdaftar (<span
+                            id="totalPesertaCountAdmin">0</span>)
                     </h6>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0" style="font-size: 0.84rem;">
@@ -1106,7 +1137,8 @@
                             <tbody id="tbodyPesertaJadwalAdmin">
                                 <tr>
                                     <td colspan="5" class="text-center py-4 text-muted">
-                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                                        </div>
                                         Memuat daftar peserta...
                                     </td>
                                 </tr>
@@ -1179,10 +1211,12 @@
                             <!-- Komponen Pemilih Tipe Paket & Pengisian Kuota Otomatis -->
                             <div class="col-12 pt-2 border-top">
                                 <small class="text-uppercase text-primary fw-bold"
-                                    style="font-size: 0.72rem; letter-spacing: 0.6px;">Pilihan Paket Belajar & Kuota Otomatis</small>
+                                    style="font-size: 0.72rem; letter-spacing: 0.6px;">Pilihan Paket Belajar & Kuota
+                                    Otomatis</small>
                             </div>
                             <div class="col-12 col-md-8">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tipe & Paket Belajar <span class="text-danger">*</span></label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tipe & Paket Belajar
+                                    <span class="text-danger">*</span></label>
                                 <select name="paket_belajar" id="selectPaketBelajar" class="form-select rounded-3"
                                     required>
                                     <optgroup label="Paket Regular — Per Bulan (4x Pertemuan)">
@@ -1219,22 +1253,31 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label class="form-label fw-semibold d-flex justify-content-between align-items-center" style="font-size: 0.85rem;">
+                                <label class="form-label fw-semibold d-flex justify-content-between align-items-center"
+                                    style="font-size: 0.85rem;">
                                     <span>Kuota Sesi</span>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0" style="font-size: 0.68rem;">Otomatis</span>
+                                    <span
+                                        class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0"
+                                        style="font-size: 0.68rem;">Otomatis</span>
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light text-muted border-end-0 rounded-start-3">
                                         <i class="bi bi-clock-history text-primary"></i>
                                     </span>
-                                    <input type="number" name="total_sesi" id="inputTotalSesi" class="form-control bg-light fw-bold text-dark border-start-0 rounded-end-3" value="4" min="1" max="100" readonly style="font-size: 0.9rem;">
+                                    <input type="number" name="total_sesi" id="inputTotalSesi"
+                                        class="form-control bg-light fw-bold text-dark border-start-0 rounded-end-3"
+                                        value="4" min="1" max="100" readonly style="font-size: 0.9rem;">
                                 </div>
                             </div>
                             <div class="col-12 mt-2">
-                                <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
-                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0" style="font-size: 0.92rem;"></i>
-                                    <small id="infoKuotaAdminText" class="text-success fw-medium" style="font-size: 0.78rem;">
-                                        Kuota dialokasikan otomatis: <strong>4 sesi</strong> (Paket Bulanan). Sesuai aturan paket belajar.
+                                <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2"
+                                    style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                        style="font-size: 0.92rem;"></i>
+                                    <small id="infoKuotaAdminText" class="text-success fw-medium"
+                                        style="font-size: 0.78rem;">
+                                        Kuota dialokasikan otomatis: <strong>4 sesi</strong> (Paket Bulanan). Sesuai
+                                        aturan paket belajar.
                                     </small>
                                 </div>
                             </div>
@@ -1312,15 +1355,19 @@
                             <div class="col-12 mt-3 pt-3 border-top">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <small class="text-uppercase fw-bold text-muted"
-                                        style="font-size: 0.72rem; letter-spacing: 0.6px;">Secondary Parent (Wali Pendamping - Opsional)</small>
-                                    <span class="badge bg-light text-muted border" style="font-size: 0.7rem;">Maks. 1 per Keluarga</span>
+                                        style="font-size: 0.72rem; letter-spacing: 0.6px;">Secondary Parent (Wali
+                                        Pendamping - Opsional)</small>
+                                    <span class="badge bg-light text-muted border" style="font-size: 0.7rem;">Maks. 1
+                                        per Keluarga</span>
                                 </div>
                                 <p class="text-muted mb-2" style="font-size: 0.78rem;">
-                                    Pasangan atau wali pendamping opsional agar memiliki akses login memantau anak di portal Orang Tua. Kosongkan jika tidak ada.
+                                    Pasangan atau wali pendamping opsional agar memiliki akses login memantau anak di
+                                    portal Orang Tua. Kosongkan jika tidak ada.
                                 </p>
                             </div>
                             <div class="col-12 col-md-5">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Nama Secondary Parent</label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Nama Secondary
+                                    Parent</label>
                                 <input type="text" name="nama_secondary_parent" class="form-control rounded-3"
                                     placeholder="Contoh: Bpk. Arif Wibowo">
                             </div>
@@ -1333,12 +1380,14 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">No. WhatsApp Secondary Parent</label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">No. WhatsApp Secondary
+                                    Parent</label>
                                 <input type="text" name="nomor_whatsapp_secondary_parent" class="form-control rounded-3"
                                     placeholder="081399998888">
                             </div>
                             <div class="col-12 col-md-6">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Username Login <span class="text-muted fw-normal">(Opsional)</span></label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Username Login <span
+                                        class="text-muted fw-normal">(Opsional)</span></label>
                                 <input type="text" name="username_secondary_parent" class="form-control rounded-3"
                                     placeholder="ayah.andi (Otomatis)">
                             </div>
