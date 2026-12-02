@@ -377,10 +377,15 @@
                 {{-- Komponen Pemilih Anak (Child Switcher) jika keluarga memiliki >1 anak --}}
                 @if($siswaList->count() > 1)
                     <div class="p-3 mb-3 rounded-3 bg-light border" id="childSwitcherContainer">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-bold text-dark" style="font-size: 0.85rem;">
-                                <i class="bi bi-people-fill text-primary me-1"></i> Beralih Profil Anak:
-                            </span>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 fw-bold" style="font-size: 0.72rem;">
+                                    Child Switcher
+                                </span>
+                                <span class="fw-bold text-dark" style="font-size: 0.85rem;">
+                                    <i class="bi bi-people-fill text-primary me-1"></i> Pilih Profil Anak yang Dipantau
+                                </span>
+                            </div>
                             <span class="text-muted" style="font-size: 0.75rem;">Klik nama anak untuk berganti profil instan</span>
                         </div>
                         <div class="child-switcher d-flex flex-wrap gap-2" id="childSwitcher" role="tablist" aria-label="Pemilih Profil Anak">
@@ -421,13 +426,17 @@
                             $isLunas = ($s->status_pembayaran ?? 'Lunas') === 'Lunas';
                             $statusSiswa = $s->status_siswa ?? 'Aktif';
                             $isAktif = strtolower($statusSiswa) === 'aktif';
+                            $sUsername = null;
+                            if (!empty($s->id_pengguna) && Schema::hasTable('pengguna')) {
+                                $sUsername = DB::table('pengguna')->where('id_pengguna', $s->id_pengguna)->value('username');
+                            }
                         @endphp
                         <div class="child-card-pane {{ $isPaneActive ? '' : 'd-none' }}"
                              id="child-pane-{{ $s->id_siswa }}"
                              data-child-id="{{ $s->id_siswa }}"
                              role="tabpanel"
                              aria-labelledby="btn-child-{{ $s->id_siswa }}">
-                            <div class="card border rounded-4 p-3 p-md-4 bg-light shadow-xs child-profile-card">
+                            <div class="card border rounded-4 p-3 p-md-4 bg-light shadow-xs child-profile-card" id="panelProfilAnak{{ $s->id_siswa }}">
                                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="rounded-circle bg-white text-primary border shadow-sm d-flex align-items-center justify-content-center fw-bold"
@@ -450,9 +459,7 @@
                                                     Jenjang: {{ $s->jenjang ?? 'SD' }}
                                                 </span>
                                                 <span class="child-kelas">&bull; Kelas {{ $s->kelas ?? '3' }}</span>
-                                                @if(!empty($s->nisn))
-                                                    <span class="child-nisn">&bull; NISN: {{ $s->nisn }}</span>
-                                                @endif
+                                                <span class="child-nisn">&bull; NISN: <strong>{{ $s->nisn ?? '-' }}</strong></span>
                                             </div>
                                         </div>
                                     </div>
@@ -473,6 +480,7 @@
                                 <div class="row g-3">
                                     <div class="col-12 col-md-7">
                                         <div class="p-3 bg-white rounded-3 border">
+                                            <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">KUOTA SESI PERTEMUAN</div>
                                             <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.82rem;">
                                                 <span class="text-muted">Paket: <strong class="text-dark">{{ $s->paket_belajar ?? 'Junior Robotics' }}</strong></span>
                                                 <span class="fw-semibold text-dark">{{ $terpakai }} / {{ $totalSesi }} Sesi (Sisa: {{ $sisa }})</span>
@@ -492,9 +500,10 @@
                                     </div>
                                     <div class="col-12 col-md-5">
                                         <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column justify-content-center">
+                                            <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">AKUN LOGIN SISWA MANDIRI</div>
                                             <div class="d-flex align-items-center justify-content-between mb-1" style="font-size: 0.82rem;">
-                                                <span class="text-muted">ID Siswa:</span>
-                                                <span class="fw-semibold text-dark font-monospace">#{{ $s->id_siswa }}</span>
+                                                <span class="text-muted">Username Siswa:</span>
+                                                <span class="fw-semibold text-dark font-monospace">{{ $sUsername ?? ('#' . $s->id_siswa) }}</span>
                                             </div>
                                             <div class="d-flex align-items-center justify-content-between mb-1" style="font-size: 0.82rem;">
                                                 <span class="text-muted">Jenjang Pendidikan:</span>

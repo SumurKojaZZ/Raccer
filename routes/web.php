@@ -231,6 +231,11 @@ Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::c
     Route::get('/orang-tua', [LoginController::class, 'portalOrangTua'])->name('orang-tua');
     Route::get('/portal-orang-tua', [LoginController::class, 'portalOrangTua'])->name('portal.orang-tua');
     Route::get('/orang-tua/anak/{id}', [LoginController::class, 'getProfilAnak'])->name('orang-tua.anak');
+    Route::get('/orang-tua/edit-kontak', [OrangTuaController::class, 'editKontakKeluarga'])->name('orang-tua.edit-kontak');
+    Route::get('/orang-tua/profil/edit', [OrangTuaController::class, 'editKontakKeluarga'])->name('orang-tua.profil.edit');
+    Route::match(['put', 'patch', 'post'], '/orang-tua/profil', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('orang-tua.profil.update');
+    Route::match(['put', 'patch', 'post'], '/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('orang-tua.secondary-parent.update');
+    Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
 });
 
 // ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56) ───────

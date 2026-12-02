@@ -738,7 +738,7 @@ class LoginController extends Controller
             }
         }
 
-        $idKeluarga = $orangTua->id_keluarga ?? session('id_keluarga') ?? 1;
+        $idKeluarga = OrangTuaController::resolveKeluargaIdFromUser($user) ?? $orangTua->id_keluarga ?? session('id_keluarga') ?? 1;
         $jenisWali = $orangTua->jenis_wali ?? session('jenis_wali') ?? 'Primary_Parent';
         $hubungan = $orangTua->hubungan ?? session('hubungan_wali') ?? 'Orang Tua';
 
@@ -763,9 +763,9 @@ class LoginController extends Controller
 
         // B-42: Child Switcher & Validasi Akses Data Anak (IDOR Protection)
         $selectedChild = null;
-        if ($request->filled('anak_id')) {
-            $targetId = $request->input('anak_id');
-            $targetSiswa = Schema::hasTable('siswa') ? DB::table('siswa')->where('id_siswa', $targetId)->first() : null;
+        $requestedChildId = $request->input('anak_id') ?? $request->input('anak') ?? $request->input('siswa');
+        if ($request->filled('anak_id') || $request->filled('anak') || $request->filled('siswa')) {
+            $targetSiswa = Schema::hasTable('siswa') ? DB::table('siswa')->where('id_siswa', $requestedChildId)->first() : null;
 
             if ($targetSiswa) {
                 // Keamanan: Validasi kepemilikan keluarga (AC Gagal/Keamanan: HTTP 403)
@@ -773,12 +773,24 @@ class LoginController extends Controller
                     abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.');
                 }
                 $selectedChild = $targetSiswa;
+                session(['active_child_id' => (string) $requestedChildId]);
             } else {
                 abort(404, 'Data profil anak tidak ditemukan.');
             }
         } else {
-            // AC Utama: Tampilkan profil anak pertama secara default
-            $selectedChild = $siswaList->first();
+            // AC Utama: Tampilkan profil anak dari session switcher atau anak pertama secara default
+            $sessionChildId = session('active_child_id');
+            $selectedChild = ($sessionChildId ? $siswaList->firstWhere('id_siswa', $sessionChildId) : null)
+                ?? $siswaList->first();
+            if ($selectedChild && isset($selectedChild->id_siswa)) {
+                session(['active_child_id' => (string) $selectedChild->id_siswa]);
+            }
+        }
+
+        $activeChild = $selectedChild;
+        $activeChildUsername = null;
+        if ($activeChild && !empty($activeChild->id_pengguna) && Schema::hasTable('pengguna')) {
+            $activeChildUsername = DB::table('pengguna')->where('id_pengguna', $activeChild->id_pengguna)->value('username');
         }
 
         if ($request->wantsJson()) {
@@ -800,7 +812,9 @@ class LoginController extends Controller
             'primaryParent',
             'secondaryParent',
             'siswaList',
-            'selectedChild'
+            'selectedChild',
+            'activeChild',
+            'activeChildUsername'
         ));
     }
 

@@ -323,8 +323,8 @@ trait ManagesAdminDashboardAndTutor
 
             // Buat akun pengguna jika tabel pengguna ada untuk memenuhi foreign key
             $idPengguna = null;
+            $username = $baseUsername;
             if (Schema::hasTable('pengguna')) {
-                $username = $baseUsername;
                 $counter = 1;
                 while (DB::table('pengguna')->where('username', $username)->exists()) {
                     $username = $baseUsername . $counter;
@@ -353,7 +353,7 @@ trait ManagesAdminDashboardAndTutor
                 'nomor_whatsapp' => $validated['whatsapp'],
                 'whatsapp' => $validated['whatsapp'],
                 'email' => $validated['email'],
-                'username' => '@' . $baseUsername,
+                'username' => '@' . $username,
                 'spesialisasi' => str_contains($validated['jenjang_modul'], 'TK') ? 'TK' : 'SD',
                 'jenjang_modul' => $validated['jenjang_modul'],
                 'penempatan' => $validated['penempatan'],
@@ -364,7 +364,7 @@ trait ManagesAdminDashboardAndTutor
                 'dibuat_pada' => now(),
             ]);
 
-            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan!");
+            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan! Gunakan Username: @{$username} atau Email: {$validated['email']} untuk login.");
         } catch (\Throwable $e) {
             return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} berhasil dibuat!");
         }

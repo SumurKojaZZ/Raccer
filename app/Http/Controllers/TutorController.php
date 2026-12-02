@@ -841,10 +841,10 @@ class TutorController extends Controller
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthorized. Akses ini khusus untuk Tutor pengampu atau Admin.',
+                    'message' => 'Unauthorized. Akses ini khusus untuk Tutor.',
                 ], 403);
             }
-            abort(403, 'Akses ditolak. Tindakan ini hanya dapat dilakukan oleh Tutor pengampu atau Admin.');
+            abort(403, 'Unauthorized. Akses ini khusus untuk Tutor.');
         }
 
         // 3. Cari Jadwal Kelas
@@ -874,7 +874,7 @@ class TutorController extends Controller
         // 5. Verifikasi Moda Kelas: Tolak Jika Kelas Offline (AC Gagal: Percobaan mengisi link pada kelas Offline ditolak)
         $moda = trim((string) ($jadwal->moda ?? 'Offline'));
         if (strcasecmp($moda, 'Online') !== 0) {
-            $msg = 'Percobaan mengisi link pada kelas Offline ditolak. Tautan ruang rapat hanya dapat diisi pada jadwal bermoda Online.';
+            $msg = 'Tautan kelas online hanya dapat ditambahkan pada jadwal dengan moda Online. Jadwal ini merupakan kelas tatap muka (Offline).';
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -888,7 +888,15 @@ class TutorController extends Controller
         }
 
         // 6. Validasi Tautan URL: Wajib format URL sah dan diawali https:// (AC Gagal)
-        $link = trim((string) ($request->input('link_kelas') ?? $request->input('link') ?? $request->input('url') ?? ''));
+        $link = trim((string) (
+            $request->input('link_kelas')
+            ?? $request->input('link_meeting')
+            ?? $request->input('url_kelas')
+            ?? $request->input('tautan_meeting')
+            ?? $request->input('link')
+            ?? $request->input('url')
+            ?? ''
+        ));
 
         $isHttps = str_starts_with(strtolower($link), 'https://');
         $isValidUrl = filter_var($link, FILTER_VALIDATE_URL) !== false && $isHttps;
@@ -909,6 +917,9 @@ class TutorController extends Controller
 
         // 7. Simpan Tautan Kelas Online (AC Utama)
         $jadwal->link_kelas = $link;
+        if (strcasecmp($moda, 'Online') === 0 || empty($jadwal->lokasi) || str_contains(strtolower((string) $jadwal->lokasi), 'google meet') || str_contains(strtolower((string) $jadwal->lokasi), 'zoom')) {
+            $jadwal->lokasi = $link;
+        }
         $jadwal->save();
 
         if ($request->wantsJson() || $request->is('api/*')) {

@@ -229,7 +229,7 @@ describe('Unit Test Validasi URL Kelas Online', function () {
         $response->assertStatus(403);
         $response->assertJson([
             'success' => false,
-            'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda hanya dapat mengubah tautan kelas online pada jadwal mengajar milik Anda sendiri.',
+            'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk mengubah tautan kelas online pada jadwal milik Tutor lain.',
         ]);
 
         // Verifikasi keamanan data: link jadwal milik Kak Dimas tidak berubah
