@@ -77,9 +77,9 @@ trait ManagesSiswa
 
         // 3. Validasi input siswa sesuai Acceptance Criteria PBI B-14
         $validated = $request->validate([
-            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150'],
-            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150'],
-            'nama_panggilan' => ['nullable', 'string', 'max:50'],
+            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_panggilan' => ['nullable', 'string', 'max:50', 'regex:/^[\p{L}\s]+$/u'],
             'jenjang' => ['required', 'in:TK,SD'],
             'kelas' => ['nullable', 'string', 'max:20'],
             'tanggal_lahir' => ['nullable', 'date'],
@@ -102,7 +102,10 @@ trait ManagesSiswa
             'total_sesi' => ['nullable', 'integer', 'min:1'],
         ], [
             'nama.required_without' => 'Nama lengkap siswa wajib diisi.',
+            'nama.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
             'nama_lengkap.required_without' => 'Nama lengkap siswa wajib diisi.',
+            'nama_lengkap.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
+            'nama_panggilan.regex' => 'Nama panggilan tidak boleh mengandung angka.',
             'jenjang.required' => 'Jenjang pendidikan (TK/SD) wajib dipilih.',
             'jenjang.in' => 'Jenjang pendidikan harus berupa TK atau SD.',
             'nisn.regex' => 'NISN harus terdiri dari tepat 10 digit angka.',

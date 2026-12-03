@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\JadwalSiswaService;
+use App\Services\KuotaPaketService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -930,19 +932,13 @@ class LoginController extends Controller
             $keluarga = DB::table('akun_keluarga')->where('id_keluarga', $siswa->id_keluarga)->first();
         }
 
-        // Cari jadwal belajar peserta siswa jika tabel tersedia
-        $jadwalList = collect();
-        if ($siswa && Schema::hasTable('peserta_jadwal') && Schema::hasTable('jadwal')) {
-            try {
-                $jadwalList = DB::table('peserta_jadwal')
-                    ->join('jadwal', 'peserta_jadwal.id_jadwal', '=', 'jadwal.id_jadwal')
-                    ->leftJoin('tutor', 'jadwal.id_tutor', '=', 'tutor.id_tutor')
-                    ->where('peserta_jadwal.id_siswa', $siswa->id_siswa)
-                    ->select('jadwal.*', 'tutor.nama_lengkap as nama_tutor')
-                    ->orderBy('jadwal.hari', 'asc')
-                    ->get();
-            } catch (\Throwable $e) {}
-        }
+        // Cari jadwal belajar peserta siswa melalui JadwalSiswaService (B-58, B-59, B-57)
+        $jadwalList = app(JadwalSiswaService::class)->getJadwalUntukSiswa($siswa);
+        $indikatorKuota = app(KuotaPaketService::class)->getIndikatorKuota(
+            (int) $totalSesi,
+            (int) $sesiTerpakai,
+            $siswa?->status_paket
+        );
 
         return view('siswa', compact(
             'user',
@@ -957,7 +953,8 @@ class LoginController extends Controller
             'sisaSesi',
             'persentase',
             'keluarga',
-            'jadwalList'
+            'jadwalList',
+            'indikatorKuota'
         ));
     }
 

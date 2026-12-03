@@ -288,3 +288,37 @@ test('query pencarian dan filter kebal terhadap SQL Injection melalui parameteri
     // SQL Injection tidak boleh membocorkan data yang tidak sesuai keyword string literal
     $response->assertDontSee('SQLSTATE');
 });
+
+test('nama siswa mengandung angka (misal 4ndi) dan NISN kurang dari 10 digit (misal 12345) ditolak dengan 422', function () {
+    $admin = getAuthenticatedAdmin();
+    $keluarga = AkunKeluarga::create([
+        'nama_keluarga' => 'Keluarga Validasi Nama',
+        'dibuat_pada' => now(),
+    ]);
+
+    // 1. Endpoint tambah siswa
+    $resSiswa = $this->actingAs($admin)->postJson("/api/admin/keluarga/{$keluarga->id_keluarga}/siswa", [
+        'nama_lengkap' => '4ndi',
+        'nama_panggilan' => '4ndi',
+        'jenjang' => 'SD',
+        'kelas' => '3',
+        'nisn' => '12345',
+        'username' => 'siswa.andi.test',
+        'pin' => '123456',
+    ]);
+
+    $resSiswa->assertStatus(422)
+        ->assertJsonValidationErrors(['nama_lengkap', 'nama_panggilan', 'nisn']);
+
+    // 2. Endpoint tambah akun keluarga & siswa
+    $resKeluarga = $this->actingAs($admin)->postJson('/api/admin/keluarga', [
+        'nama' => '4ndi',
+        'nama_panggilan' => '4ndi',
+        'nisn' => '12345',
+        'nama_wali' => 'Bapak Andi',
+        'paket_belajar' => 'Regular - Gold (1 Orang) · Per Bulan (4x Pertemuan)',
+    ]);
+
+    $resKeluarga->assertStatus(422)
+        ->assertJsonValidationErrors(['nama', 'nama_panggilan', 'nisn']);
+});

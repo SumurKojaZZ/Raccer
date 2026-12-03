@@ -7,6 +7,7 @@ use App\Models\Pengumuman;
 use App\Models\PesertaJadwal;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\PresensiService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -936,6 +937,76 @@ class TutorController extends Controller
         }
 
         return back()->with('success', 'Tautan kelas online berhasil diperbarui.');
+    }
+
+    /**
+     * Simpan & konfirmasi presensi final oleh Tutor beserta pemotongan kuota otomatis (B-30, B-31, B-02).
+     */
+    public function simpanPresensi(Request $request, int $id, PresensiService $presensiService): JsonResponse|RedirectResponse
+    {
+        if (!Auth::check()) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+            }
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+        $isTutor = method_exists($user, 'isTutor')
+            ? $user->isTutor()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Tutor') === 0;
+        $isAdmin = method_exists($user, 'isAdmin')
+            ? $user->isAdmin()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
+
+        if (!$isTutor && !$isAdmin) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized. Akses ini khusus untuk Tutor.'], 403);
+            }
+            abort(403, 'Unauthorized. Akses ini khusus untuk Tutor.');
+        }
+
+        $jadwal = Jadwal::find($id);
+        if (!$jadwal) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => "Jadwal dengan ID {$id} tidak ditemukan."], 404);
+            }
+            return back()->withErrors(['jadwal' => 'Jadwal kelas tidak ditemukan.']);
+        }
+
+        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized. Anda tidak memiliki izin mengisi presensi jadwal Tutor lain.'], 403);
+            }
+            abort(403, 'Unauthorized. Anda tidak memiliki izin mengisi presensi jadwal Tutor lain.');
+        }
+
+        $validated = $request->validate([
+            'peserta' => ['required', 'array', 'min:1'],
+            'peserta.*.id_siswa' => ['required', 'integer'],
+            'peserta.*.status_kehadiran' => ['required', 'in:Hadir,Izin,Sakit,Hangus'],
+            'peserta.*.catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'peserta.required' => 'Daftar presensi peserta wajib diisi.',
+            'peserta.*.status_kehadiran.in' => 'Status kehadiran harus berupa Hadir, Izin, Sakit, atau Hangus.',
+        ]);
+
+        $summary = $presensiService->simpanPresensiTutor($jadwal, $validated['peserta']);
+
+        $pesan = "Presensi untuk {$summary['total_diproses']} siswa berhasil dikonfirmasi dan kuota paket otomatis diperbarui.";
+        if ($summary['paket_ditutup_count'] > 0) {
+            $pesan .= " ({$summary['paket_ditutup_count']} paket berstatus Selesai karena kuota mencapai 0).";
+        }
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $pesan,
+                'data' => $summary,
+            ], 200);
+        }
+
+        return redirect()->route('tutor')->with('success', $pesan);
     }
 }
 

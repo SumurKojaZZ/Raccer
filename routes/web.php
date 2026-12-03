@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OrangTuaController;
+use App\Http\Controllers\SiswaPresensiController;
 use App\Http\Controllers\TutorController;
 use App\Models\Pengumuman;
 use Illuminate\Http\Request;
@@ -209,6 +210,7 @@ Route::middleware(['auth', 'tutor', \App\Http\Middleware\CheckIdleTimeout::class
     Route::get('/tutor/jadwal/{id}/peserta', [TutorController::class, 'getPesertaJadwal'])->name('tutor.jadwal.peserta');
     Route::post('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.store');
     Route::put('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.update');
+    Route::post('/tutor/jadwal/{id}/presensi', [TutorController::class, 'simpanPresensi'])->name('tutor.jadwal.presensi');
 });
 
 // ── API Tutor Endpoint (Jadwal Mengajar Pribadi Terisolasi & Filter Hari/Minggu) ──
@@ -218,6 +220,7 @@ Route::middleware(['auth', 'tutor'])->group(function () {
     Route::get('/api/tutor/jadwal/{id}', [TutorController::class, 'detailJadwal'])->name('api.tutor.jadwal.detail');
     Route::get('/api/tutor/jadwal/{id}/peserta', [TutorController::class, 'getPesertaJadwal'])->name('api.tutor.jadwal.peserta');
     Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.tutor.jadwal.link');
+    Route::post('/api/tutor/jadwal/{id}/presensi', [TutorController::class, 'simpanPresensi'])->name('api.tutor.jadwal.presensi');
 });
 
 // ── Shared Endpoint Peserta Jadwal & Link Kelas Online (Akses Admin & Tutor Pengampu - Backlog B-29) ──
@@ -238,10 +241,15 @@ Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::c
     Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
 });
 
-// ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56) ───────
+// ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56, B-57, B-58, B-59) ───────
 Route::middleware(['auth', 'siswa', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
     Route::get('/siswa', [LoginController::class, 'berandaSiswa'])->name('siswa.beranda');
     Route::get('/beranda-siswa', [LoginController::class, 'berandaSiswa'])->name('portal.siswa');
+    Route::post('/siswa/jadwal/{id}/hadir', [SiswaPresensiController::class, 'tandaiHadir'])->name('siswa.jadwal.hadir');
+});
+
+Route::middleware(['auth', 'siswa'])->group(function () {
+    Route::post('/api/siswa/jadwal/{id}/hadir', [SiswaPresensiController::class, 'tandaiHadir'])->name('api.siswa.jadwal.hadir');
 });
 
 // ── API Autentikasi Siswa (Username + PIN 6 Digit - Backlog B-56 Backend) ──

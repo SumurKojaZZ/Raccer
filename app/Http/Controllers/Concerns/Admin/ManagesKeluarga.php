@@ -181,9 +181,9 @@ trait ManagesKeluarga
     public function storeKeluarga(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150'],
-            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150'],
-            'nama_panggilan' => ['nullable', 'string', 'max:50'],
+            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_panggilan' => ['nullable', 'string', 'max:50', 'regex:/^[\p{L}\s]+$/u'],
             'nisn' => ['nullable', 'string', 'regex:/^[0-9]{10}$/'],
             'jenjang' => ['nullable', 'in:TK,SD'],
             'kelas' => ['nullable', 'string', 'max:20'],
@@ -220,6 +220,9 @@ trait ManagesKeluarga
             'paket_belajar' => ['required', 'string', 'max:255'],
             'total_sesi' => ['nullable', 'integer', 'min:1'],
         ], [
+            'nama.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
+            'nama_lengkap.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
+            'nama_panggilan.regex' => 'Nama panggilan tidak boleh mengandung angka.',
             'nama_wali.required' => 'Nama Primary Parent (Wali) wajib diisi.',
             'nisn.regex' => 'NISN harus terdiri dari tepat 10 digit angka.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp tidak valid. Gunakan format diawali 08 atau +62 dengan minimal 10 digit angka.',

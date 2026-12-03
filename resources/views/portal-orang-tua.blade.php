@@ -479,8 +479,16 @@
 
                                 <div class="row g-3">
                                     <div class="col-12 col-md-7">
+                                        @php
+                                            $indikatorOrtu = app(\App\Services\KuotaPaketService::class)->getIndikatorKuota((int) $totalSesi, (int) $terpakai, $s->status_paket ?? null);
+                                        @endphp
                                         <div class="p-3 bg-white rounded-3 border">
-                                            <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">KUOTA SESI PERTEMUAN</div>
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">KUOTA SESI PERTEMUAN</div>
+                                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                                    {{ $indikatorOrtu['label_pertemuan'] }}
+                                                </span>
+                                            </div>
                                             <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.82rem;">
                                                 <span class="text-muted">Paket: <strong class="text-dark">{{ $s->paket_belajar ?? 'Junior Robotics' }}</strong></span>
                                                 <span class="fw-semibold text-dark">{{ $terpakai }} / {{ $totalSesi }} Sesi (Sisa: {{ $sisa }})</span>
@@ -489,13 +497,18 @@
                                                 <div class="progress-bar progress-bar-racer" role="progressbar" style="width: {{ $persen }}%;" aria-valuenow="{{ $persen }}" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
                                             <div class="d-flex justify-content-between align-items-center mt-2 pt-1" style="font-size: 0.76rem;">
-                                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1">
-                                                    Status Paket: {{ $s->status_paket ?? 'Aktif' }}
+                                                <span class="badge {{ $indikatorOrtu['is_habis'] ? 'bg-secondary text-white' : 'bg-light text-secondary border' }} rounded-pill px-2 py-1">
+                                                    Status Paket: {{ $indikatorOrtu['status_paket'] }}
                                                 </span>
                                                 <span class="text-muted">
                                                     <i class="bi bi-shield-check text-success me-1"></i> Terpantau Resmi Racer
                                                 </span>
                                             </div>
+                                            @if (!empty($indikatorOrtu['peringatan_kuota']))
+                                                <div class="alert {{ $indikatorOrtu['is_habis'] ? 'alert-secondary' : 'alert-warning' }} py-2 px-3 mt-2 mb-0 rounded-3" style="font-size: 0.76rem;">
+                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $indikatorOrtu['peringatan_kuota'] }}
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-5">

@@ -1220,8 +1220,13 @@
                                                     <span class="badge px-2 py-1 rounded-pill bg-light text-secondary border"
                                                         style="font-size: 0.74rem;">Terjadwal</span>
                                                 @endif
-                                                <button class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium"
-                                                    style="font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#modalPresensi">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium btn-buka-presensi"
+                                                    style="font-size: 0.8rem;"
+                                                    data-jadwal-id="{{ $jadwal->id }}"
+                                                    data-jadwal-title="{{ $jadwal->program ?? $jadwal->kelas ?? 'Kelas Robotika' }}"
+                                                    data-jadwal-meta="{{ $jadwal->formatted_tanggal ?? '' }} · {{ $jadwal->jam_mulai ?? $jadwal->waktu_mulai ?? '09:00' }}"
+                                                    onclick="openPresensiModal(this)"
+                                                    data-bs-toggle="modal" data-bs-target="#modalPresensi">
                                                     Presensi
                                                 </button>
                                             </div>
@@ -1368,43 +1373,86 @@
     </div>
 
     <!-- ================= MODALS ================= -->
-    <!-- Modal Input Presensi -->
+    <!-- Modal Input Presensi (B-30, B-31, B-32, B-02) -->
     <div class="modal fade" id="modalPresensi" tabindex="-1" aria-labelledby="modalPresensiLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 p-3">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <form method="POST" id="formPresensiTutor" action="#" class="modal-content rounded-4 border-0 p-3">
+                @csrf
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="fw-bold text-dark mb-0" id="modalPresensiLabel">Input Presensi Siswa</h5>
+                    <h5 class="fw-bold text-dark mb-0" id="modalPresensiLabel">Input & Konfirmasi Presensi Siswa</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="p-2 mb-3 bg-light rounded-3">
-                        <small class="text-muted d-block">Kelas: <strong>Controller & AI (L3-A)</strong></small>
-                        <small class="text-muted d-block">Sesi 05 - Sensor ultrasonik & logika kontrol (10
-                            Siswa)</small>
+                    <div class="p-3 mb-3 bg-light rounded-3">
+                        <div class="fw-bold text-dark" id="presensiModalTitle">Pilih Jadwal Kelas</div>
+                        <small class="text-muted" id="presensiModalMeta">Klik tombol Presensi pada jadwal untuk memuat daftar siswa.</small>
                     </div>
-                    <div class="list-group list-group-flush" style="font-size: 0.88rem;">
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>1. Andi Santoso</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>2. Alya Putri</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>3. Bima Aditya</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
+                    <div id="presensiPesertaContainer" style="font-size: 0.88rem;">
+                        <p class="text-muted mb-0">Memuat daftar peserta...</p>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
-                    <button type="button" class="btn btn-primary rounded-3 px-4"
-                        style="background-color: var(--primary-blue);" data-bs-dismiss="modal">Simpan Presensi</button>
+                    <button type="submit" id="btnSimpanPresensiTutor" class="btn btn-primary rounded-3 px-4"
+                        style="background-color: var(--primary-blue);">Simpan & Konfirmasi Presensi</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
+    <script>
+        async function openPresensiModal(btn) {
+            const jadwalId = btn.getAttribute('data-jadwal-id');
+            const title = btn.getAttribute('data-jadwal-title') || 'Kelas Robotika';
+            const meta = btn.getAttribute('data-jadwal-meta') || '';
+            const form = document.getElementById('formPresensiTutor');
+            const container = document.getElementById('presensiPesertaContainer');
+            document.getElementById('presensiModalTitle').textContent = title;
+            document.getElementById('presensiModalMeta').textContent = meta;
+            form.action = `/tutor/jadwal/${jadwalId}/presensi`;
+            container.innerHTML = '<p class="text-muted mb-0">Memuat daftar peserta...</p>';
+
+            try {
+                const res = await fetch(`/tutor/jadwal/${jadwalId}/peserta`, { headers: { 'Accept': 'application/json' } });
+                const json = await res.json();
+                const list = json.peserta || json.data || [];
+                if (!list.length) {
+                    container.innerHTML = '<p class="text-muted mb-0">Belum ada siswa terdaftar di sesi ini.</p>';
+                    return;
+                }
+                container.innerHTML = list.map((p, idx) => {
+                    const current = p.status_kehadiran || 'Terdaftar';
+                    const isSelfCheckIn = current.toLowerCase() === 'menunggu konfirmasi';
+                    const selected = ['Hadir', 'Izin', 'Sakit', 'Hangus'].includes(current) ? current : 'Hadir';
+                    const sisaBadge = p.sisa_sesi !== null && p.sisa_sesi <= 2
+                        ? `<span class="badge bg-warning-subtle text-warning ms-1">Sisa ${p.sisa_sesi} sesi</span>`
+                        : '';
+                    const checkInBadge = isSelfCheckIn
+                        ? `<span class="badge bg-info-subtle text-info ms-1">Siswa klik "Aku Hadir!"</span>`
+                        : '';
+                    return `
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+                            <div>
+                                <input type="hidden" name="peserta[${idx}][id_siswa]" value="${p.id_siswa}">
+                                <strong>${idx + 1}. ${p.nama_lengkap || p.nama_panggilan}</strong>
+                                ${checkInBadge}${sisaBadge}
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <select name="peserta[${idx}][status_kehadiran]" class="form-select form-select-sm" style="width: 130px;">
+                                    <option value="Hadir" ${selected === 'Hadir' ? 'selected' : ''}>Hadir (-1)</option>
+                                    <option value="Izin" ${selected === 'Izin' ? 'selected' : ''}>Izin (0)</option>
+                                    <option value="Sakit" ${selected === 'Sakit' ? 'selected' : ''}>Sakit (0)</option>
+                                    <option value="Hangus" ${selected === 'Hangus' ? 'selected' : ''}>Hangus (-1)</option>
+                                </select>
+                                <input type="text" name="peserta[${idx}][catatan]" value="${p.catatan || ''}" placeholder="Catatan opsional" class="form-control form-control-sm" style="width: 150px;">
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = '<p class="text-danger mb-0">Gagal memuat daftar peserta.</p>';
+            }
+        }
+    </script>
 
     <!-- Modal Buka Kelas -->
     <div class="modal fade" id="modalBukaKelas" tabindex="-1" aria-labelledby="modalBukaKelasLabel" aria-hidden="true">

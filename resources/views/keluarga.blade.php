@@ -1174,11 +1174,13 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-5">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Nama Lengkap Siswa</label>
-                                <input type="text" name="nama" id="inputNamaSiswa" class="form-control rounded-2" placeholder="Contoh: Andi Santoso" required style="font-size: 0.88rem;">
+                                <input type="text" name="nama" id="inputNamaSiswa" class="form-control rounded-2" placeholder="Contoh: Andi Santoso" pattern="[A-Za-z ]+" required style="font-size: 0.88rem;" oninput="validateNamaHurufSaja(this, true)">
+                                <div class="invalid-feedback">Nama lengkap siswa hanya boleh berisi huruf dan spasi (tidak boleh ada angka).</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Nama Panggilan</label>
-                                <input type="text" name="nama_panggilan" id="inputNamaPanggilan" class="form-control rounded-2" placeholder="Contoh: Andi" style="font-size: 0.88rem;">
+                                <input type="text" name="nama_panggilan" id="inputNamaPanggilan" class="form-control rounded-2" placeholder="Contoh: Andi" pattern="[A-Za-z ]+" style="font-size: 0.88rem;" oninput="validateNamaHurufSaja(this, false)">
+                                <div class="invalid-feedback">Nama panggilan hanya boleh berisi huruf dan spasi (tidak boleh ada angka).</div>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Tanggal Lahir</label>
@@ -1202,7 +1204,8 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">NISN (Opsional)</label>
-                                <input type="text" name="nisn" id="inputNisn" class="form-control rounded-2" placeholder="Nomor Induk Siswa Nasional" style="font-size: 0.88rem;">
+                                <input type="text" name="nisn" id="inputNisn" class="form-control rounded-2" placeholder="10 digit angka" maxlength="10" pattern="[0-9]{10}" style="font-size: 0.88rem;">
+                                <div class="invalid-feedback">NISN harus terdiri dari tepat 10 digit angka (atau kosongkan).</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Username Login Siswa (Opsional)</label>
@@ -2499,6 +2502,27 @@
                     counter.className = 'fw-semibold text-muted';
                 }
             }
+        }
+
+        function validateNamaHurufSaja(el, isRequired) {
+            if (!el) return true;
+            const val = el.value.trim();
+            if (!val) {
+                el.setCustomValidity(isRequired ? 'Nama wajib diisi.' : '');
+                el.classList.remove('is-invalid', 'is-valid');
+                return !isRequired;
+            }
+            const valid = /^[A-Za-z\s]+$/.test(val);
+            if (!valid) {
+                el.setCustomValidity('Nama hanya boleh berisi huruf dan spasi (tidak boleh ada angka atau simbol).');
+                el.classList.remove('is-valid');
+                el.classList.add('is-invalid');
+                return false;
+            }
+            el.setCustomValidity('');
+            el.classList.remove('is-invalid');
+            el.classList.add('is-valid');
+            return true;
         }
 
         function validateEditWaPrimary(el) {
