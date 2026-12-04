@@ -288,7 +288,7 @@
 
         /* Table styling */
         .table-custom th {
-            co or: #94a3b8;
+            color: #94a3b8;
             font-size: 0.75rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -586,18 +586,20 @@
 
                     <!-- Stat 4 -->
                     <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="dash-card">
-                            <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Paket Hampir
-                                Habis</span>
-                            <div class="d-flex align-items-baseline mb-2">
-                                <span class="stat-value">{{ $paketHampirHabisCount }}</span>
-                                <span class="stat-unit">siswa</span>
+                        <a href="#widgetPaketHampirHabis" class="text-decoration-none d-block h-100">
+                            <div class="dash-card">
+                                <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Paket Hampir
+                                    Habis</span>
+                                <div class="d-flex align-items-baseline mb-2">
+                                    <span class="stat-value">{{ $paketHampirHabisCount }}</span>
+                                    <span class="stat-unit">siswa</span>
+                                </div>
+                                <small class="text-warning fw-semibold"
+                                    style="font-size: 0.76rem; color: #b45309 !important;">
+                                    {{ $paketHampirHabisCount }} paket perlu perhatian
+                                </small>
                             </div>
-                            <small class="text-warning fw-semibold"
-                                style="font-size: 0.76rem; color: #b45309 !important;">
-                                {{ $paketHampirHabisCount }} paket perlu perhatian
-                            </small>
-                        </div>
+                        </a>
                     </div>
                 </div>
 
@@ -810,6 +812,62 @@
 
                     <!-- ================= RIGHT COLUMN ================= -->
                     <div class="col-12 col-xl-4">
+
+                        <!-- Widget Peringatan Sisa Kuota Hampir Habis (B-21) -->
+                        <div class="dash-card p-4 mb-4 border-warning-subtle" id="widgetPaketHampirHabis" style="border-left: 4px solid #f59e0b;">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h5 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
+                                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                                        <span>Peringatan Kuota Hampir Habis</span>
+                                    </h5>
+                                    <small class="text-muted">Paket aktif dengan sisa kuota &le; 2 sesi</small>
+                                </div>
+                                <span class="badge-soft-warning px-2 py-1" style="font-size: 0.74rem;">
+                                    {{ $paketHampirHabisList->count() }} siswa
+                                </span>
+                            </div>
+
+                            @forelse ($paketHampirHabisList as $peringatan)
+                                <div class="p-3 rounded-3 mb-2 border {{ $peringatan->is_kritis ? 'bg-danger-subtle border-danger-subtle' : 'bg-warning-subtle border-warning-subtle' }}">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <div>
+                                            <div class="fw-bold text-dark" style="font-size: 0.88rem;">
+                                                {{ $peringatan->nama_siswa }}
+                                            </div>
+                                            <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                                {{ $peringatan->paket_belajar }} · {{ $peringatan->label_pertemuan }}
+                                            </small>
+                                        </div>
+                                        <span class="badge {{ $peringatan->is_kritis ? 'bg-danger text-white' : 'bg-warning text-dark' }} rounded-pill px-2 py-1" style="font-size: 0.72rem; white-space: nowrap;">
+                                            Sisa {{ $peringatan->sisa_sesi }} sesi
+                                        </span>
+                                    </div>
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top border-secondary-subtle">
+                                        <small class="text-muted" style="font-size: 0.74rem;">
+                                            <i class="bi bi-person-lines-fill me-1"></i>{{ $peringatan->nama_wali }}
+                                        </small>
+                                        <div class="d-flex align-items-center gap-1">
+                                            @if (!empty($peringatan->whatsapp_url))
+                                                <a href="{{ $peringatan->whatsapp_url }}" target="_blank" rel="noopener noreferrer"
+                                                    class="btn btn-sm btn-success rounded-pill px-2 py-0" style="font-size: 0.72rem;">
+                                                    <i class="bi bi-whatsapp me-1"></i>Hubungi Wali
+                                                </a>
+                                            @endif
+                                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => $peringatan->id_siswa]) }}"
+                                                class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.72rem;">
+                                                Perpanjang
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center text-muted py-3 rounded-3 bg-light" style="font-size: 0.8rem;">
+                                    <i class="bi bi-check-circle-fill text-success d-block fs-5 mb-1"></i>
+                                    Semua kuota paket aktif masih aman (&gt; 2 sesi).
+                                </div>
+                            @endforelse
+                        </div>
 
                         <!-- Presensi & Reschedule Card -->
                         <div class="dash-card p-4 mb-4" id="tabelPresensi">

@@ -13,6 +13,7 @@ use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
 use App\Rules\ValidasiSesiPaket;
+use App\Services\KuotaPaketService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -84,9 +85,8 @@ trait ManagesAdminDashboardAndTutor
         $tutorAktifCount = 12;
         $tutorMengajarCount = $jadwalHariIni->pluck('tutor')->unique()->count() ?: 6;
 
-        $paketHampirHabisCount = $paketPerhatian->filter(function ($s) {
-            return $s->sisa_sesi <= 2;
-        })->count();
+        $paketHampirHabisList = app(KuotaPaketService::class)->getPaketHampirHabis(2, $search);
+        $paketHampirHabisCount = $paketHampirHabisList->count();
 
         // Presensi & Reschedule
         $rescheduleList = Reschedule::where('status', 'Menunggu')->get();
@@ -106,6 +106,7 @@ trait ManagesAdminDashboardAndTutor
         return view('admin', compact(
             'jadwalHariIni',
             'paketPerhatian',
+            'paketHampirHabisList',
             'siswaAktifCount',
             'kelasHariIniCount',
             'kelasSelesai',
@@ -120,6 +121,25 @@ trait ManagesAdminDashboardAndTutor
             'activeTutors',
             'search'
         ));
+    }
+
+    /**
+     * Endpoint API: Daftar paket aktif dengan sisa kuota hampir habis (<= 2 sesi) [B-21].
+     */
+    public function paketHampirHabis(Request $request): JsonResponse
+    {
+        $this->ensureTablesExist();
+
+        $threshold = max(1, min(12, (int) $request->input('threshold', 2)));
+        $search = trim((string) $request->input('q', ''));
+        $items = app(KuotaPaketService::class)->getPaketHampirHabis($threshold, $search);
+
+        return response()->json([
+            'success' => true,
+            'threshold' => $threshold,
+            'total' => $items->count(),
+            'data' => $items->values(),
+        ], 200);
     }
 
     /**

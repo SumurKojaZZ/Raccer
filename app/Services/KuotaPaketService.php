@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\PaketSiswa;
 use App\Models\PesertaJadwal;
 use App\Models\Siswa;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -209,5 +210,184 @@ class KuotaPaketService
         return PaketSiswa::where('id_siswa', $peserta->id_siswa)
             ->latest('id_paket_siswa')
             ->first();
+    }
+
+    /**
+     * Ambil daftar siswa dengan paket aktif yang sisa kuotanya hampir habis (<= $threshold sesi)
+     * untuk Widget Peringatan Sisa Kuota Admin (B-21).
+     *
+     * @return Collection<int, object>
+     */
+    public function getPaketHampirHabis(int $threshold = 2, ?string $search = null): Collection
+    {
+        $items = collect();
+        $coveredSiswaIds = [];
+        $searchTerm = mb_strtolower(trim((string) $search));
+
+        if (Schema::hasTable('paket_siswa') && Schema::hasTable('siswa')) {
+            $query = DB::table('paket_siswa')
+                ->join('siswa', 'paket_siswa.id_siswa', '=', 'siswa.id_siswa')
+                ->leftJoin('akun_keluarga', 'siswa.id_keluarga', '=', 'akun_keluarga.id_keluarga')
+                ->where('paket_siswa.status_paket', 'Aktif')
+                ->whereRaw('(COALESCE(paket_siswa.total_sesi, 0) - COALESCE(paket_siswa.sesi_terpakai, 0)) > 0')
+                ->whereRaw('(COALESCE(paket_siswa.total_sesi, 0) - COALESCE(paket_siswa.sesi_terpakai, 0)) <= ?', [$threshold])
+                ->select([
+                    'paket_siswa.id_paket_siswa',
+                    'paket_siswa.id_siswa',
+                    'paket_siswa.program',
+                    'paket_siswa.jenis_paket',
+                    'paket_siswa.paket_belajar',
+                    'paket_siswa.total_sesi',
+                    'paket_siswa.sesi_terpakai',
+                    'paket_siswa.status_paket',
+                    'siswa.id_keluarga',
+                    'siswa.nama_lengkap',
+                    'siswa.nama_panggilan',
+                    'siswa.nama',
+                    'siswa.nama_wali',
+                    'siswa.status_siswa',
+                    'akun_keluarga.nama_keluarga',
+                ])
+                ->orderByRaw('(COALESCE(paket_siswa.total_sesi, 0) - COALESCE(paket_siswa.sesi_terpakai, 0)) asc')
+                ->orderByDesc('paket_siswa.id_paket_siswa');
+
+            foreach ($query->get() as $row) {
+                if (isset($row->status_siswa) && strcasecmp((string) $row->status_siswa, 'Aktif') !== 0) {
+                    continue;
+                }
+                $coveredSiswaIds[(int) $row->id_siswa] = true;
+                $items->push($this->formatPaketHampirHabisItem($row));
+            }
+        }
+
+        if (Schema::hasTable('siswa')) {
+            $siswaRows = DB::table('siswa')
+                ->leftJoin('akun_keluarga', 'siswa.id_keluarga', '=', 'akun_keluarga.id_keluarga')
+                ->whereRaw('(COALESCE(siswa.total_sesi, 8) - COALESCE(siswa.sesi_terpakai, 0)) > 0')
+                ->whereRaw('(COALESCE(siswa.total_sesi, 8) - COALESCE(siswa.sesi_terpakai, 0)) <= ?', [$threshold])
+                ->select([
+                    DB::raw('NULL as id_paket_siswa'),
+                    'siswa.id_siswa',
+                    'siswa.program',
+                    'siswa.jenis_paket',
+                    'siswa.paket_belajar',
+                    'siswa.total_sesi',
+                    'siswa.sesi_terpakai',
+                    'siswa.status_paket',
+                    'siswa.id_keluarga',
+                    'siswa.nama_lengkap',
+                    'siswa.nama_panggilan',
+                    'siswa.nama',
+                    'siswa.nama_wali',
+                    'siswa.status_siswa',
+                    'akun_keluarga.nama_keluarga',
+                ])
+                ->orderByDesc('siswa.id_siswa')
+                ->get();
+
+            foreach ($siswaRows as $row) {
+                $idSiswa = (int) $row->id_siswa;
+                if (isset($coveredSiswaIds[$idSiswa])) {
+                    continue;
+                }
+                if (!empty($row->status_paket) && strcasecmp((string) $row->status_paket, 'Aktif') !== 0) {
+                    continue;
+                }
+                if (isset($row->status_siswa) && strcasecmp((string) $row->status_siswa, 'Aktif') !== 0) {
+                    continue;
+                }
+                $coveredSiswaIds[$idSiswa] = true;
+                $items->push($this->formatPaketHampirHabisItem($row));
+            }
+        }
+
+        if ($searchTerm !== '') {
+            $items = $items->filter(function (object $item) use ($searchTerm): bool {
+                $haystack = mb_strtolower(
+                    $item->nama_siswa . ' ' .
+                    $item->nama_panggilan . ' ' .
+                    $item->nama_wali . ' ' .
+                    $item->paket_belajar . ' ' .
+                    $item->program
+                );
+                return str_contains($haystack, $searchTerm);
+            });
+        }
+
+        return $items
+            ->sortBy([
+                ['sisa_sesi', 'asc'],
+                ['id_siswa', 'desc'],
+            ])
+            ->values();
+    }
+
+    /**
+     * Format item siswa & kontak wali untuk widget peringatan kuota hampir habis (B-21).
+     */
+    private function formatPaketHampirHabisItem(object $row): object
+    {
+        $totalSesi = max(1, (int) ($row->total_sesi ?? 8));
+        $sesiTerpakai = max(0, (int) ($row->sesi_terpakai ?? 0));
+        $indikator = $this->getIndikatorKuota($totalSesi, $sesiTerpakai, $row->status_paket ?? 'Aktif');
+
+        $namaSiswa = $row->nama_lengkap ?: ($row->nama ?: ($row->nama_panggilan ?: 'Siswa'));
+        $namaPanggilan = $row->nama_panggilan ?: $namaSiswa;
+        $program = $row->program ?: 'Junior Robotics';
+        $paketBelajar = $row->paket_belajar ?: ($program . ' · ' . $totalSesi . ' sesi');
+
+        $namaWali = $row->nama_wali ?: (!empty($row->nama_keluarga) ? 'Wali ' . $row->nama_keluarga : 'Wali Siswa');
+        $nomorWhatsapp = null;
+
+        if (!empty($row->id_keluarga) && Schema::hasTable('orang_tua')) {
+            $ortu = DB::table('orang_tua')
+                ->where('id_keluarga', $row->id_keluarga)
+                ->orderByRaw("CASE WHEN jenis_wali = 'Primary_Parent' THEN 0 ELSE 1 END")
+                ->first();
+            if ($ortu) {
+                if (!empty($ortu->nama_lengkap)) {
+                    $namaWali = $ortu->nama_lengkap;
+                }
+                if (!empty($ortu->nomor_whatsapp)) {
+                    $nomorWhatsapp = (string) $ortu->nomor_whatsapp;
+                }
+            }
+        }
+
+        $whatsappUrl = null;
+        if (!empty($nomorWhatsapp)) {
+            $digits = preg_replace('/[^0-9]/', '', $nomorWhatsapp);
+            if ($digits !== '') {
+                if (str_starts_with($digits, '0')) {
+                    $digits = '62' . substr($digits, 1);
+                } elseif (!str_starts_with($digits, '62')) {
+                    $digits = '62' . $digits;
+                }
+                $pesan = rawurlencode(
+                    "Halo {$namaWali}, sisa kuota paket belajar {$paketBelajar} untuk {$namaSiswa} di Raccer tinggal {$indikator['sisa_sesi']} sesi lagi. Yuk segera perpanjang agar kelas tetap lancar!"
+                );
+                $whatsappUrl = "https://wa.me/{$digits}?text={$pesan}";
+            }
+        }
+
+        return (object) [
+            'id_siswa' => (int) $row->id_siswa,
+            'id_paket_siswa' => $row->id_paket_siswa ? (int) $row->id_paket_siswa : null,
+            'nama_siswa' => $namaSiswa,
+            'nama_panggilan' => $namaPanggilan,
+            'program' => $program,
+            'jenis_paket' => $row->jenis_paket ?? ($totalSesi >= 12 ? 'Semester' : 'Bulanan'),
+            'paket_belajar' => $paketBelajar,
+            'total_sesi' => $indikator['total_sesi'],
+            'sesi_terpakai' => $indikator['sesi_terpakai'],
+            'sisa_sesi' => $indikator['sisa_sesi'],
+            'persentase' => $indikator['persentase'],
+            'label_pertemuan' => $indikator['label_pertemuan'],
+            'peringatan_kuota' => $indikator['peringatan_kuota'],
+            'is_kritis' => $indikator['sisa_sesi'] <= 1,
+            'nama_wali' => $namaWali,
+            'nomor_whatsapp' => $nomorWhatsapp,
+            'whatsapp_url' => $whatsappUrl,
+        ];
     }
 }

@@ -138,6 +138,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/api/admin/aturan-paket', [AdminController::class, 'indexAturanPaket'])->name('api.admin.aturan-paket.index');
     Route::get('/api/aturan-paket', [AdminController::class, 'indexAturanPaket'])->name('api.aturan-paket.index');
 
+    // API Widget Peringatan Sisa Kuota Hampir Habis (B-21)
+    Route::get('/api/admin/paket-hampir-habis', [AdminController::class, 'paketHampirHabis'])->name('api.admin.paket-hampir-habis');
+    Route::get('/api/paket-hampir-habis', [AdminController::class, 'paketHampirHabis'])->name('api.paket-hampir-habis');
+
     // API Peserta Jadwal & Filter Program & Paket Aktif (B-11 - Muhammad Fadhil Swarigading)
     Route::get('/api/admin/siswa/pilih-peserta', [AdminController::class, 'pilihPeserta'])->name('api.admin.siswa.pilih-peserta');
     Route::get('/api/siswa/pilih-peserta', [AdminController::class, 'pilihPeserta'])->name('api.siswa.pilih-peserta');

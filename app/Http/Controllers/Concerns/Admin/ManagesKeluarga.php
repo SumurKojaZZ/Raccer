@@ -142,7 +142,7 @@ trait ManagesKeluarga
             if ($countSiswa > 0) $totalSiswaCount = max(186, $countSiswa);
         } catch (\Throwable $e) {}
 
-        $paketHampirHabisCount = 8;
+        $paketHampirHabisCount = app(\App\Services\KuotaPaketService::class)->getPaketHampirHabis(2)->count();
         $aktivasiWhatsappPercent = 96;
 
         // Daftar opsi siswa untuk modal aktivasi paket (urutkan ID terbaru agar akun yang baru dibuat berada paling atas)
