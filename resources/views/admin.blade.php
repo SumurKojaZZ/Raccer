@@ -509,7 +509,7 @@
                     </div>
                 @endif
 
-                <!-- Welcome Greeting & Action Buttons -->
+                <!-- Welcome Greeting -->
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
                     <div>
                         <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.3px;">Selamat Datang,
@@ -517,26 +517,6 @@
                         </h3>
                         <p class="text-muted mb-0" style="font-size: 0.88rem;">Pantau operasional kelas dan paket siswa
                             hari ini.</p>
-                    </div>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <!-- Tombol Buka Modal Akun Keluarga -->
-                        <button class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-                            data-bs-toggle="modal" data-bs-target="#modalAkunKeluarga"
-                            style="background-color: var(--primary-blue); font-size: 0.88rem;">
-                            <i class="bi bi-plus-lg"></i> Akun Keluarga
-                        </button>
-                        <!-- Tombol Akses Cepat Aktivasi Paket -->
-                        <a href="{{ route('admin.keluarga', ['open' => 'aktivasi']) }}"
-                            class="btn btn-white bg-white border d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3 text-primary"
-                            style="font-size: 0.88rem; border-color: var(--primary-blue) !important;">
-                            <i class="bi bi-lightning-charge"></i> Aktivasi Paket
-                        </a>
-                        <!-- Tombol Buka Modal Buat Jadwal -->
-                        <button
-                            class="btn btn-white bg-white border d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3 text-dark"
-                            data-bs-toggle="modal" data-bs-target="#modalBuatJadwal" style="font-size: 0.88rem;">
-                            <i class="bi bi-plus-lg"></i> Buat Jadwal
-                        </button>
                     </div>
                 </div>
 

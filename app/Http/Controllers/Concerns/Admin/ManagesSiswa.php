@@ -75,6 +75,12 @@ trait ManagesSiswa
             return back()->with('error', "Akun Keluarga dengan ID {$idKeluarga} tidak ditemukan.");
         }
 
+        if ($request->has('tanggal_lahir')) {
+            $request->merge([
+                'tanggal_lahir' => $this->normalizeTanggalLahir($request->input('tanggal_lahir')),
+            ]);
+        }
+
         // 3. Validasi input siswa sesuai Acceptance Criteria PBI B-14
         $validated = $request->validate([
             'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
@@ -121,7 +127,7 @@ trait ManagesSiswa
         $namaPanggilan = substr(trim((string) ($validated['nama_panggilan'] ?? $firstWord)), 0, 50);
         $jenjang = $validated['jenjang'];
         $kelas = substr(trim((string) ($validated['kelas'] ?? ($jenjang === 'TK' ? 'TK A' : '1'))), 0, 20);
-        $tanggalLahir = $validated['tanggal_lahir'] ?? '2018-01-01';
+        $tanggalLahir = !empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : '2018-01-01';
         $nisn = !empty($validated['nisn']) ? trim((string) $validated['nisn']) : null;
         $usernameSiswa = strtolower(ltrim(trim((string) $validated['username']), '@'));
         $pin = (string) $validated['pin'];

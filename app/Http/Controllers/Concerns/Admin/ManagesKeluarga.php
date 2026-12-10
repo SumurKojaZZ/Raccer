@@ -180,6 +180,12 @@ trait ManagesKeluarga
      */
     public function storeKeluarga(Request $request): JsonResponse|RedirectResponse
     {
+        if ($request->has('tanggal_lahir')) {
+            $request->merge([
+                'tanggal_lahir' => $this->normalizeTanggalLahir($request->input('tanggal_lahir')),
+            ]);
+        }
+
         $validated = $request->validate([
             'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
             'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
@@ -254,7 +260,7 @@ trait ManagesKeluarga
         $namaPanggilan = substr(trim((string) ($validated['nama_panggilan'] ?? $firstWordSiswa)), 0, 50);
         $jenjang = $validated['jenjang'] ?? 'SD';
         $kelas = substr(trim((string) ($validated['kelas'] ?? ($jenjang === 'TK' ? 'TK A' : '1'))), 0, 20);
-        $tanggalLahir = $validated['tanggal_lahir'] ?? '2018-01-01';
+        $tanggalLahir = !empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : '2018-01-01';
         $nisn = !empty($validated['nisn']) ? trim((string) $validated['nisn']) : null;
 
         $rawWali = trim((string) $validated['nama_wali']);

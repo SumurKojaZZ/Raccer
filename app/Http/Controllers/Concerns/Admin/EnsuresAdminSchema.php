@@ -27,6 +27,29 @@ use Illuminate\View\View;
 trait EnsuresAdminSchema
 {
     /**
+     * Normalisasi input tanggal lahir (Y-m-d, d/m/Y, d-m-Y) ke format Y-m-d untuk MySQL DATE.
+     */
+    protected function normalizeTanggalLahir(?string $raw): ?string
+    {
+        $value = trim((string) $raw);
+        if ($value === '') {
+            return null;
+        }
+
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
+            try {
+                $parsed = \Carbon\Carbon::createFromFormat($format, $value);
+                if ($parsed !== false && $parsed->format($format) === $value) {
+                    return $parsed->format('Y-m-d');
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return $value;
+    }
+
+    /**
      * Memastikan tabel log_aktivitas tersedia di basis data.
      */
     protected function ensureLogAktivitasTable(): void

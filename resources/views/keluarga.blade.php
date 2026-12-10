@@ -1184,10 +1184,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Tanggal Lahir</label>
-                                <div class="input-group">
-                                    <input type="text" name="tanggal_lahir" id="inputTanggalLahir" class="form-control rounded-start-2" placeholder="12/05/2017" value="12/05/2017" style="font-size: 0.88rem;">
-                                    <span class="input-group-text bg-white border-start-0 text-muted rounded-end-2"><i class="bi bi-calendar3"></i></span>
-                                </div>
+                                <input type="date" name="tanggal_lahir" id="inputTanggalLahir" class="form-control rounded-2" value="2017-05-12" style="font-size: 0.88rem;">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Jenjang</label>
