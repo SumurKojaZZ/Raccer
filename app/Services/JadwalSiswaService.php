@@ -31,7 +31,6 @@ class JadwalSiswaService
                 'jadwal.id as id_jadwal',
                 'jadwal.program',
                 'jadwal.kelas',
-                'jadwal.tipe_kelas',
                 'jadwal.lokasi',
                 'jadwal.tutor',
                 'jadwal.tutor_pengampu',

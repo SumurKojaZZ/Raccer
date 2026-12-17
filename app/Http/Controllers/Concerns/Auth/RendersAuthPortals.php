@@ -7,6 +7,7 @@ use App\Models\Siswa;
 use App\Models\User;
 use App\Services\JadwalSiswaService;
 use App\Services\KuotaPaketService;
+use App\Services\RubrikRaporService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,10 @@ trait RendersAuthPortals
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login');
+        }
+
+        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
+            $this->ensureSampleSiswaExist();
         }
 
         $idPengguna = session('id_pengguna');
@@ -84,6 +89,16 @@ trait RendersAuthPortals
             $activeChildUsername = DB::table('pengguna')->where('id_pengguna', $activeChild->id_pengguna)->value('username');
         }
 
+        // B-53: Siapkan data rapor rubrik kualitatif & catatan ulasan tutor untuk setiap anak dalam keluarga ini
+        $rubrikRaporService = app(RubrikRaporService::class);
+        $raporPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $raporPerAnak[$sid] = $rubrikRaporService->getRaporUntukSiswa((int) $sid);
+            }
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -94,7 +109,8 @@ trait RendersAuthPortals
             'secondaryParent',
             'siswaList',
             'activeChild',
-            'activeChildUsername'
+            'activeChildUsername',
+            'raporPerAnak'
         ));
     }
 
@@ -117,6 +133,10 @@ trait RendersAuthPortals
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login');
+        }
+
+        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
+            $this->ensureSampleSiswaExist();
         }
 
         $idPengguna = session('id_pengguna');
@@ -172,6 +192,8 @@ trait RendersAuthPortals
             (int) $sesiTerpakai,
             $siswa?->status_paket
         );
+        // B-60: Rapor rubrik visual siswa & pesan penyemangat tutor
+        $raporSiswa = app(RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
 
         return view('siswa', compact(
             'user',
@@ -187,7 +209,8 @@ trait RendersAuthPortals
             'persentase',
             'keluarga',
             'jadwalList',
-            'indikatorKuota'
+            'indikatorKuota',
+            'raporSiswa'
         ));
     }
 }

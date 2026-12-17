@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OrangTuaController;
+use App\Http\Controllers\RubrikRaporController;
 use App\Http\Controllers\SiswaPresensiController;
 use App\Http\Controllers\TutorController;
 use App\Models\Pengumuman;
@@ -189,7 +190,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Detail Profil Anak
     Route::get('/api/admin/siswa/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.admin.siswa.show');
-    Route::get('/api/siswa/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.siswa.show');
+    Route::get('/api/siswa/{id}', [OrangTuaController::class, 'getDetailAnak'])->whereNumber('id')->name('api.siswa.show');
     Route::get('/api/anak/{id}', [OrangTuaController::class, 'getDetailAnak'])->name('api.anak.show');
     Route::get('/api/keluarga/{id}/anak/{id_siswa}', [OrangTuaController::class, 'getDetailAnak'])->name('api.keluarga.anak.show');
     Route::get('/api/keluarga/{id}/siswa/{id_siswa}', [OrangTuaController::class, 'getDetailAnak'])->name('api.keluarga.siswa.show');
@@ -215,6 +216,13 @@ Route::middleware(['auth', 'tutor', \App\Http\Middleware\CheckIdleTimeout::class
     Route::post('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.store');
     Route::put('/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('tutor.jadwal.link.update');
     Route::post('/tutor/jadwal/{id}/presensi', [TutorController::class, 'simpanPresensi'])->name('tutor.jadwal.presensi');
+
+    // Rubrik & E-Rapor Sprint 4 (B-36, B-37, B-38)
+    Route::post('/tutor/rubrik', [RubrikRaporController::class, 'storeRubrik'])->name('tutor.rubrik.store');
+    Route::match(['put', 'patch'], '/tutor/rubrik/{id}', [RubrikRaporController::class, 'updateRubrik'])->name('tutor.rubrik.update');
+    Route::delete('/tutor/rubrik/{id}', [RubrikRaporController::class, 'destroyRubrik'])->name('tutor.rubrik.destroy');
+    Route::post('/tutor/jadwal/{id}/evaluasi', [RubrikRaporController::class, 'storeEvaluasiSesi'])->name('tutor.jadwal.evaluasi.store');
+    Route::post('/tutor/rapor-akhir', [RubrikRaporController::class, 'storeRaporAkhir'])->name('tutor.rapor-akhir.store');
 });
 
 // ── API Tutor Endpoint (Jadwal Mengajar Pribadi Terisolasi & Filter Hari/Minggu) ──
@@ -227,10 +235,30 @@ Route::middleware(['auth', 'tutor'])->group(function () {
     Route::post('/api/tutor/jadwal/{id}/presensi', [TutorController::class, 'simpanPresensi'])->name('api.tutor.jadwal.presensi');
 });
 
-// ── Shared Endpoint Peserta Jadwal & Link Kelas Online (Akses Admin & Tutor Pengampu - Backlog B-29) ──
+// ── Shared Endpoint Peserta Jadwal, Link Kelas Online, & Rubrik/E-Rapor (Sprint 4: B-36, B-37, B-38, B-53, B-60) ──
 Route::middleware(['auth'])->group(function () {
     Route::get('/api/jadwal/{id}/peserta', [AdminController::class, 'getPesertaJadwal'])->name('api.jadwal.peserta.index');
     Route::match(['post', 'put', 'patch'], '/api/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.jadwal.link');
+
+    // B-36: Kriteria Rubrik (Tutor & Admin; role lain ditolak 403 di controller)
+    Route::get('/api/rubrik', [RubrikRaporController::class, 'indexRubrik'])->name('api.rubrik.index');
+    Route::post('/api/rubrik', [RubrikRaporController::class, 'storeRubrik'])->name('api.rubrik.store');
+    Route::match(['put', 'patch'], '/api/rubrik/{id}', [RubrikRaporController::class, 'updateRubrik'])->name('api.rubrik.update');
+    Route::delete('/api/rubrik/{id}', [RubrikRaporController::class, 'destroyRubrik'])->name('api.rubrik.destroy');
+
+    // B-37: Evaluasi Per Sesi (Tutor pengampu & Admin; sesi milik tutor lain ditolak 403)
+    Route::get('/api/tutor/jadwal/{id}/evaluasi', [RubrikRaporController::class, 'indexEvaluasiSesi'])->name('api.tutor.jadwal.evaluasi.index');
+    Route::post('/api/tutor/jadwal/{id}/evaluasi', [RubrikRaporController::class, 'storeEvaluasiSesi'])->name('api.tutor.jadwal.evaluasi.store');
+
+    // B-38: Rapor Akhir Paket (Tutor & Admin; role lain ditolak 403)
+    Route::post('/api/tutor/rapor-akhir', [RubrikRaporController::class, 'storeRaporAkhir'])->name('api.tutor.rapor-akhir.store');
+
+    // B-53: Rapor Rubrik Kualitatif Orang Tua (anti-IDOR keluarga_id)
+    Route::get('/api/orang-tua/anak/{id}/rapor', [RubrikRaporController::class, 'raporAnakOrangTua'])->name('api.orang-tua.anak.rapor');
+
+    // B-60: Rapor Visual Siswa (baca-saja, anti-IDOR siswa_id)
+    Route::get('/api/siswa/rapor', [RubrikRaporController::class, 'raporSiswa'])->name('api.siswa.rapor');
+    Route::get('/api/siswa/{id}/rapor', [RubrikRaporController::class, 'raporSiswa'])->whereNumber('id')->name('api.siswa.rapor.show');
 });
 
 // ── Orang Tua Protected Routes (Khusus Portal Orang Tua / Wali) ───────

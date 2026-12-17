@@ -529,6 +529,92 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                {{-- B-53: Rapor Rubrik Kualitatif & Catatan Ulasan Tutor (Portal Orang Tua) --}}
+                                @php
+                                    $raporAnak = ($raporPerAnak ?? [])[$s->id_siswa] ?? ['evaluasi_sesi' => collect(), 'rapor_akhir' => null, 'has_data' => false];
+                                    $raporAkhirAnak = $raporAnak['rapor_akhir'] ?? null;
+                                    $evaluasiAnak = $raporAnak['evaluasi_sesi'] ?? collect();
+                                @endphp
+                                <div class="mt-3 p-3 bg-white rounded-3 border" id="raporAnakSection{{ $s->id_siswa }}">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">RAPOR RUBRIK KUALITATIF & CATATAN TUTOR</div>
+                                            <strong class="text-dark" style="font-size: 0.9rem;">Perkembangan Belajar {{ $s->nama_panggilan ?? $s->nama_lengkap }}</strong>
+                                        </div>
+                                        @if ($raporAkhirAnak)
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                <i class="bi bi-patch-check-fill me-1"></i>Rapor Akhir Dipublikasikan
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    @if ($raporAkhirAnak || $evaluasiAnak->isNotEmpty())
+                                        @if ($raporAkhirAnak)
+                                            <div class="p-3 rounded-3 mb-3" style="background: #f0f9ff; border: 1px solid #bae6fd;">
+                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                                                    <span class="fw-bold text-primary" style="font-size: 0.85rem;">
+                                                        <i class="bi bi-award-fill me-1"></i>Rapor Akhir Paket ({{ $raporAkhirAnak->program }})
+                                                    </span>
+                                                    @if ($raporAkhirAnak->dipublikasikan_pada)
+                                                        <small class="text-muted" style="font-size: 0.74rem;">
+                                                            Dipublikasikan: {{ $raporAkhirAnak->dipublikasikan_pada->format('d M Y') }}
+                                                        </small>
+                                                    @endif
+                                                </div>
+                                                <div class="row g-2 mb-2">
+                                                    @foreach ((array) $raporAkhirAnak->rangkuman_rubrik as $item)
+                                                        <div class="col-12 col-sm-6">
+                                                            <div class="p-2 bg-white rounded-2 border d-flex justify-content-between align-items-center gap-2" style="font-size: 0.8rem;">
+                                                                <span class="fw-semibold text-dark">{{ $item['nama_aspek'] ?? 'Aspek' }}</span>
+                                                                <span class="badge bg-primary-subtle text-primary rounded-pill">
+                                                                    {{ $item['label_capaian'] ?? 'Berkembang' }} ({{ $item['rata_rata'] ?? '-' }}/4)
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                                <div style="font-size: 0.82rem;" class="text-dark">
+                                                    <strong>Kesimpulan Ulasan Tutor:</strong> {{ $raporAkhirAnak->kesimpulan_ulasan }}
+                                                </div>
+                                                @if (!empty($raporAkhirAnak->pesan_penyemangat))
+                                                    <div class="mt-2 pt-2 border-top text-muted" style="font-size: 0.78rem;">
+                                                        <i class="bi bi-stars text-warning me-1"></i><em>Pesan penyemangat: "{{ $raporAkhirAnak->pesan_penyemangat }}"</em>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endif
+
+                                        @if ($evaluasiAnak->isNotEmpty())
+                                            <div class="text-muted fw-semibold mb-2" style="font-size: 0.78rem;">
+                                                Riwayat Evaluasi Per Sesi ({{ $evaluasiAnak->count() }} sesi terevaluasi)
+                                            </div>
+                                            <div class="d-flex flex-column gap-2">
+                                                @foreach ($evaluasiAnak as $ev)
+                                                    <div class="p-2 p-md-3 rounded-3 bg-light border" style="font-size: 0.8rem;">
+                                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                                            <strong class="text-dark">{{ $ev->jadwal?->kelas ?? $ev->jadwal?->program ?? 'Sesi Belajar' }}</strong>
+                                                            <small class="text-muted">{{ $ev->jadwal?->tanggal ?? $ev->created_at?->format('Y-m-d') }}</small>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap gap-1 mb-2">
+                                                            @foreach ((array) $ev->nilai_rubrik as $nr)
+                                                                <span class="badge bg-white text-dark border rounded-pill fw-normal px-2 py-1" style="font-size: 0.72rem;">
+                                                                    {{ $nr['nama_aspek'] ?? 'Aspek' }}: <strong>{{ $nr['label_capaian'] ?? '-' }}</strong>
+                                                                </span>
+                                                            @endforeach
+                                                        </div>
+                                                        <div class="text-dark"><strong>Catatan Tutor:</strong> {{ $ev->catatan_ulasan }}</div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    @else
+                                        <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
+                                            <i class="bi bi-journal-text fs-4 d-block mb-1 text-secondary"></i>
+                                            Belum ada rapor tersedia untuk {{ $s->nama_panggilan ?? $s->nama_lengkap }}. Evaluasi per sesi dan rapor akhir akan muncul setelah diisi oleh Tutor.
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     @endforeach

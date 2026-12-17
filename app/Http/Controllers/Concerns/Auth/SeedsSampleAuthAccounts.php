@@ -57,13 +57,46 @@ trait SeedsSampleAuthAccounts
                     'nama_wali' => 'Wali: Ibu Ratna',
                     'program' => 'Junior Robotics',
                     'jenis_paket' => 'Semester',
-                    'paket_belajar' => 'Junior Robotics Â· Semester (12 Sesi)',
+                    'paket_belajar' => 'Junior Robotics · Semester (12 Sesi)',
                     'total_sesi' => 12,
                     'sesi_terpakai' => 3,
                     'status_paket' => 'Aktif',
                     'status_pembayaran' => 'Lunas',
                     'dibuat_pada' => now(),
                 ]);
+            }
+
+            // Pastikan akun contoh kenzo.robot punya minimal 1 jadwal terdaftar agar tombol "Aku Hadir!" (B-57) tampil
+            if (Schema::hasTable('jadwal') && Schema::hasTable('peserta_jadwal')) {
+                $idPenggunaKenzo = DB::table('pengguna')->where('username', 'kenzo.robot')->value('id_pengguna');
+                $kenzo = $idPenggunaKenzo ? DB::table('siswa')->where('id_pengguna', $idPenggunaKenzo)->first() : null;
+                if ($kenzo && !DB::table('peserta_jadwal')->where('id_siswa', $kenzo->id_siswa)->exists()) {
+                    $jadwalId = DB::table('jadwal')->insertGetId([
+                        'program' => 'Junior Robotics',
+                        'kelas' => 'Junior Robotics · Sesi Praktik Sensor',
+                        'lokasi' => 'Robotics Hub Lab A',
+                        'tutor' => 'Kak Dimas',
+                        'tutor_pengampu' => 'Kak Dimas',
+                        'tanggal' => now()->toDateString(),
+                        'jam_mulai' => '09:00',
+                        'jam_selesai' => '10:30',
+                        'waktu_mulai' => '09:00',
+                        'waktu_selesai' => '10:30',
+                        'moda' => 'Online',
+                        'link_kelas' => 'https://meet.google.com/racer-junior-robotics',
+                        'status' => 'Terjadwal',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('peserta_jadwal')->insert([
+                        'id_jadwal' => $jadwalId,
+                        'id_siswa' => $kenzo->id_siswa,
+                        'status_kehadiran' => 'Terdaftar',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             // 2. Sample Siswa Non-Aktif / Alumni: budi.alumni (PIN: 654321)

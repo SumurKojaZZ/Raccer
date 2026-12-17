@@ -419,7 +419,7 @@ class LoginController extends Controller
             $request->session()->put('id_keluarga', $siswaRecord?->id_keluarga);
             $request->session()->put('nama_siswa', $siswaRecord?->nama_lengkap ?? $displayName);
             $request->session()->put('nama_panggilan', $displayName);
-            $request->session()->put('avatar', $request->input('avatar', 'ðŸ¤–'));
+            $request->session()->put('avatar', $request->input('avatar', '🤖'));
             $request->session()->put('jenjang', $siswaRecord?->jenjang ?? 'SD');
             $request->session()->put('kelas', $siswaRecord?->kelas ?? '1');
             $request->session()->put('program', $siswaRecord?->program ?? 'Junior Robotics');
@@ -439,7 +439,7 @@ class LoginController extends Controller
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€",
+                    'message' => "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀",
                     'redirect' => route('siswa.beranda'),
                     'user' => [
                         'username' => $user->username,
@@ -449,7 +449,7 @@ class LoginController extends Controller
                 ]);
             }
 
-            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! ðŸ¤–ðŸš€");
+            return redirect()->route('siswa.beranda')->with('success', "Hore! Selamat datang di kelas robotika, {$displayName}! 🤖🚀");
         }
 
         $isPasswordValid = false;
@@ -697,7 +697,7 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         $pesanSukses = ($role === 'Siswa')
-            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. ðŸ¤–âœ¨'
+            ? 'Sampai jumpa lagi di kelas robotika berikutnya! Kamu sudah berhasil keluar ya. 🤖✨'
             : 'Anda telah berhasil keluar dari akun.';
 
         if ($request->expectsJson() || $request->is('api/*')) {
@@ -805,6 +805,16 @@ class LoginController extends Controller
             ]);
         }
 
+        // B-53: Siapkan data rapor rubrik kualitatif & catatan ulasan tutor untuk setiap anak
+        $rubrikRaporService = app(\App\Services\RubrikRaporService::class);
+        $raporPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $raporPerAnak[$sid] = $rubrikRaporService->getRaporUntukSiswa((int) $sid);
+            }
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -816,7 +826,8 @@ class LoginController extends Controller
             'siswaList',
             'selectedChild',
             'activeChild',
-            'activeChildUsername'
+            'activeChildUsername',
+            'raporPerAnak'
         ));
     }
 
@@ -871,7 +882,21 @@ class LoginController extends Controller
      */
     public function authenticateSiswa(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
+        if (!$request->filled('pin') && $request->filled('password')) {
+            $request->merge(['pin' => (string) $request->input('password')]);
+        }
+
+        $request->validate([
+            'username' => ['required', 'string'],
+            'pin' => ['required', 'digits:6'],
+        ], [
+            'username.required' => 'Username siswa wajib diisi.',
+            'pin.required' => 'PIN 6 digit wajib diisi.',
+            'pin.digits' => 'PIN siswa harus terdiri dari tepat 6 digit angka.',
+        ]);
+
         $request->merge(['login_mode' => 'siswa']);
+
         return $this->authenticate($request);
     }
 
@@ -884,6 +909,10 @@ class LoginController extends Controller
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login');
+        }
+
+        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
+            $this->ensureSampleSiswaExist();
         }
 
         $idPengguna = session('id_pengguna');
@@ -939,6 +968,8 @@ class LoginController extends Controller
             (int) $sesiTerpakai,
             $siswa?->status_paket
         );
+        // B-60: Rapor rubrik visual siswa & pesan penyemangat tutor
+        $raporSiswa = app(\App\Services\RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
 
         return view('siswa', compact(
             'user',
@@ -954,7 +985,8 @@ class LoginController extends Controller
             'persentase',
             'keluarga',
             'jadwalList',
-            'indikatorKuota'
+            'indikatorKuota',
+            'raporSiswa'
         ));
     }
 

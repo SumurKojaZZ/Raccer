@@ -319,3 +319,48 @@ test('halaman login menampilkan pilihan avatar profil siswa aktif untuk kemudaha
     $response->assertSee('Kenzo');
     $response->assertSee('Siswa (PIN Anak)');
 });
+
+test('endpoint api siswa login menolak format PIN bukan 6 digit angka dengan HTTP 422 tanpa mengurangi jatah percobaan', function () {
+    createStudentHelper('kenzo.test', '123456', 'Aktif');
+
+    $resPendek = $this->postJson('/api/siswa/login', [
+        'username' => 'kenzo.test',
+        'pin' => '123',
+    ]);
+    $resPendek->assertStatus(422)->assertJsonValidationErrors(['pin']);
+
+    $resHuruf = $this->postJson('/api/siswa/login', [
+        'username' => 'kenzo.test',
+        'pin' => 'abcdef',
+    ]);
+    $resHuruf->assertStatus(422)->assertJsonValidationErrors(['pin']);
+
+    $jumlahGagal = DB::table('pengguna')->where('username', 'kenzo.test')->value('jumlah_gagal_login');
+    expect($jumlahGagal)->toBe(0);
+});
+
+test('endpoint api siswa login mengunci akun 60 detik dengan HTTP 429 setelah 5 kali PIN salah', function () {
+    createStudentHelper('kenzo.test', '123456', 'Aktif');
+
+    for ($i = 1; $i <= 4; $i++) {
+        $res = $this->postJson('/api/siswa/login', [
+            'username' => 'kenzo.test',
+            'pin' => '00000' . $i,
+        ]);
+        $res->assertStatus(422);
+    }
+
+    $resLock = $this->postJson('/api/siswa/login', [
+        'username' => 'kenzo.test',
+        'pin' => '000005',
+    ]);
+    $resLock->assertStatus(429)->assertJson(['success' => false]);
+    expect($resLock->json('message'))->toContain('5 kali salah');
+    expect($resLock->json('message'))->toContain('60 detik');
+
+    $resSaatTerkunci = $this->postJson('/api/siswa/login', [
+        'username' => 'kenzo.test',
+        'pin' => '123456',
+    ]);
+    $resSaatTerkunci->assertStatus(429)->assertJson(['success' => false]);
+});

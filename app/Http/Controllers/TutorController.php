@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EvaluasiSesi;
 use App\Models\Jadwal;
+use App\Models\KriteriaRubrik;
 use App\Models\Pengumuman;
 use App\Models\PesertaJadwal;
+use App\Models\RaporAkhirPaket;
 use App\Models\Siswa;
 use App\Models\User;
 use App\Services\PresensiService;
+use App\Services\RubrikRaporService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +130,35 @@ class TutorController extends Controller
         // Ambil pengumuman akademik
         $pengumumanList = Pengumuman::orderBy('id', 'desc')->take(3)->get();
 
+        // Data Rubrik & E-Rapor Sprint 4 (B-36, B-37, B-38)
+        $rubrikRaporService = app(RubrikRaporService::class);
+        $kriteriaRubrikList = Schema::hasTable('kriteria_rubrik')
+            ? KriteriaRubrik::orderBy('program')->orderBy('urutan')->orderBy('id_kriteria')->get()
+            : collect();
+        $evaluasiSesiList = Schema::hasTable('evaluasi_sesi')
+            ? EvaluasiSesi::with(['jadwal', 'siswa'])
+                ->whereIn('id_jadwal', $allJadwalTutor->pluck('id'))
+                ->orderBy('updated_at', 'desc')
+                ->get()
+            : collect();
+        $raporAkhirList = Schema::hasTable('rapor_akhir_paket')
+            ? RaporAkhirPaket::with('siswa')->orderBy('updated_at', 'desc')->get()
+            : collect();
+
+        $siswaTutorMap = [];
+        foreach ($allJadwalTutor as $j) {
+            foreach ($j->pesertaJadwal as $pj) {
+                if ($pj->siswa && !isset($siswaTutorMap[$pj->id_siswa])) {
+                    $siswaTutorMap[$pj->id_siswa] = [
+                        'siswa' => $pj->siswa,
+                        'id_paket_siswa' => $pj->id_paket_siswa,
+                        'rangkuman' => $rubrikRaporService->hitungRangkumanRubrik((int) $pj->id_siswa, $pj->id_paket_siswa),
+                    ];
+                }
+            }
+        }
+        $siswaTutorList = collect(array_values($siswaTutorMap));
+
         return view('portal-tutor', compact(
             'user',
             'tutorProfile',
@@ -148,7 +181,11 @@ class TutorController extends Controller
             'totalSiswaTerdaftar',
             'pengumumanList',
             'activeTab',
-            'filterJadwal'
+            'filterJadwal',
+            'kriteriaRubrikList',
+            'evaluasiSesiList',
+            'raporAkhirList',
+            'siswaTutorList'
         ));
     }
 
