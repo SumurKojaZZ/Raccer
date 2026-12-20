@@ -99,6 +99,19 @@ trait RendersAuthPortals
             }
         }
 
+        // B-46: Ambil daftar pengumuman aktif untuk Orang Tua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
+
+        // B-47: Ambil daftar jadwal sesi aktif per anak beserta status jadwal pengganti
+        $rescheduleService = app(\App\Services\RescheduleJadwalService::class);
+        $jadwalPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $jadwalPerAnak[$sid] = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+            }
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -110,7 +123,9 @@ trait RendersAuthPortals
             'siswaList',
             'activeChild',
             'activeChildUsername',
-            'raporPerAnak'
+            'raporPerAnak',
+            'pengumumanList',
+            'jadwalPerAnak'
         ));
     }
 

@@ -145,17 +145,11 @@
                     </li>
                 </ul>
             </div>
-
-            <!-- Tombol Keluar Langsung -->
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1 fw-semibold d-none d-sm-inline-flex align-items-center gap-1"
-                data-bs-toggle="modal" data-bs-target="#modalLogout" style="font-size: 0.82rem;">
-                <i class="bi bi-box-arrow-right"></i> Keluar
-            </button>
         </div>
     </header>
 
     <!-- Main Content Container -->
-    <main class="container py-4 flex-grow-1" style="max-width: 1100px;">
+    <main class="container-fluid px-3 px-md-5 py-4 flex-grow-1" style="max-width: 1400px;">
 
         <!-- Alert Notifikasi Flash -->
         @if (session('success'))
@@ -205,6 +199,14 @@
                 </p>
             </div>
         </div>
+
+        <!-- Pengumuman Lembaga Hero Carousel (B-46) -->
+        @include('partials.pengumuman-hero', [
+            'pengumumanList' => $pengumumanList ?? collect(),
+            'carouselId' => 'carouselPengumumanPortal',
+            'wrapperId' => 'pengumumanLembagaPortal',
+            'showEmptyState' => true,
+        ])
 
         <div class="row g-4 mb-4">
             <!-- Kolom 1: Profil Wali yang Sedang Masuk -->
@@ -530,6 +532,62 @@
                                     </div>
                                 </div>
 
+                                {{-- B-47: Daftar Jadwal Sesi Anak & Status Jadwal Pengganti --}}
+                                @php
+                                    $jadwalAnak = ($jadwalPerAnak ?? [])[$s->id_siswa] ?? collect();
+                                @endphp
+                                <div class="mt-3 p-3 rounded-3 border bg-white">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">JADWAL SESI BELAJAR &amp; JADWAL PENGGANTI</div>
+                                            <strong class="text-dark" style="font-size: 0.9rem;">Jadwal Kelas {{ $s->nama_panggilan ?? $s->nama_lengkap }}</strong>
+                                        </div>
+                                        <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                            {{ $jadwalAnak->count() }} Sesi
+                                        </span>
+                                    </div>
+
+                                    @if ($jadwalAnak->isNotEmpty())
+                                        <div class="d-flex flex-column gap-2">
+                                            @foreach ($jadwalAnak as $jdw)
+                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 px-3 rounded-3 border bg-light bg-opacity-50" style="font-size: 0.82rem;">
+                                                    <div>
+                                                        <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-2">
+                                                            <span>{{ $jdw->program ?: $jdw->kelas }}</span>
+                                                            @if (! empty($jdw->is_rescheduled))
+                                                                <span class="badge bg-warning text-dark rounded-pill px-2 py-1" style="font-size: 0.68rem;">
+                                                                    <i class="bi bi-calendar2-event me-1"></i>Jadwal Pengganti
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        <div class="text-muted" style="font-size: 0.76rem;">
+                                                            <i class="bi bi-calendar3 me-1"></i>{{ $jdw->formatted_tanggal ?? $jdw->tanggal }}
+                                                            &bull; {{ $jdw->jam_mulai ?: $jdw->waktu_mulai }}–{{ $jdw->jam_selesai ?: $jdw->waktu_selesai }}
+                                                            &bull; {{ $jdw->tutor_pengampu ?: $jdw->tutor }}
+                                                            @if (! empty($jdw->lokasi))
+                                                                &bull; {{ $jdw->lokasi }}
+                                                            @endif
+                                                        </div>
+                                                        @if (! empty($jdw->is_rescheduled) && ! empty($jdw->alasan_reschedule))
+                                                            <div class="text-warning-emphasis mt-1" style="font-size: 0.74rem;">
+                                                                <i class="bi bi-info-circle me-1"></i>Alasan pengganti: {{ $jdw->alasan_reschedule }}
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                        {{ $jdw->status ?: 'Terjadwal' }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
+                                            <i class="bi bi-calendar-x d-block fs-4 mb-1 opacity-50"></i>
+                                            Belum ada jadwal sesi aktif untuk {{ $s->nama_panggilan ?? $s->nama_lengkap }}.
+                                        </div>
+                                    @endif
+                                </div>
+
                                 {{-- B-53: Rapor Rubrik Kualitatif & Catatan Ulasan Tutor (Portal Orang Tua) --}}
                                 @php
                                     $raporAnak = ($raporPerAnak ?? [])[$s->id_siswa] ?? ['evaluasi_sesi' => collect(), 'rapor_akhir' => null, 'has_data' => false];
@@ -693,10 +751,6 @@
                     target="_blank" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-1" style="font-size: 0.84rem;">
                     <i class="bi bi-whatsapp"></i> Chat Admin WA
                 </a>
-                <button type="button" class="btn btn-danger rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-1"
-                    data-bs-toggle="modal" data-bs-target="#modalLogout" style="font-size: 0.84rem;">
-                    <i class="bi bi-box-arrow-right"></i> Keluar
-                </button>
             </div>
         </div>
 

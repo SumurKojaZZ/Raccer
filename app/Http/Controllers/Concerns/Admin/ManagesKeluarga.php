@@ -367,11 +367,40 @@ trait ManagesKeluarga
             }
 
             if ($existingSiswa->id_keluarga && Schema::hasTable('orang_tua')) {
-                DB::table('orang_tua')->where('id_keluarga', $existingSiswa->id_keluarga)->where('jenis_wali', 'Primary_Parent')->update([
-                    'nama_lengkap' => $cleanWali,
-                    'hubungan' => $hubungan,
-                    'nomor_whatsapp' => $nomorWhatsapp,
-                ]);
+                $primaryParent = DB::table('orang_tua')
+                    ->where('id_keluarga', $existingSiswa->id_keluarga)
+                    ->where('jenis_wali', 'Primary_Parent')
+                    ->first();
+
+                DB::table('orang_tua')
+                    ->where('id_keluarga', $existingSiswa->id_keluarga)
+                    ->where('jenis_wali', 'Primary_Parent')
+                    ->update([
+                        'nama_lengkap' => $cleanWali,
+                        'hubungan' => $hubungan,
+                        'nomor_whatsapp' => $nomorWhatsapp,
+                    ]);
+
+                if ($request->filled('password_wali') && $primaryParent && !empty($primaryParent->id_pengguna)) {
+                    $newPasswordHash = Hash::make((string) $validated['password_wali']);
+                    $usernameWali = null;
+
+                    if (Schema::hasTable('pengguna')) {
+                        $usernameWali = DB::table('pengguna')
+                            ->where('id_pengguna', $primaryParent->id_pengguna)
+                            ->value('username');
+
+                        DB::table('pengguna')
+                            ->where('id_pengguna', $primaryParent->id_pengguna)
+                            ->update(['password_hash' => $newPasswordHash]);
+                    }
+
+                    if ($usernameWali && Schema::hasTable('users')) {
+                        DB::table('users')
+                            ->where('username', $usernameWali)
+                            ->update(['password' => $newPasswordHash]);
+                    }
+                }
             }
 
             if ($request->headers->get('referer') && str_contains($request->headers->get('referer'), 'keluarga')) {

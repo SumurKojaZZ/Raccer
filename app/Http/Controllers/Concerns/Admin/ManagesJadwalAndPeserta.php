@@ -204,6 +204,42 @@ trait ManagesJadwalAndPeserta
             ]);
         }
 
+        // 3. B-12: Deteksi bentrok jadwal Tutor (mengecualikan status Dibatalkan/Diganti)
+        $bentrokService = app(\App\Services\BentrokJadwalService::class);
+        $bentrokTutor = $bentrokService->cekBentrokTutor(
+            (string) $tutor,
+            (string) $tanggal,
+            (string) $jamMulai,
+            (string) $jamSelesai
+        );
+
+        if ($bentrokTutor !== null) {
+            $pesanBentrok = $bentrokService->formatPesanBentrokTutor((string) $tutor, $bentrokTutor);
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'jadwal_bentrok' => [$pesanBentrok],
+                'tutor_pengampu' => [$pesanBentrok],
+            ]);
+        }
+
+        // 4. B-12: Deteksi bentrok Ruangan/Lokasi untuk kelas Offline/Hybrid
+        $bentrokLokasi = $bentrokService->cekBentrokLokasi(
+            (string) $lokasi,
+            (string) $moda,
+            (string) $tanggal,
+            (string) $jamMulai,
+            (string) $jamSelesai
+        );
+
+        if ($bentrokLokasi !== null) {
+            $pesanBentrok = $bentrokService->formatPesanBentrokLokasi((string) $lokasi, $bentrokLokasi);
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'jadwal_bentrok' => [$pesanBentrok],
+                'lokasi' => [$pesanBentrok],
+            ]);
+        }
+
         $jadwal = Jadwal::create([
             'program' => $program,
             'kelas' => $program,
@@ -229,6 +265,93 @@ trait ManagesJadwalAndPeserta
         }
 
         return redirect()->route('admin')->with('success', 'Jadwal kelas berhasil ditambahkan!');
+    }
+
+    /**
+     * API pengecekan bentrok jadwal Tutor/Siswa secara real-time (B-12).
+     * POST /api/admin/jadwal/cek-bentrok
+     */
+    public function cekBentrokJadwal(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tutor_pengampu' => ['nullable', 'string', 'max:255'],
+            'tutor' => ['nullable', 'string', 'max:255'],
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'moda' => ['nullable', 'string', 'max:50'],
+            'tanggal' => ['required', 'date'],
+            'jam_mulai' => ['required', 'string', 'max:50'],
+            'jam_selesai' => ['required', 'string', 'max:50'],
+            'id_siswa' => ['nullable', 'integer'],
+            'exclude_jadwal_id' => ['nullable', 'integer'],
+        ]);
+
+        $bentrokService = app(\App\Services\BentrokJadwalService::class);
+        $tutor = trim((string) ($validated['tutor_pengampu'] ?? $validated['tutor'] ?? ''));
+        $excludeId = isset($validated['exclude_jadwal_id']) ? (int) $validated['exclude_jadwal_id'] : null;
+
+        $warnings = [];
+
+        if ($tutor !== '') {
+            $bentrokTutor = $bentrokService->cekBentrokTutor(
+                $tutor,
+                $validated['tanggal'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai'],
+                $excludeId
+            );
+
+            if ($bentrokTutor !== null) {
+                $warnings[] = [
+                    'tipe' => 'tutor',
+                    'message' => $bentrokService->formatPesanBentrokTutor($tutor, $bentrokTutor),
+                    'jadwal_id' => $bentrokTutor->id,
+                ];
+            }
+        }
+
+        if (! empty($validated['lokasi'])) {
+            $bentrokLokasi = $bentrokService->cekBentrokLokasi(
+                (string) $validated['lokasi'],
+                (string) ($validated['moda'] ?? 'Offline'),
+                $validated['tanggal'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai'],
+                $excludeId
+            );
+
+            if ($bentrokLokasi !== null) {
+                $warnings[] = [
+                    'tipe' => 'lokasi',
+                    'message' => $bentrokService->formatPesanBentrokLokasi((string) $validated['lokasi'], $bentrokLokasi),
+                    'jadwal_id' => $bentrokLokasi->id,
+                ];
+            }
+        }
+
+        if (! empty($validated['id_siswa'])) {
+            $siswa = Siswa::find((int) $validated['id_siswa']);
+            $bentrokSiswa = $bentrokService->cekBentrokSiswa(
+                (int) $validated['id_siswa'],
+                $validated['tanggal'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai'],
+                $excludeId
+            );
+
+            if ($bentrokSiswa !== null) {
+                $namaSiswa = $siswa ? ($siswa->nama_lengkap ?: $siswa->nama) : "Siswa #{$validated['id_siswa']}";
+                $warnings[] = [
+                    'tipe' => 'siswa',
+                    'message' => $bentrokService->formatPesanBentrokSiswa($namaSiswa, $bentrokSiswa),
+                    'jadwal_id' => $bentrokSiswa->id,
+                ];
+            }
+        }
+
+        return response()->json([
+            'bentrok' => count($warnings) > 0,
+            'warnings' => $warnings,
+        ]);
     }
 
     /**
@@ -505,6 +628,30 @@ trait ManagesJadwalAndPeserta
                         "Siswa {$namaTampil} tidak memiliki paket aktif atau sisa kuota sesi telah habis (Sisa sesi: {$sisaSesi})."
                     ],
                 ]);
+            }
+
+            // 3. B-12: Deteksi bentrok jadwal Siswa (mengecualikan jadwal dibatalkan/diganti)
+            $bentrokService = app(\App\Services\BentrokJadwalService::class);
+            $jamMulaiJadwal = (string) ($jadwal->jam_mulai ?: $jadwal->waktu_mulai);
+            $jamSelesaiJadwal = (string) ($jadwal->jam_selesai ?: $jadwal->waktu_selesai);
+            if (! empty($jadwal->tanggal) && $jamMulaiJadwal !== '' && $jamSelesaiJadwal !== '') {
+                $bentrokSiswa = $bentrokService->cekBentrokSiswa(
+                    (int) ($siswa->id_siswa ?? $siswa->id),
+                    (string) $jadwal->tanggal,
+                    $jamMulaiJadwal,
+                    $jamSelesaiJadwal,
+                    (int) $jadwal->id
+                );
+
+                if ($bentrokSiswa !== null) {
+                    $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
+                    $pesanBentrok = $bentrokService->formatPesanBentrokSiswa($namaTampil, $bentrokSiswa);
+
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'id_siswa' => [$pesanBentrok],
+                        'jadwal_bentrok' => [$pesanBentrok],
+                    ]);
+                }
             }
 
             // 3. Validasi pencegahan duplikasi pendaftaran siswa di jadwal yang sama

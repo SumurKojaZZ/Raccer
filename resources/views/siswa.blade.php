@@ -325,6 +325,13 @@
             </div>
         </section>
 
+        @include('partials.pengumuman-hero', [
+            'pengumumanList' => $pengumumanList ?? collect(),
+            'carouselId' => 'carouselPengumumanSiswa',
+            'wrapperId' => 'pengumumanLembagaSiswa',
+            'showEmptyState' => false,
+        ])
+
         <!-- Informasi Paket & Sesi Belajar -->
         <div class="row g-4 mt-2">
             <!-- Kartu Program Kursus & Sesi -->

@@ -93,12 +93,23 @@ test('newly created tutor can login with email and temporary password to tutor p
     ]);
     $createResponse->assertRedirect('/admin/tutor');
 
+    $tutorRecord = DB::table('tutor')->where('email', $tutorEmail)->first();
+    expect($tutorRecord)->not->toBeNull();
+
     // Logout admin
     auth()->logout();
 
-    // Login sebagai tutor baru menggunakan email
-    $loginResponse = $this->post('/login', [
+    // Login menggunakan email sekarang ditolak (login hanya dengan username)
+    $emailLoginResponse = $this->post('/login', [
         'username' => $tutorEmail,
+        'password' => $tempPassword,
+    ]);
+    $emailLoginResponse->assertSessionHasErrors('username');
+    expect(auth()->check())->toBeFalse();
+
+    // Login sebagai tutor baru menggunakan username
+    $loginResponse = $this->post('/login', [
+        'username' => $tutorRecord->username,
         'password' => $tempPassword,
     ]);
 

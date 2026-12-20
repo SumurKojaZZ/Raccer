@@ -99,7 +99,7 @@ trait ManagesAdminDashboardAndTutor
         ];
 
         // Pengumuman
-        $pengumumanList = Pengumuman::orderBy('id', 'desc')->get();
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listUntukAdmin();
 
         $activeTutors = Tutor::where('status', 'Aktif')->orderBy('nama_lengkap')->get();
 

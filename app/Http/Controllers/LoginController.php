@@ -196,56 +196,17 @@ class LoginController extends Controller
                 $candidatePenggunaIds->push($dp->id_pengguna);
             }
 
-            // 1.b Cocokkan dengan data Tutor (email, username dengan/tanpa @, no whatsapp)
+            // 1.b Cocokkan dengan username Tutor (dengan atau tanpa @)
             if (Schema::hasTable('tutor')) {
-                $cleanPhone = preg_replace('/[^0-9]/', '', $loginInput);
-                $phoneVariants = array_filter([
-                    $loginInput,
-                    $cleanPhone,
-                    $cleanPhone !== '' ? ('0' . ltrim($cleanPhone, '0')) : null,
-                    $cleanPhone !== '' ? ('62' . ltrim($cleanPhone, '0')) : null,
-                    $cleanPhone !== '' ? ('+62' . ltrim($cleanPhone, '0')) : null,
-                ]);
-
                 $tutors = DB::table('tutor')
-                    ->where('email', $loginInput)
-                    ->orWhere('username', $loginInput)
+                    ->where('username', $loginInput)
                     ->orWhere('username', '@' . $cleanUsername)
-                    ->orWhereIn('nomor_whatsapp', $phoneVariants)
-                    ->orWhereIn('whatsapp', $phoneVariants)
                     ->orderByDesc('id_tutor')
                     ->get();
 
                 foreach ($tutors as $tc) {
                     if (!empty($tc->id_pengguna)) {
                         $candidatePenggunaIds->push($tc->id_pengguna);
-                    }
-                }
-            }
-
-            // 1.c Cocokkan dengan data Orang Tua (no whatsapp)
-            if (Schema::hasTable('orang_tua')) {
-                $cleanPhone = preg_replace('/[^0-9]/', '', $loginInput);
-                if (strlen($cleanPhone) >= 9) {
-                    $phoneVariants = array_unique([
-                        $loginInput,
-                        $cleanPhone,
-                        '0' . ltrim($cleanPhone, '0'),
-                        '62' . ltrim($cleanPhone, '0'),
-                        '+62' . ltrim($cleanPhone, '0'),
-                        str_starts_with($cleanPhone, '62') ? ('0' . substr($cleanPhone, 2)) : $cleanPhone,
-                        str_starts_with($cleanPhone, '62') ? ('+' . $cleanPhone) : ('+62' . ltrim($cleanPhone, '0')),
-                    ]);
-
-                    $ortuList = DB::table('orang_tua')
-                        ->whereIn('nomor_whatsapp', $phoneVariants)
-                        ->orderByDesc('id_orang_tua')
-                        ->get();
-
-                    foreach ($ortuList as $oc) {
-                        if (!empty($oc->id_pengguna)) {
-                            $candidatePenggunaIds->push($oc->id_pengguna);
-                        }
                     }
                 }
             }
@@ -607,11 +568,10 @@ class LoginController extends Controller
             ])->withInput($request->except(['password', 'pin']));
         }
 
-        // 2. Fallback: Cari di tabel users bawaan Laravel
-        $user = User::where(function ($query) use ($loginInput): void {
-            $query->where('username', $loginInput)
-                ->orWhere('email', $loginInput);
-        })->first();
+        // 2. Fallback: Cari di tabel users bawaan Laravel berdasarkan username
+        $user = User::where('username', $loginInput)
+            ->orWhere('username', $cleanUsername)
+            ->first();
 
         // Verifikasi kecocokan password
         if ($user && Hash::check($password, $user->password)) {
@@ -815,6 +775,19 @@ class LoginController extends Controller
             }
         }
 
+        // B-46: Ambil daftar pengumuman aktif untuk Orang Tua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
+
+        // B-47: Ambil daftar jadwal sesi aktif per anak beserta status jadwal pengganti
+        $rescheduleService = app(\App\Services\RescheduleJadwalService::class);
+        $jadwalPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $jadwalPerAnak[$sid] = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+            }
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -827,7 +800,9 @@ class LoginController extends Controller
             'selectedChild',
             'activeChild',
             'activeChildUsername',
-            'raporPerAnak'
+            'raporPerAnak',
+            'pengumumanList',
+            'jadwalPerAnak'
         ));
     }
 
@@ -970,6 +945,8 @@ class LoginController extends Controller
         );
         // B-60: Rapor rubrik visual siswa & pesan penyemangat tutor
         $raporSiswa = app(\App\Services\RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
+        // B-46: Pengumuman resmi untuk Siswa / Semua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Siswa', 10);
 
         return view('siswa', compact(
             'user',
@@ -986,7 +963,8 @@ class LoginController extends Controller
             'keluarga',
             'jadwalList',
             'indikatorKuota',
-            'raporSiswa'
+            'raporSiswa',
+            'pengumumanList'
         ));
     }
 

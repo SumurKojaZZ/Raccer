@@ -127,8 +127,8 @@ class TutorController extends Controller
             $jadwalHariIni = $allJadwalTutor->take(5);
         }
 
-        // Ambil pengumuman akademik
-        $pengumumanList = Pengumuman::orderBy('id', 'desc')->take(3)->get();
+        // Ambil pengumuman resmi yang dipublikasikan untuk Tutor / Semua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Tutor', 10);
 
         // Data Rubrik & E-Rapor Sprint 4 (B-36, B-37, B-38)
         $rubrikRaporService = app(RubrikRaporService::class);

@@ -266,17 +266,18 @@
         /* Grid Avatar Siswa Ramah Anak (Pilih Profil) */
         .siswa-avatar-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
             margin-bottom: 1.15rem;
             max-height: 290px;
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 4px;
         }
 
         @media (max-width: 480px) {
             .siswa-avatar-grid {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 10px;
             }
         }
@@ -285,7 +286,10 @@
             background: #ffffff;
             border: 2px solid #e2e8f0;
             border-radius: 20px;
-            padding: 12px 6px;
+            padding: 12px 8px;
+            min-width: 0;
+            width: 100%;
+            box-sizing: border-box;
             text-align: center;
             cursor: pointer;
             transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -483,22 +487,19 @@
             <div id="sectionLoginGeneral" style="{{ $isSiswaMode ? 'display: none;' : 'display: block;' }}">
                 <div class="text-center mb-3">
                     <h2 class="login-title" style="font-size: 1.55rem; font-weight: 700; color: #0f172a;">Masuk Akun</h2>
-                    <p class="login-subtitle mb-0 text-muted" style="font-size: 0.88rem;">Masukkan username/email dan password Anda</p>
+                    <p class="login-subtitle mb-0 text-muted" style="font-size: 0.88rem;">Masukkan username dan password Anda</p>
                 </div>
 
                 <form method="POST" action="{{ route('login') }}" id="formLoginGeneral">
                     @csrf
                     <input type="hidden" name="login_mode" value="general">
 
-                    <!-- Input Username / No WhatsApp -->
+                    <!-- Input Username -->
                     <div class="mb-3">
-                        <label for="generalUsername" class="form-label-custom mb-1">Username / No. WhatsApp / Email</label>
+                        <label for="generalUsername" class="form-label-custom mb-1">Username</label>
                         <input type="text" class="form-control form-control-custom @error('username') is-invalid @enderror"
                             id="generalUsername" name="username" value="{{ old('username') }}"
-                            placeholder="Username atau no. WhatsApp (08...)" required autofocus>
-                        <small class="text-muted mt-1 d-block" style="font-size: 0.8rem;">
-                            <i class="bi bi-info-circle me-1"></i> Wali murid dapat masuk menggunakan nomor WhatsApp terdaftar.
-                        </small>
+                            placeholder="Masukkan username akun" required autofocus>
                     </div>
 
                     <!-- Input Password -->

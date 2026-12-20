@@ -539,6 +539,12 @@
 
             <!-- Dashboard Body -->
             <main class="p-3 p-lg-4">
+                @include('partials.pengumuman-hero', [
+                    'pengumumanList' => $pengumumanList ?? collect(),
+                    'carouselId' => 'carouselPengumumanTutor',
+                    'wrapperId' => 'pengumumanLembagaTutor',
+                    'showEmptyState' => false,
+                ])
                 @if (($activeTab ?? 'beranda') === 'rapor')
                     <!-- ================= PANEL RUBRIK & E-RAPOR (B-36, B-37, B-38) ================= -->
                     <div class="mb-4">
