@@ -2,27 +2,16 @@
 
 namespace App\Http\Controllers\Concerns\Admin;
 
-use App\Models\AkunKeluarga;
-use App\Models\AturanPaketBelajar;
 use App\Models\Jadwal;
-use App\Models\OrangTua;
-use App\Models\PaketSiswa;
-use App\Models\PesertaJadwal;
 use App\Models\Pengumuman;
 use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
-use App\Rules\ValidasiSesiPaket;
+use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\View\View;
 
 trait EnsuresAdminSchema
 {
@@ -38,7 +27,7 @@ trait EnsuresAdminSchema
 
         foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
             try {
-                $parsed = \Carbon\Carbon::createFromFormat($format, $value);
+                $parsed = Carbon::createFromFormat($format, $value);
                 if ($parsed !== false && $parsed->format($format) === $value) {
                     return $parsed->format('Y-m-d');
                 }
@@ -72,7 +61,8 @@ trait EnsuresAdminSchema
                 $table->text('user_agent')->nullable();
                 $table->dateTime('waktu')->useCurrent();
             });
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
     }
 
     /**
@@ -86,7 +76,7 @@ trait EnsuresAdminSchema
     {
         try {
             // 0.0 Tabel Users (Auth Laravel)
-            if (!Schema::hasTable('users')) {
+            if (! Schema::hasTable('users')) {
                 Schema::create('users', function (Blueprint $table) {
                     $table->id();
                     $table->string('name')->nullable();
@@ -101,7 +91,7 @@ trait EnsuresAdminSchema
             }
 
             // 0.1 Tabel Pengguna
-            if (!Schema::hasTable('pengguna')) {
+            if (! Schema::hasTable('pengguna')) {
                 Schema::create('pengguna', function (Blueprint $table) {
                     $table->increments('id_pengguna');
                     $table->string('username', 100)->unique('uq_pengguna_username');
@@ -115,7 +105,7 @@ trait EnsuresAdminSchema
             }
 
             // 0.2 Tabel Akun Keluarga
-            if (!Schema::hasTable('akun_keluarga')) {
+            if (! Schema::hasTable('akun_keluarga')) {
                 Schema::create('akun_keluarga', function (Blueprint $table) {
                     $table->increments('id_keluarga');
                     $table->string('nama_keluarga', 150);
@@ -128,7 +118,7 @@ trait EnsuresAdminSchema
             }
 
             // 0.3 Tabel Orang Tua (Mendukung Primary & Secondary Parent Maksimal 1 Per Keluarga)
-            if (!Schema::hasTable('orang_tua')) {
+            if (! Schema::hasTable('orang_tua')) {
                 Schema::create('orang_tua', function (Blueprint $table) {
                     $table->increments('id_orang_tua');
                     $table->unsignedInteger('id_keluarga')->index();
@@ -143,7 +133,7 @@ trait EnsuresAdminSchema
             }
 
             // 1. Tabel Jadwal
-            if (!Schema::hasTable('jadwal')) {
+            if (! Schema::hasTable('jadwal')) {
                 Schema::create('jadwal', function (Blueprint $table) {
                     $table->id();
                     $table->string('program')->nullable();
@@ -173,32 +163,32 @@ trait EnsuresAdminSchema
                 ]);
             } else {
                 Schema::table('jadwal', function (Blueprint $table) {
-                    if (!Schema::hasColumn('jadwal', 'program')) {
+                    if (! Schema::hasColumn('jadwal', 'program')) {
                         $table->string('program')->nullable();
                     }
-                    if (!Schema::hasColumn('jadwal', 'tutor_pengampu')) {
+                    if (! Schema::hasColumn('jadwal', 'tutor_pengampu')) {
                         $table->string('tutor_pengampu')->nullable();
                     }
-                    if (!Schema::hasColumn('jadwal', 'jam_mulai')) {
+                    if (! Schema::hasColumn('jadwal', 'jam_mulai')) {
                         $table->string('jam_mulai')->nullable();
                     }
-                    if (!Schema::hasColumn('jadwal', 'jam_selesai')) {
+                    if (! Schema::hasColumn('jadwal', 'jam_selesai')) {
                         $table->string('jam_selesai')->nullable();
                     }
-                    if (!Schema::hasColumn('jadwal', 'moda')) {
+                    if (! Schema::hasColumn('jadwal', 'moda')) {
                         $table->string('moda')->default('Offline');
                     }
-                    if (!Schema::hasColumn('jadwal', 'tipe_kelas')) {
+                    if (! Schema::hasColumn('jadwal', 'tipe_kelas')) {
                         $table->string('tipe_kelas')->nullable()->default('Reguler');
                     }
-                    if (!Schema::hasColumn('jadwal', 'link_kelas')) {
+                    if (! Schema::hasColumn('jadwal', 'link_kelas')) {
                         $table->string('link_kelas', 2048)->nullable();
                     }
                 });
             }
 
             // 2. Tabel Siswa
-            if (!Schema::hasTable('siswa')) {
+            if (! Schema::hasTable('siswa')) {
                 Schema::create('siswa', function (Blueprint $table) {
                     $table->increments('id_siswa');
                     $table->unsignedInteger('id_keluarga')->default(1);
@@ -241,13 +231,14 @@ trait EnsuresAdminSchema
                     'sesi_terpakai' => fn (Blueprint $table) => $table->integer('sesi_terpakai')->default(0),
                     'status_paket' => fn (Blueprint $table) => $table->string('status_paket')->default('Aktif'),
                     'status_pembayaran' => fn (Blueprint $table) => $table->string('status_pembayaran', 50)->default('Lunas'),
+                    'bukti_pembayaran' => fn (Blueprint $table) => $table->string('bukti_pembayaran', 255)->nullable(),
                     'pin_hash' => fn (Blueprint $table) => $table->string('pin_hash', 255)->nullable(),
                     'created_at' => fn (Blueprint $table) => $table->timestamp('created_at')->nullable(),
                     'updated_at' => fn (Blueprint $table) => $table->timestamp('updated_at')->nullable(),
                 ];
 
                 foreach ($siswaColumns as $col => $fn) {
-                    if (!Schema::hasColumn('siswa', $col)) {
+                    if (! Schema::hasColumn('siswa', $col)) {
                         try {
                             Schema::table('siswa', $fn);
                         } catch (\Throwable $e) {
@@ -260,10 +251,10 @@ trait EnsuresAdminSchema
                     $existingRows = DB::table('siswa')->whereNull('nama')->orWhere('nama', '')->get();
                     foreach ($existingRows as $row) {
                         $waliText = 'Wali Siswa';
-                        if (!empty($row->id_keluarga) && Schema::hasTable('orang_tua')) {
+                        if (! empty($row->id_keluarga) && Schema::hasTable('orang_tua')) {
                             $ortu = DB::table('orang_tua')->where('id_keluarga', $row->id_keluarga)->orderBy('jenis_wali', 'asc')->first();
-                            if ($ortu && !empty($ortu->nama_lengkap)) {
-                                $waliText = 'Wali: ' . $ortu->nama_lengkap;
+                            if ($ortu && ! empty($ortu->nama_lengkap)) {
+                                $waliText = 'Wali: '.$ortu->nama_lengkap;
                             }
                         }
                         DB::table('siswa')
@@ -282,7 +273,7 @@ trait EnsuresAdminSchema
             }
 
             // 2.5 Tabel Paket Siswa (Riwayat Aktivasi Paket & Pembayaran)
-            if (!Schema::hasTable('paket_siswa')) {
+            if (! Schema::hasTable('paket_siswa')) {
                 Schema::create('paket_siswa', function (Blueprint $table) {
                     $table->increments('id_paket_siswa');
                     $table->unsignedInteger('id_siswa')->index();
@@ -294,6 +285,7 @@ trait EnsuresAdminSchema
                     $table->string('status_paket', 50)->default('Aktif');
                     $table->string('status_pembayaran', 50)->default('Belum Bayar');
                     $table->string('metode_pembayaran', 100)->nullable();
+                    $table->string('bukti_pembayaran', 255)->nullable();
                     $table->string('catatan', 255)->nullable();
                     $table->dateTime('tanggal_aktivasi')->useCurrent();
                     $table->timestamps();
@@ -338,11 +330,12 @@ trait EnsuresAdminSchema
                             'updated_at' => now(),
                         ]);
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
 
             // Tabel Aturan Paket Belajar (Semester=12 sesi, Bulanan maks=4 sesi)
-            if (!Schema::hasTable('aturan_paket_belajar')) {
+            if (! Schema::hasTable('aturan_paket_belajar')) {
                 Schema::create('aturan_paket_belajar', function (Blueprint $table) {
                     $table->increments('id_aturan_paket');
                     $table->string('jenis_paket', 50)->unique('uq_aturan_jenis_paket');
@@ -382,7 +375,7 @@ trait EnsuresAdminSchema
             }
 
             // 2.7 Tabel Peserta Jadwal (Backlog B-11 - Muhammad Fadhil Swarigading)
-            if (!Schema::hasTable('peserta_jadwal')) {
+            if (! Schema::hasTable('peserta_jadwal')) {
                 Schema::create('peserta_jadwal', function (Blueprint $table) {
                     $table->increments('id_peserta_jadwal');
                     $table->unsignedBigInteger('id_jadwal')->index();
@@ -397,7 +390,7 @@ trait EnsuresAdminSchema
             }
 
             // 3. Tabel Reschedule
-            if (!Schema::hasTable('reschedule')) {
+            if (! Schema::hasTable('reschedule')) {
                 Schema::create('reschedule', function (Blueprint $table) {
                     $table->id();
                     $table->string('nama_siswa');
@@ -416,7 +409,7 @@ trait EnsuresAdminSchema
             }
 
             // 4. Tabel Pengumuman
-            if (!Schema::hasTable('pengumuman')) {
+            if (! Schema::hasTable('pengumuman')) {
                 Schema::create('pengumuman', function (Blueprint $table) {
                     $table->id();
                     $table->string('judul');
@@ -434,7 +427,7 @@ trait EnsuresAdminSchema
             }
 
             // 5. Tabel Tutor
-            if (!Schema::hasTable('tutor')) {
+            if (! Schema::hasTable('tutor')) {
                 Schema::create('tutor', function (Blueprint $table) {
                     $table->increments('id_tutor');
                     $table->unsignedInteger('id_pengguna')->nullable();
@@ -458,23 +451,24 @@ trait EnsuresAdminSchema
             } else {
                 // Pastikan kolom-kolom pendukung tersedia jika tabel sudah ada dari migrasi
                 $columns = [
-                    'kode_tutor' => fn(Blueprint $table) => $table->string('kode_tutor')->nullable(),
-                    'nama_gelar' => fn(Blueprint $table) => $table->string('nama_gelar', 150)->nullable(),
-                    'whatsapp' => fn(Blueprint $table) => $table->string('whatsapp', 50)->nullable(),
-                    'email' => fn(Blueprint $table) => $table->string('email', 150)->nullable(),
-                    'username' => fn(Blueprint $table) => $table->string('username', 100)->nullable(),
-                    'jenjang_modul' => fn(Blueprint $table) => $table->string('jenjang_modul', 100)->nullable(),
-                    'penempatan' => fn(Blueprint $table) => $table->string('penempatan', 150)->nullable(),
-                    'tautan_meeting' => fn(Blueprint $table) => $table->string('tautan_meeting', 255)->nullable(),
-                    'max_kelas_minggu' => fn(Blueprint $table) => $table->string('max_kelas_minggu', 100)->nullable(),
-                    'preferensi_mengajar' => fn(Blueprint $table) => $table->string('preferensi_mengajar', 150)->nullable(),
-                    'status' => fn(Blueprint $table) => $table->string('status', 50)->default('Aktif'),
+                    'kode_tutor' => fn (Blueprint $table) => $table->string('kode_tutor')->nullable(),
+                    'nama_gelar' => fn (Blueprint $table) => $table->string('nama_gelar', 150)->nullable(),
+                    'whatsapp' => fn (Blueprint $table) => $table->string('whatsapp', 50)->nullable(),
+                    'email' => fn (Blueprint $table) => $table->string('email', 150)->nullable(),
+                    'username' => fn (Blueprint $table) => $table->string('username', 100)->nullable(),
+                    'jenjang_modul' => fn (Blueprint $table) => $table->string('jenjang_modul', 100)->nullable(),
+                    'penempatan' => fn (Blueprint $table) => $table->string('penempatan', 150)->nullable(),
+                    'tautan_meeting' => fn (Blueprint $table) => $table->string('tautan_meeting', 255)->nullable(),
+                    'max_kelas_minggu' => fn (Blueprint $table) => $table->string('max_kelas_minggu', 100)->nullable(),
+                    'preferensi_mengajar' => fn (Blueprint $table) => $table->string('preferensi_mengajar', 150)->nullable(),
+                    'status' => fn (Blueprint $table) => $table->string('status', 50)->default('Aktif'),
                 ];
                 foreach ($columns as $col => $fn) {
-                    if (!Schema::hasColumn('tutor', $col)) {
+                    if (! Schema::hasColumn('tutor', $col)) {
                         try {
                             Schema::table('tutor', $fn);
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) {
+                        }
                     }
                 }
             }

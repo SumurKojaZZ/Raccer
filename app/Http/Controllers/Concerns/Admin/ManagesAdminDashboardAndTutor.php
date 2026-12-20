@@ -3,25 +3,19 @@
 namespace App\Http\Controllers\Concerns\Admin;
 
 use App\Models\AkunKeluarga;
-use App\Models\AturanPaketBelajar;
 use App\Models\Jadwal;
-use App\Models\OrangTua;
-use App\Models\PaketSiswa;
-use App\Models\PesertaJadwal;
 use App\Models\Pengumuman;
 use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
-use App\Rules\ValidasiSesiPaket;
 use App\Services\KuotaPaketService;
-use Illuminate\Database\Schema\Blueprint;
+use App\Services\PengumumanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -57,8 +51,8 @@ trait ManagesAdminDashboardAndTutor
         if ($search !== '') {
             $jadwalQuery->where(function ($q) use ($search) {
                 $q->where('kelas', 'like', "%{$search}%")
-                  ->orWhere('lokasi', 'like', "%{$search}%")
-                  ->orWhere('tutor', 'like', "%{$search}%");
+                    ->orWhere('lokasi', 'like', "%{$search}%")
+                    ->orWhere('tutor', 'like', "%{$search}%");
             });
         }
         $jadwalHariIni = $jadwalQuery->orderBy('waktu_mulai', 'asc')->get();
@@ -68,9 +62,9 @@ trait ManagesAdminDashboardAndTutor
         if ($search !== '') {
             $siswaQuery->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
-                  ->orWhere('nama_lengkap', 'like', "%{$search}%")
-                  ->orWhere('nama_panggilan', 'like', "%{$search}%")
-                  ->orWhere('nama_wali', 'like', "%{$search}%");
+                    ->orWhere('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('nama_panggilan', 'like', "%{$search}%")
+                    ->orWhere('nama_wali', 'like', "%{$search}%");
             });
         }
         $paketPerhatian = $siswaQuery->orderBy('id_siswa', 'desc')->get();
@@ -111,7 +105,7 @@ trait ManagesAdminDashboardAndTutor
         ];
 
         // Pengumuman
-        $pengumumanList = app(\App\Services\PengumumanService::class)->listUntukAdmin();
+        $pengumumanList = app(PengumumanService::class)->listUntukAdmin();
 
         $activeTutors = Tutor::where('status', 'Aktif')->orderBy('nama_lengkap')->get();
 
@@ -163,6 +157,7 @@ trait ManagesAdminDashboardAndTutor
                 'sisa_kuota' => max(0, $totalSesi - $sesiTerpakai),
                 'status_paket' => $s->status_paket ?: 'Belum Aktif',
                 'status_pembayaran' => $s->status_pembayaran ?: 'Belum Bayar',
+                'bukti_pembayaran' => $s->bukti_pembayaran,
                 'status_siswa' => $s->status_siswa ?: 'Aktif',
             ];
         });
@@ -259,6 +254,7 @@ trait ManagesAdminDashboardAndTutor
         $reschedule = Reschedule::find($id);
         if ($reschedule) {
             $reschedule->update(['status' => 'Disetujui']);
+
             return redirect()->route('admin')->with('success', "Permintaan reschedule untuk {$reschedule->nama_siswa} berhasil disetujui!");
         }
 
@@ -286,17 +282,17 @@ trait ManagesAdminDashboardAndTutor
             if ($search !== '') {
                 $tutorQuery->where(function ($q) use ($search) {
                     $q->where('nama_lengkap', 'like', "%{$search}%")
-                      ->orWhere('nama_gelar', 'like', "%{$search}%")
-                      ->orWhere('nama_panggilan', 'like', "%{$search}%")
-                      ->orWhere('whatsapp', 'like', "%{$search}%")
-                      ->orWhere('nomor_whatsapp', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%")
-                      ->orWhere('username', 'like', "%{$search}%")
-                      ->orWhere('penempatan', 'like', "%{$search}%");
+                        ->orWhere('nama_gelar', 'like', "%{$search}%")
+                        ->orWhere('nama_panggilan', 'like', "%{$search}%")
+                        ->orWhere('whatsapp', 'like', "%{$search}%")
+                        ->orWhere('nomor_whatsapp', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('username', 'like', "%{$search}%")
+                        ->orWhere('penempatan', 'like', "%{$search}%");
                 });
             }
 
-            if (!empty($fokus) && $fokus !== 'Semua Modul') {
+            if (! empty($fokus) && $fokus !== 'Semua Modul') {
                 $tutorQuery->where('jenjang_modul', 'like', "%{$fokus}%");
             }
 
@@ -325,7 +321,7 @@ trait ManagesAdminDashboardAndTutor
             $kapasitasSesiMengajar = 0;
         }
 
-        $nextIdTutor = 'TTR-' . str_pad((string)$nextIdNum, 3, '0', STR_PAD_LEFT);
+        $nextIdTutor = 'TTR-'.str_pad((string) $nextIdNum, 3, '0', STR_PAD_LEFT);
 
         return view('tutor', compact(
             'tutorList',
@@ -376,7 +372,7 @@ trait ManagesAdminDashboardAndTutor
             // Ekstrak nama panggilan Kak [Nama Depan]
             $cleanName = trim(explode(',', $validated['nama_gelar'])[0]);
             $firstWord = explode(' ', $cleanName)[0];
-            $panggilan = 'Kak ' . $firstWord;
+            $panggilan = 'Kak '.$firstWord;
 
             // Username otomatis dari prefix email
             $emailPrefix = explode('@', $validated['email'])[0];
@@ -388,7 +384,7 @@ trait ManagesAdminDashboardAndTutor
             if (Schema::hasTable('pengguna')) {
                 $counter = 1;
                 while (DB::table('pengguna')->where('username', $username)->exists()) {
-                    $username = $baseUsername . $counter;
+                    $username = $baseUsername.$counter;
                     $counter++;
                 }
 
@@ -403,7 +399,7 @@ trait ManagesAdminDashboardAndTutor
             }
 
             $nextId = (Tutor::max('id_tutor') ?? 4) + 1;
-            $kodeTutor = 'TTR-' . str_pad((string)$nextId, 3, '0', STR_PAD_LEFT);
+            $kodeTutor = 'TTR-'.str_pad((string) $nextId, 3, '0', STR_PAD_LEFT);
 
             Tutor::create([
                 'id_pengguna' => $idPengguna,
@@ -414,7 +410,7 @@ trait ManagesAdminDashboardAndTutor
                 'nomor_whatsapp' => $validated['whatsapp'],
                 'whatsapp' => $validated['whatsapp'],
                 'email' => $validated['email'],
-                'username' => '@' . $username,
+                'username' => '@'.$username,
                 'spesialisasi' => str_contains($validated['jenjang_modul'], 'TK') ? 'TK' : 'SD',
                 'jenjang_modul' => $validated['jenjang_modul'],
                 'penempatan' => $validated['penempatan'],

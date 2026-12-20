@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AkunKeluarga;
 use App\Models\OrangTua;
+use App\Models\PaketSiswa;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controller untuk Portal dan Layanan API Orang Tua / Wali Siswa.
@@ -33,7 +37,7 @@ class OrangTuaController extends Controller
      */
     public static function resolveKeluargaIdFromUser(?User $user): ?int
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
@@ -43,7 +47,7 @@ class OrangTuaController extends Controller
         }
 
         // 2. Cek atribut langsung pada model User
-        if (!empty($user->id_keluarga) && is_numeric($user->id_keluarga)) {
+        if (! empty($user->id_keluarga) && is_numeric($user->id_keluarga)) {
             return (int) $user->id_keluarga;
         }
 
@@ -61,7 +65,7 @@ class OrangTuaController extends Controller
         }
 
         // 4. Cek dari tabel orang_tua berdasarkan nama_lengkap
-        if (Schema::hasTable('orang_tua') && !empty($user->name)) {
+        if (Schema::hasTable('orang_tua') && ! empty($user->name)) {
             $idKeluarga = DB::table('orang_tua')
                 ->where('nama_lengkap', $user->name)
                 ->value('id_keluarga');
@@ -95,7 +99,7 @@ class OrangTuaController extends Controller
      */
     public static function authorizeKeluargaAccess(?User $user, int $targetKeluargaId): bool
     {
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -110,12 +114,14 @@ class OrangTuaController extends Controller
         // 2. Orang Tua / Wali wajib memiliki kesesuaian ID Keluarga sesi
         if (in_array($roleNormalized, ['orang_tua', 'orang tua', 'wali', 'parent'])) {
             $userKeluargaId = self::resolveKeluargaIdFromUser($user);
+
             return $userKeluargaId !== null && $userKeluargaId === $targetKeluargaId;
         }
 
         // 3. Siswa hanya boleh jika keluarga sesuai
         if (in_array($roleNormalized, ['siswa', 'student'])) {
             $userKeluargaId = self::resolveKeluargaIdFromUser($user);
+
             return $userKeluargaId !== null && $userKeluargaId === $targetKeluargaId;
         }
 
@@ -127,7 +133,7 @@ class OrangTuaController extends Controller
      */
     public static function authorizeSiswaAccess(?User $user, Siswa $siswa): bool
     {
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -142,12 +148,14 @@ class OrangTuaController extends Controller
         // 2. Orang Tua: Anak wajib terdaftar di bawah ID Keluarga yang sama dengan sesi orang tua
         if (in_array($roleNormalized, ['orang_tua', 'orang tua', 'wali', 'parent'])) {
             $userKeluargaId = self::resolveKeluargaIdFromUser($user);
+
             return $userKeluargaId !== null && (int) $siswa->id_keluarga === (int) $userKeluargaId;
         }
 
         // 3. Siswa: Hanya boleh melihat profil miliknya sendiri
         if (in_array($roleNormalized, ['siswa', 'student'])) {
             $userId = $user->id_pengguna ?? $user->id;
+
             return $siswa->id_pengguna && (int) $siswa->id_pengguna === (int) $userId;
         }
 
@@ -164,7 +172,7 @@ class OrangTuaController extends Controller
     {
         // 1. Verifikasi Autentikasi Pengguna
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
@@ -179,7 +187,7 @@ class OrangTuaController extends Controller
 
         // Fallback jika akun_keluarga tidak ada tapi ada record siswa
         $hasSiswa = Schema::hasTable('siswa') && Siswa::where('id_keluarga', $id)->exists();
-        if (!$keluarga && !$hasSiswa) {
+        if (! $keluarga && ! $hasSiswa) {
             return response()->json([
                 'success' => false,
                 'message' => "Akun Keluarga dengan ID {$id} tidak ditemukan.",
@@ -187,7 +195,7 @@ class OrangTuaController extends Controller
         }
 
         // 3. Validasi Kepemilikan Sesi di Server (Session Ownership Verification)
-        if (!self::authorizeKeluargaAccess($user, $id)) {
+        if (! self::authorizeKeluargaAccess($user, $id)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda hanya dapat mengakses daftar anak pada keluarga Anda sendiri.',
@@ -199,7 +207,7 @@ class OrangTuaController extends Controller
         $siswaList = $siswaQuery->get();
 
         $namaKeluarga = $keluarga?->nama_keluarga;
-        if (!$namaKeluarga && $siswaList->isNotEmpty()) {
+        if (! $namaKeluarga && $siswaList->isNotEmpty()) {
             $firstSiswa = $siswaList->first();
             $namaKeluarga = $firstSiswa->nama_wali ? "Keluarga {$firstSiswa->nama_wali}" : "Keluarga #{$id}";
         }
@@ -256,7 +264,7 @@ class OrangTuaController extends Controller
     {
         // 1. Verifikasi Autentikasi Pengguna
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
@@ -272,7 +280,7 @@ class OrangTuaController extends Controller
             ->orWhere('id', $targetSiswaId)
             ->first();
 
-        if (!$siswa) {
+        if (! $siswa) {
             return response()->json([
                 'success' => false,
                 'message' => "Data anak/siswa dengan ID {$targetSiswaId} tidak ditemukan.",
@@ -288,7 +296,7 @@ class OrangTuaController extends Controller
         }
 
         // 3. Validasi Kepemilikan Sesi di Server (Session Ownership Verification)
-        if (!self::authorizeSiswaAccess($user, $siswa)) {
+        if (! self::authorizeSiswaAccess($user, $siswa)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda hanya dapat melihat detail profil anak dari keluarga Anda sendiri.',
@@ -383,13 +391,14 @@ class OrangTuaController extends Controller
     {
         // 1. Verifikasi Autentikasi Pengguna
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
                 ], 401);
             }
+
             return redirect()->route('login');
         }
 
@@ -399,7 +408,7 @@ class OrangTuaController extends Controller
         $isOrangTua = in_array($roleNorm, ['orang_tua', 'orang tua', 'wali', 'parent']);
         $isAdmin = in_array($roleNorm, ['admin', 'superadmin', 'administrator']);
 
-        if (!$isOrangTua && !$isAdmin) {
+        if (! $isOrangTua && ! $isAdmin) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -413,7 +422,7 @@ class OrangTuaController extends Controller
         $sessionKeluargaId = self::resolveKeluargaIdFromUser($user);
         $targetKeluargaId = $id !== null ? (int) $id : $sessionKeluargaId;
 
-        if (!$isAdmin) {
+        if (! $isAdmin) {
             if ($sessionKeluargaId === null || $targetKeluargaId !== $sessionKeluargaId) {
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json([
@@ -515,12 +524,12 @@ class OrangTuaController extends Controller
                 $keluargaUpdates['nama_keluarga'] = trim((string) $request->input('nama_keluarga'));
             }
 
-            if (!empty($keluargaUpdates) && $keluarga) {
+            if (! empty($keluargaUpdates) && $keluarga) {
                 $keluarga->update($keluargaUpdates);
             }
 
             // Sinkronkan ke tabel siswa jika memiliki kolom alamat
-            if (Schema::hasTable('siswa') && !empty($keluargaUpdates['alamat_domisili']) && Schema::hasColumn('siswa', 'alamat')) {
+            if (Schema::hasTable('siswa') && ! empty($keluargaUpdates['alamat_domisili']) && Schema::hasColumn('siswa', 'alamat')) {
                 DB::table('siswa')->where('id_keluarga', $targetKeluargaId)->update([
                     'alamat' => $keluargaUpdates['alamat_domisili'],
                 ]);
@@ -539,12 +548,12 @@ class OrangTuaController extends Controller
                             ->where('id_pengguna', $userId)
                             ->first();
                     }
-                    if (!$myOrtu && !empty($user->name)) {
+                    if (! $myOrtu && ! empty($user->name)) {
                         $myOrtu = OrangTua::where('id_keluarga', $targetKeluargaId)
                             ->where('nama_lengkap', $user->name)
                             ->first();
                     }
-                    if (!$myOrtu) {
+                    if (! $myOrtu) {
                         $myOrtu = OrangTua::where('id_keluarga', $targetKeluargaId)
                             ->where('jenis_wali', 'Primary_Parent')
                             ->first();
@@ -595,11 +604,17 @@ class OrangTuaController extends Controller
                 if ($secNama !== null || $secHubungan !== null || $secWa !== null || $secUsername !== null || $secPassword !== null) {
                     if ($existingSecondary) {
                         $secUpdates = [];
-                        if ($secNama !== null && $secNama !== '') $secUpdates['nama_lengkap'] = trim((string) $secNama);
-                        if ($secHubungan !== null && $secHubungan !== '') $secUpdates['hubungan'] = trim((string) $secHubungan);
-                        if ($secWa !== null && $secWa !== '') $secUpdates['nomor_whatsapp'] = trim((string) $secWa);
+                        if ($secNama !== null && $secNama !== '') {
+                            $secUpdates['nama_lengkap'] = trim((string) $secNama);
+                        }
+                        if ($secHubungan !== null && $secHubungan !== '') {
+                            $secUpdates['hubungan'] = trim((string) $secHubungan);
+                        }
+                        if ($secWa !== null && $secWa !== '') {
+                            $secUpdates['nomor_whatsapp'] = trim((string) $secWa);
+                        }
 
-                        if (!empty($secUpdates)) {
+                        if (! empty($secUpdates)) {
                             $existingSecondary->update($secUpdates);
                         }
 
@@ -613,17 +628,17 @@ class OrangTuaController extends Controller
                         if ($secUsername && Schema::hasTable('pengguna')) {
                             $isDuplicate = DB::table('pengguna')->where('username', $secUsername)->exists();
                             if ($isDuplicate) {
-                                throw \Illuminate\Validation\ValidationException::withMessages([
+                                throw ValidationException::withMessages([
                                     'username' => ['Username sudah dipakai oleh pengguna lain.'],
                                     'username_secondary_parent' => ['Username sudah dipakai oleh pengguna lain.'],
                                 ]);
                             }
                         }
 
-                        $cleanSecNama = !empty($secNama) ? trim((string) $secNama) : 'Secondary Parent';
-                        $cleanSecHubungan = !empty($secHubungan) ? trim((string) $secHubungan) : 'Wali Pendamping';
-                        $cleanSecWa = !empty($secWa) ? trim((string) $secWa) : ($cleanMyWa ?? '081234567890');
-                        $cleanSecUsername = !empty($secUsername) ? trim((string) $secUsername) : ('wali.' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $cleanSecNama)) . rand(100, 999));
+                        $cleanSecNama = ! empty($secNama) ? trim((string) $secNama) : 'Secondary Parent';
+                        $cleanSecHubungan = ! empty($secHubungan) ? trim((string) $secHubungan) : 'Wali Pendamping';
+                        $cleanSecWa = ! empty($secWa) ? trim((string) $secWa) : ($cleanMyWa ?? '081234567890');
+                        $cleanSecUsername = ! empty($secUsername) ? trim((string) $secUsername) : ('wali.'.strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $cleanSecNama)).rand(100, 999));
 
                         $secPenggunaId = null;
                         if (Schema::hasTable('pengguna')) {
@@ -704,6 +719,7 @@ class OrangTuaController extends Controller
     public function destroySecondaryParentOrangTua(Request $request, ?int $id = null): JsonResponse|RedirectResponse
     {
         $request->merge(['hapus_secondary_parent' => true]);
+
         return $this->updateProfilDanKeluarga($request, $id);
     }
 
@@ -714,12 +730,12 @@ class OrangTuaController extends Controller
     public function editKontakKeluarga(Request $request)
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
         $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
+        if (! $idPengguna && Schema::hasTable('pengguna')) {
             $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
         }
 
@@ -728,7 +744,7 @@ class OrangTuaController extends Controller
             if ($idPengguna) {
                 $orangTua = DB::table('orang_tua')->where('id_pengguna', $idPengguna)->first();
             }
-            if (!$orangTua) {
+            if (! $orangTua) {
                 $orangTua = DB::table('orang_tua')->where('nama_lengkap', $user->name)->first();
             }
         }
@@ -761,5 +777,145 @@ class OrangTuaController extends Controller
             'secondaryParent'
         ));
     }
-}
 
+    /**
+     * Unggah file bukti pembayaran (PNG/JPG) dari Portal Orang Tua untuk anak milik keluarga terkait.
+     */
+    public function uploadBuktiPembayaran(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        if (! Auth::check()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
+                ], 401);
+            }
+
+            return redirect()->route('login');
+        }
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data siswa tidak ditemukan.',
+                ], 404);
+            }
+
+            return back()->with('error', 'Data siswa tidak ditemukan.');
+        }
+
+        if (! self::authorizeSiswaAccess(Auth::user(), $siswa)) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak (HTTP 403). Anda tidak berhak mengunggah bukti pembayaran untuk siswa keluarga lain.',
+                ], 403);
+            }
+
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk siswa ini.');
+        }
+
+        $validated = $request->validate([
+            'bukti_pembayaran' => ['required', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'bukti_pembayaran.required' => 'File bukti pembayaran (PNG atau JPG) wajib dipilih.',
+            'bukti_pembayaran.mimes' => 'Bukti pembayaran harus berupa file gambar PNG atau JPG.',
+            'bukti_pembayaran.max' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
+        ]);
+
+        if (! Schema::hasColumn('siswa', 'bukti_pembayaran')) {
+            try {
+                Schema::table('siswa', function ($table) {
+                    $table->string('bukti_pembayaran', 255)->nullable();
+                });
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $oldPath = $siswa->bukti_pembayaran;
+        $newPath = Storage::disk('local')->putFile('bukti-pembayaran', $request->file('bukti_pembayaran'));
+
+        $siswa->update([
+            'bukti_pembayaran' => $newPath,
+        ]);
+
+        if (! empty($oldPath) && $oldPath !== $newPath && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        try {
+            if (Schema::hasTable('paket_siswa')) {
+                if (! Schema::hasColumn('paket_siswa', 'bukti_pembayaran')) {
+                    Schema::table('paket_siswa', function ($table) {
+                        $table->string('bukti_pembayaran', 255)->nullable();
+                    });
+                }
+
+                $latestPaket = PaketSiswa::where('id_siswa', $siswa->id_siswa)
+                    ->latest('id_paket_siswa')
+                    ->first();
+
+                if ($latestPaket) {
+                    $paketUpdate = ['bukti_pembayaran' => $newPath];
+                    if (! empty($validated['catatan'])) {
+                        $paketUpdate['catatan'] = $validated['catatan'];
+                    }
+                    $latestPaket->update($paketUpdate);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        $namaAnak = $siswa->nama_lengkap ?? $siswa->nama ?? 'Siswa';
+        $msg = "Bukti pembayaran untuk {$namaAnak} berhasil dikirim dan siap diperiksa oleh Admin.";
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => [
+                    'id_siswa' => $siswa->id_siswa,
+                    'bukti_pembayaran' => $newPath,
+                ],
+            ], 200);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Menampilkan file gambar bukti pembayaran secara aman (hanya Admin atau Orang Tua pemilik anak).
+     */
+    public function showBuktiPembayaran(Request $request, int $id): StreamedResponse|JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            abort(404, 'Data siswa tidak ditemukan.');
+        }
+
+        if (! self::authorizeSiswaAccess(Auth::user(), $siswa)) {
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk melihat bukti pembayaran ini.');
+        }
+
+        $path = $siswa->bukti_pembayaran;
+        if (empty($path) && Schema::hasTable('paket_siswa')) {
+            $path = PaketSiswa::where('id_siswa', $siswa->id_siswa)
+                ->whereNotNull('bukti_pembayaran')
+                ->latest('id_paket_siswa')
+                ->value('bukti_pembayaran');
+        }
+
+        if (empty($path) || ! Storage::disk('local')->exists($path)) {
+            abort(404, 'Bukti pembayaran belum tersedia.');
+        }
+
+        return Storage::disk('local')->response($path);
+    }
+}

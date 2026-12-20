@@ -1402,6 +1402,14 @@
                                                         Siswa: {{ $ds->status_siswa }}
                                                     @endif
                                                 </div>
+                                                @if (!empty($ds->bukti_pembayaran))
+                                                    <button type="button"
+                                                        class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 mt-1"
+                                                        style="font-size: 0.69rem;"
+                                                        onclick="openLihatBuktiModal('{{ route('pembayaran.bukti', $ds->id_siswa) }}', '{{ addslashes($ds->nama_lengkap ?? $ds->nama ?? 'Siswa') }}')">
+                                                        <i class="bi bi-image me-1"></i>Cek Bukti
+                                                    </button>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach
@@ -1785,7 +1793,7 @@
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form method="POST" action="{{ route('admin.keluarga.aktivasi-paket') }}">
+                <form method="POST" action="{{ route('admin.keluarga.aktivasi-paket') }}" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="redirect_to" value="admin">
                     <div class="modal-body">
@@ -1832,6 +1840,10 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Bukti Pembayaran (PNG / JPG, Opsional)</label>
+                            <input type="file" name="bukti_pembayaran" class="form-control form-control-sm rounded-3" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                        </div>
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Catatan (Opsional)</label>
                             <input type="text" name="catatan" class="form-control form-control-sm rounded-3" placeholder="Contoh: Transfer BCA / Paket perpanjangan">
@@ -1845,6 +1857,44 @@
             </div>
         </div>
     </div>
+
+    <!-- ================= MODAL: LIHAT BUKTI PEMBAYARAN ORANG TUA ================= -->
+    <div class="modal fade" id="modalLihatBuktiPembayaran" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Cek Bukti Pembayaran</h5>
+                        <small class="text-muted" id="lihatBuktiNamaSiswa">Bukti transfer dari Orang Tua / Wali.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="lihatBuktiImg" src="" alt="Bukti Pembayaran" class="img-fluid rounded-3 border shadow-sm" style="max-height: 70vh; object-fit: contain;">
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <a id="lihatBuktiDownloadLink" href="#" target="_blank" class="btn btn-outline-primary btn-sm rounded-3 px-3">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Buka di Tab Baru
+                    </a>
+                    <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openLihatBuktiModal(url, namaSiswa) {
+            var img = document.getElementById('lihatBuktiImg');
+            var label = document.getElementById('lihatBuktiNamaSiswa');
+            var link = document.getElementById('lihatBuktiDownloadLink');
+            if (img) img.src = url;
+            if (link) link.href = url;
+            if (label) label.textContent = 'Bukti pembayaran untuk: ' + namaSiswa;
+            var el = document.getElementById('modalLihatBuktiPembayaran');
+            if (el && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(el).show();
+            }
+        }
+    </script>
 
     <!-- ================= MODAL: EDIT KONTAK & ALAMAT KELUARGA (SINGLE-PAGE) ================= -->
     <div class="modal fade" id="modalEditKontakAdmin" tabindex="-1" aria-hidden="true">

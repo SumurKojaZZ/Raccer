@@ -532,6 +532,51 @@
                                     </div>
                                 </div>
 
+                                {{-- Form Unggah Bukti Pembayaran (PNG / JPG) oleh Orang Tua --}}
+                                <div class="mt-3 p-3 rounded-3 border bg-white">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">KONFIRMASI PEMBAYARAN</div>
+                                            <strong class="text-dark" style="font-size: 0.9rem;">Bukti Pembayaran</strong>
+                                        </div>
+                                        @if (!empty($s->bukti_pembayaran))
+                                            <a href="{{ route('pembayaran.bukti', $s->id_siswa) }}" target="_blank"
+                                                class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none rounded-pill px-3 py-1"
+                                                style="font-size: 0.74rem;">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Lihat Bukti Terkirim
+                                            </a>
+                                        @endif
+                                    </div>
+                                    <form method="POST" action="{{ route('orang-tua.anak.bukti-pembayaran', $s->id_siswa) }}" enctype="multipart/form-data">
+                                        @csrf
+                                        <div class="mb-2">
+                                            <label for="buktiPembayaran{{ $s->id_siswa }}" class="form-label small fw-semibold mb-1">
+                                                Bukti Pembayaran (PNG / JPG) <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="file"
+                                                id="buktiPembayaran{{ $s->id_siswa }}"
+                                                name="bukti_pembayaran"
+                                                class="form-control form-control-sm rounded-3"
+                                                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                                                required>
+                                            <div class="form-text" style="font-size: 0.73rem;">Format yang didukung: PNG, JPG, atau JPEG (maks. 2 MB).</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="catatanPembayaran{{ $s->id_siswa }}" class="form-label small fw-semibold mb-1">Catatan (Opsional)</label>
+                                            <input type="text"
+                                                id="catatanPembayaran{{ $s->id_siswa }}"
+                                                name="catatan"
+                                                class="form-control form-control-sm rounded-3"
+                                                placeholder="Contoh: Transfer BCA / Paket perpanjangan">
+                                        </div>
+                                        <div class="d-flex justify-content-end">
+                                            <button type="submit" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">
+                                                <i class="bi bi-upload me-1"></i>Kirim Bukti Pembayaran
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+
                                 {{-- B-47: Daftar Jadwal Sesi Anak & Status Jadwal Pengganti --}}
                                 @php
                                     $jadwalAnak = ($jadwalPerAnak ?? [])[$s->id_siswa] ?? collect();

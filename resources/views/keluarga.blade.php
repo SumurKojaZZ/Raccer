@@ -846,6 +846,15 @@
                                             </button>
                                         </form>
                                     @endif
+                                    @if (!empty($s->bukti_pembayaran))
+                                        <div class="mt-1">
+                                            <a href="{{ route('pembayaran.bukti', $s->id_siswa ?? $s->id ?? 1) }}" target="_blank"
+                                                class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none rounded-pill px-2 py-1"
+                                                style="font-size: 0.7rem;">
+                                                <i class="bi bi-image me-1"></i>Cek Bukti
+                                            </a>
+                                        </div>
+                                    @endif
                                 </td>
 
                                 <!-- Kolom 6: Aksi Dropdown -->

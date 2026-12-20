@@ -2,27 +2,16 @@
 
 namespace App\Http\Controllers\Concerns\Admin;
 
-use App\Models\AkunKeluarga;
 use App\Models\AturanPaketBelajar;
-use App\Models\Jadwal;
-use App\Models\OrangTua;
 use App\Models\PaketSiswa;
-use App\Models\PesertaJadwal;
-use App\Models\Pengumuman;
-use App\Models\Reschedule;
 use App\Models\Siswa;
-use App\Models\Tutor;
 use App\Rules\ValidasiSesiPaket;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 trait ManagesPaketBelajar
 {
@@ -35,9 +24,10 @@ trait ManagesPaketBelajar
             'id_siswa' => ['required'],
             'program' => ['required', 'string', 'max:150'],
             'jenis_paket' => ['required', 'string', 'max:255'],
-            'total_sesi' => ['required', 'integer', 'min:1', 'max:100', new ValidasiSesiPaket()],
+            'total_sesi' => ['required', 'integer', 'min:1', 'max:100', new ValidasiSesiPaket],
             'status_pembayaran' => ['required', 'in:Belum Bayar,Lunas'],
             'metode_pembayaran' => ['nullable', 'string', 'max:100'],
+            'bukti_pembayaran' => ['nullable', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
             'catatan' => ['nullable', 'string', 'max:255'],
         ], [
             'id_siswa.required' => 'Pilih siswa yang akan diaktivasi paket belajarnya.',
@@ -47,6 +37,8 @@ trait ManagesPaketBelajar
             'total_sesi.min' => 'Jumlah sesi minimal 1 sesi.',
             'status_pembayaran.required' => 'Pilih status pembayaran (Belum Bayar atau Lunas).',
             'status_pembayaran.in' => 'Status pembayaran harus berupa Belum Bayar atau Lunas.',
+            'bukti_pembayaran.mimes' => 'Bukti pembayaran harus berupa file gambar PNG atau JPG.',
+            'bukti_pembayaran.max' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
         ]);
 
         $this->ensureTablesExist();
@@ -66,13 +58,13 @@ trait ManagesPaketBelajar
 
         // Server Validator Tambahan (Sesuai Aturan Paket Belajar: Semester = 12 sesi, Bulanan maks = 4 sesi)
         if ($kategoriJenis === 'Semester' && $totalSesi !== 12) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'total_sesi' => ["Paket Semester wajib memiliki tepat 12 sesi pembelajaran (input saat ini: {$totalSesi} sesi)."],
             ]);
         }
 
         if ($kategoriJenis === 'Bulanan' && $totalSesi > 4) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'total_sesi' => ["Paket Bulanan maksimal 4 sesi pembelajaran per paket (input saat ini: {$totalSesi} sesi)."],
             ]);
         }
@@ -80,13 +72,14 @@ trait ManagesPaketBelajar
         $siswa = Siswa::find($idSiswa);
 
         // Cek konflik: jika siswa sudah memiliki paket berstatus Aktif pada program yang sama (Sesuai Wireframe Image 2)
-        if ($siswa && $siswa->status_paket === 'Aktif' && strcasecmp(trim($siswa->program ?? ''), trim($program)) === 0 && !$request->has('force')) {
+        if ($siswa && $siswa->status_paket === 'Aktif' && strcasecmp(trim($siswa->program ?? ''), trim($program)) === 0 && ! $request->has('force')) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => "Siswa {$siswa->nama} masih memiliki paket berstatus Aktif pada program {$program}. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.",
                 ], 422);
             }
+
             return ($request->input('redirect_to') === 'admin' ? redirect()->route('admin') : redirect()->route('admin.keluarga'))
                 ->withInput()
                 ->with('error_aktivasi', "Siswa {$siswa->nama} masih memiliki paket berstatus Aktif pada program {$program}. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.")
@@ -94,9 +87,13 @@ trait ManagesPaketBelajar
         }
 
         $statusPaket = ($statusPembayaran === 'Lunas') ? 'Aktif' : 'Menunggu Aktivasi';
+        $buktiPath = null;
+        if ($request->hasFile('bukti_pembayaran')) {
+            $buktiPath = Storage::disk('local')->putFile('bukti-pembayaran', $request->file('bukti_pembayaran'));
+        }
 
         if ($siswa) {
-            $siswa->update([
+            $updateData = [
                 'program' => $program,
                 'jenis_paket' => $kategoriJenis,
                 'paket_belajar' => $namaPaket,
@@ -104,12 +101,16 @@ trait ManagesPaketBelajar
                 'sesi_terpakai' => 0,
                 'status_paket' => $statusPaket,
                 'status_pembayaran' => $statusPembayaran,
-            ]);
+            ];
+            if ($buktiPath !== null) {
+                $updateData['bukti_pembayaran'] = $buktiPath;
+            }
+            $siswa->update($updateData);
             $targetNama = $siswa->nama;
             $finalIdSiswa = $siswa->id_siswa;
         } else {
             $targetNama = is_numeric($idSiswa) ? "Siswa #{$idSiswa}" : $idSiswa;
-            $newSiswa = Siswa::create([
+            $createData = [
                 'id_keluarga' => 1,
                 'nama' => $targetNama,
                 'nama_lengkap' => $targetNama,
@@ -122,7 +123,11 @@ trait ManagesPaketBelajar
                 'sesi_terpakai' => 0,
                 'status_paket' => $statusPaket,
                 'status_pembayaran' => $statusPembayaran,
-            ]);
+            ];
+            if ($buktiPath !== null) {
+                $createData['bukti_pembayaran'] = $buktiPath;
+            }
+            $newSiswa = Siswa::create($createData);
             $finalIdSiswa = $newSiswa->id_siswa;
         }
 
@@ -140,6 +145,7 @@ trait ManagesPaketBelajar
                     'status_paket' => $statusPaket,
                     'status_pembayaran' => $statusPembayaran,
                     'metode_pembayaran' => $validated['metode_pembayaran'] ?? null,
+                    'bukti_pembayaran' => $buktiPath ?? $siswa?->bukti_pembayaran,
                     'catatan' => $validated['catatan'] ?? null,
                     'tanggal_aktivasi' => now(),
                 ]);
@@ -191,7 +197,7 @@ trait ManagesPaketBelajar
             'id_siswa' => [$id ? 'nullable' : 'required'],
             'program' => ['required', 'string', 'max:150'],
             'jenis_paket' => ['required', 'string', 'max:255'],
-            'total_sesi' => ['required', 'integer', 'min:1', 'max:100', new ValidasiSesiPaket()],
+            'total_sesi' => ['required', 'integer', 'min:1', 'max:100', new ValidasiSesiPaket],
             'status_pembayaran' => ['required', 'in:Belum Bayar,Lunas'],
             'metode_pembayaran' => ['nullable', 'string', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:255'],
@@ -219,19 +225,19 @@ trait ManagesPaketBelajar
 
         // Validasi Aturan Kuota (Semester = 12 sesi, Bulanan maks = 4 sesi)
         if ($kategoriJenis === 'Semester' && $totalSesi !== 12) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'total_sesi' => ["Paket Semester perpanjangan wajib memiliki tepat 12 sesi pembelajaran (input saat ini: {$totalSesi} sesi)."],
             ]);
         }
 
         if ($kategoriJenis === 'Bulanan' && $totalSesi > 4) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'total_sesi' => ["Paket Bulanan perpanjangan maksimal 4 sesi pembelajaran per paket (input saat ini: {$totalSesi} sesi)."],
             ]);
         }
 
         $siswa = Siswa::find($idSiswa);
-        if (!$siswa && is_numeric($idSiswa)) {
+        if (! $siswa && is_numeric($idSiswa)) {
             // Cek jika ID yang dikirim merupakan ID paket siswa
             $pkt = PaketSiswa::find($idSiswa);
             if ($pkt) {
@@ -239,13 +245,14 @@ trait ManagesPaketBelajar
             }
         }
 
-        if (!$siswa) {
+        if (! $siswa) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Data siswa tidak ditemukan untuk perpanjangan paket.',
                 ], 404);
             }
+
             return redirect()->route('admin.keluarga')
                 ->withInput()
                 ->with('error_aktivasi', 'Data siswa tidak ditemukan untuk perpanjangan paket.');
@@ -260,7 +267,7 @@ trait ManagesPaketBelajar
 
             foreach ($previousActivePackages as $prevPkg) {
                 $newStatus = ($prevPkg->sesi_terpakai >= $prevPkg->total_sesi) ? 'Selesai' : 'Diperpanjang';
-                $arsipNote = trim(($prevPkg->catatan ? $prevPkg->catatan . ' | ' : '') . 'Diarsipkan saat renewal pada ' . now()->format('d M Y H:i'));
+                $arsipNote = trim(($prevPkg->catatan ? $prevPkg->catatan.' | ' : '').'Diarsipkan saat renewal pada '.now()->format('d M Y H:i'));
 
                 $prevPkg->update([
                     'status_paket' => $newStatus,
@@ -288,7 +295,8 @@ trait ManagesPaketBelajar
                     ]);
                     $previousActivePackages->push($archivedLegacy);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         // 2. PENAMBAHAN PAKET BARU HASIL PERPANJANGAN (RENEWAL)
@@ -309,7 +317,8 @@ trait ManagesPaketBelajar
                     'tanggal_aktivasi' => now(),
                 ]);
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         // 3. UPDATE DATA INDUK SISWA (Paket Aktif Baru)
         $siswa->update([
@@ -371,7 +380,7 @@ trait ManagesPaketBelajar
         $this->ensureTablesExist();
 
         $siswa = Siswa::find($id);
-        if (!$siswa) {
+        if (! $siswa) {
             return response()->json([
                 'success' => false,
                 'message' => 'Data siswa tidak ditemukan.',
@@ -383,7 +392,7 @@ trait ManagesPaketBelajar
             ->get();
 
         $paketAktif = $semuaPaket->firstWhere('status_paket', 'Aktif');
-        if (!$paketAktif && !empty($siswa->paket_belajar)) {
+        if (! $paketAktif && ! empty($siswa->paket_belajar)) {
             $paketAktif = (object) [
                 'id_paket_siswa' => 0,
                 'id_siswa' => $siswa->id_siswa,
@@ -493,7 +502,8 @@ trait ManagesPaketBelajar
                         ]);
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([

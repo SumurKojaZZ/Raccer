@@ -24,6 +24,7 @@ class PaketSiswa extends Model
         'status_paket',
         'status_pembayaran',
         'metode_pembayaran',
+        'bukti_pembayaran',
         'catatan',
         'tanggal_aktivasi',
     ];
