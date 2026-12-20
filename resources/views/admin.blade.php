@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <!-- Bootstrap 5 CSS -->k
+    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -25,11 +25,96 @@
             --card-border: #e8eef7;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             background-color: var(--bg-canvas);
             font-family: var(--bs-body-font-family);
             color: #1e293b;
-            overflow-x: hidden;
+            overflow-x: clip;
+        }
+
+        .admin-section {
+            scroll-margin-top: calc(var(--topbar-height, 66px) + var(--kpi-bar-height, 130px) + 16px);
+        }
+
+        .kpi-sticky-bar {
+            position: sticky;
+            top: var(--topbar-height, 66px);
+            z-index: 1010;
+            background: rgba(244, 247, 252, 0.96);
+            backdrop-filter: blur(8px);
+            padding: 0.65rem 0.5rem 0.8rem 0.5rem;
+            margin: 0 -0.5rem 1.15rem -0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.18);
+        }
+
+        .kpi-sticky-bar .dash-card {
+            padding: 0.95rem 1.15rem;
+            height: 100%;
+        }
+
+        .kpi-sticky-bar .stat-value {
+            font-size: 1.75rem;
+            line-height: 1.15;
+        }
+
+        @media (max-width: 991.98px) {
+            .top-navbar {
+                padding: 0.7rem 1rem;
+            }
+            .kpi-sticky-bar {
+                position: static;
+                box-shadow: none;
+                border-bottom: none;
+                padding: 0;
+                margin: 0 0 1.25rem 0;
+                background: transparent;
+            }
+            .admin-section {
+                scroll-margin-top: calc(var(--topbar-height, 66px) + 16px);
+            }
+        }
+
+        .section-divider-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .section-icon-pill {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .quota-bar-mini {
+            height: 6px;
+            border-radius: 50rem;
+            background-color: #e2e8f0;
+            overflow: hidden;
+            min-width: 90px;
+        }
+
+        .quota-bar-mini-fill {
+            height: 100%;
+            border-radius: 50rem;
+            background: linear-gradient(90deg, #1d68f0, #0ea5e9);
+        }
+
+        .quota-bar-mini-fill.low {
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
         }
 
         /* Sidebar Styling */
@@ -164,10 +249,15 @@
             border: 1px dashed #bfdbfe;
         }
 
-        /* Top Bar */
+        /* Top Bar — Fixed/Sticky saat di-scroll */
         .top-navbar {
-            background: transparent;
-            padding: 1.25rem 2rem 0.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1015;
+            background: rgba(244, 247, 252, 0.97);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.5rem;
         }
 
         .search-container {
@@ -180,7 +270,7 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 12px;
-            padding: 0.65rem 3.5rem 0.65rem 2.6rem;
+            padding: 0.62rem 3.8rem 0.62rem 2.6rem;
             font-size: 0.88rem;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
         }
@@ -198,6 +288,7 @@
             transform: translateY(-50%);
             color: #94a3b8;
             font-size: 0.95rem;
+            pointer-events: none;
         }
 
         .search-shortcut {
@@ -212,6 +303,143 @@
             font-size: 0.72rem;
             color: #64748b;
             font-family: monospace;
+            pointer-events: none;
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 0.7rem;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: #e2e8f0;
+            color: #475569;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            line-height: 1;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .search-clear-btn:hover {
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+
+        /* Client-side Pagination Footer per Tabel */
+        .table-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.75rem 0.25rem 0.1rem 0.25rem;
+            margin-top: 0.5rem;
+            border-top: 1px solid #eef2f7;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .table-pager-select {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 0.76rem;
+            padding: 0.22rem 0.45rem;
+        }
+
+        .table-pager-btn {
+            min-width: 30px;
+            height: 30px;
+            padding: 0 0.5rem;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.76rem;
+            font-weight: 600;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .table-pager-btn:hover:not(:disabled):not(.active) {
+            background: #f1f5fd;
+            border-color: #bfdbfe;
+            color: var(--primary-blue);
+        }
+
+        .table-pager-btn.active {
+            background: var(--primary-blue);
+            border-color: var(--primary-blue);
+            color: #ffffff;
+        }
+
+        .table-pager-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Scroll internal seragam untuk semua box & tabel di dashboard */
+        .box-scroll,
+        .kuota-warning-scroll {
+            max-height: 460px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+
+        .box-scroll-table {
+            max-height: 440px;
+            overflow-y: auto;
+            overflow-x: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+
+        .box-scroll-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: #ffffff;
+            box-shadow: inset 0 -1px 0 #e2e8f0;
+        }
+
+        .box-scroll::-webkit-scrollbar,
+        .box-scroll-table::-webkit-scrollbar,
+        .kuota-warning-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .box-scroll::-webkit-scrollbar-track,
+        .box-scroll-table::-webkit-scrollbar-track,
+        .kuota-warning-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .box-scroll::-webkit-scrollbar-thumb,
+        .box-scroll-table::-webkit-scrollbar-thumb,
+        .kuota-warning-scroll::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        .box-scroll::-webkit-scrollbar-thumb:hover,
+        .box-scroll-table::-webkit-scrollbar-thumb:hover,
+        .kuota-warning-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
         }
 
         /* Dashboard Cards */
@@ -221,7 +449,6 @@
             border-radius: 16px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
             padding: 1.35rem;
-            height: 100%;
         }
 
         .stat-value {
@@ -350,35 +577,34 @@
                 <div class="mb-3">
                     <small class="text-uppercase text-muted fw-bold px-2 mb-2 d-block"
                         style="font-size: 0.68rem; letter-spacing: 0.8px;">Menu Utama</small>
-                    <nav class="nav flex-column">
-                        <a href="{{ route('admin') }}" class="nav-link-custom active">
+                    <nav class="nav flex-column" id="adminSidebarNav">
+                        <a href="#sectionBeranda" class="nav-link-custom active" data-section="sectionBeranda">
                             <i class="bi bi-grid-fill"></i>
                             <span>Beranda</span>
                         </a>
-                        <a href="{{ route('admin.keluarga') }}" class="nav-link-custom">
+                        <a href="#sectionKeluarga" class="nav-link-custom" data-section="sectionKeluarga">
                             <i class="bi bi-people"></i>
-                            <span>Akun Keluarga & Siswa</span>
+                            <span>Akun Keluarga &amp; Siswa</span>
                         </a>
-                        <a href="{{ route('admin.tutor') }}" class="nav-link-custom">
+                        <a href="#sectionDirektori" class="nav-link-custom" data-section="sectionDirektori">
+                            <i class="bi bi-person-lines-fill"></i>
+                            <span>Direktori Siswa</span>
+                        </a>
+                        <a href="#sectionTutor" class="nav-link-custom" data-section="sectionTutor">
                             <i class="bi bi-person-badge"></i>
                             <span>Data Tutor</span>
                         </a>
-                        <a href="{{ route('admin.penjadwalan') }}"
-                            class="nav-link-custom {{ request()->routeIs('admin.penjadwalan') ? 'active' : '' }}">
+                        <a href="#sectionPenjadwalan" class="nav-link-custom" data-section="sectionPenjadwalan">
                             <i class="bi bi-calendar4-week"></i>
                             <span>Penjadwalan Terpusat</span>
                         </a>
-                        <a href="#tabelPresensi" class="nav-link-custom">
+                        <a href="#tabelPresensi" class="nav-link-custom" data-section="tabelPresensi">
                             <i class="bi bi-clipboard2-check"></i>
-                            <span>Presensi & Reschedule</span>
+                            <span>Presensi &amp; Reschedule</span>
                         </a>
-                        <a href="#tabelPengumuman" class="nav-link-custom">
+                        <a href="#tabelPengumuman" class="nav-link-custom" data-section="tabelPengumuman">
                             <i class="bi bi-megaphone"></i>
                             <span>Pengumuman Lembaga</span>
-                        </a>
-                        <a href="#" class="nav-link-custom">
-                            <i class="bi bi-graph-up"></i>
-                            <span>Laporan Bulanan</span>
                         </a>
                     </nav>
                 </div>
@@ -434,12 +660,15 @@
                     <button class="btn btn-light d-lg-none border" id="toggleSidebar">
                         <i class="bi bi-list fs-5"></i>
                     </button>
-                    <form action="{{ route('admin') }}" method="GET" class="search-container flex-grow-1"
+                    <form action="{{ route('admin') }}" method="GET" id="globalSearchForm" class="search-container flex-grow-1"
                         style="max-width: 480px;">
                         <i class="bi bi-search search-icon"></i>
-                        <input type="text" name="q" class="search-input w-100" value="{{ $search ?? '' }}"
-                            placeholder="Cari nama siswa, nama wali, atau tutor...">
-                        <span class="search-shortcut">&#8984; K</span>
+                        <input type="text" name="q" id="globalSearchInput" class="search-input w-100" value="{{ $search ?? '' }}"
+                            placeholder="Cari nama siswa, nama wali, atau tutor..." autocomplete="off">
+                        <span class="search-shortcut" id="globalSearchShortcut">Ctrl K</span>
+                        <button type="button" class="search-clear-btn d-none" id="globalSearchClear" title="Hapus pencarian" aria-label="Hapus pencarian">
+                            <i class="bi bi-x"></i>
+                        </button>
                     </form>
                 </div>
 
@@ -480,10 +709,11 @@
                             <span>{{ session('success') }}</span>
                         </div>
                         @if (session('selected_siswa_id'))
-                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => session('selected_siswa_id')]) }}"
+                            <button type="button"
+                                onclick="openModalAktivasiPaketAdmin('{{ session('selected_siswa_id') }}')"
                                 class="btn btn-sm btn-success text-white fw-semibold rounded-pill px-3 py-1 shadow-sm">
                                 <i class="bi bi-lightning-charge me-1"></i> Aktivasi Paket Sekarang
-                            </a>
+                            </button>
                         @endif
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
@@ -492,6 +722,13 @@
                 @if (session('error'))
                     <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4" role="alert">
                         <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                @if (session('error_aktivasi'))
+                    <div class="alert alert-warning alert-dismissible fade show rounded-3 mb-4" role="alert">
+                        <i class="bi bi-exclamation-circle-fill me-2"></i>{{ session('error_aktivasi') }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 @endif
@@ -510,7 +747,8 @@
                 @endif
 
                 <!-- Welcome Greeting -->
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div id="sectionBeranda" class="admin-section">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-2">
                     <div>
                         <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.3px;">Selamat Datang,
                             {{ Auth::user()->name ?? 'Administrator' }}!
@@ -519,9 +757,11 @@
                             hari ini.</p>
                     </div>
                 </div>
+                </div> <!-- /#sectionBeranda greeting anchor -->
 
-                <!-- 4 Top Metric Cards (Dinamis dari Controller) -->
-                <div class="row g-3 mb-4">
+                <!-- 4 Top Metric Cards — Fixed/Sticky saat di-scroll -->
+                <div class="kpi-sticky-bar">
+                <div class="row g-3">
                     <!-- Stat 1 -->
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="dash-card">
@@ -531,7 +771,7 @@
                                 <span class="stat-value">{{ $siswaAktifCount }}</span>
                                 <span class="stat-unit">siswa</span>
                             </div>
-                            <small class="text-muted" style="font-size: 0.76rem;">+12 siswa dari bulan lalu</small>
+                            <small class="text-muted" style="font-size: 0.76rem;">Total siswa aktif di database</small>
                         </div>
                     </div>
 
@@ -582,9 +822,10 @@
                         </a>
                     </div>
                 </div>
+                </div> <!-- /.kpi-sticky-bar -->
 
                 <!-- Main Content Split: Left (8 cols) and Right (4 cols) -->
-                <div class="row g-4">
+                <div class="row g-4 align-items-start">
 
                     <!-- ================= LEFT COLUMN ================= -->
                     <div class="col-12 col-xl-8">
@@ -603,20 +844,21 @@
                                 </div>
                             </div>
 
-                            <div class="table-responsive">
-                                <table class="table table-custom mb-0">
+                            <div class="table-responsive box-scroll-table">
+                                <table class="table table-custom align-middle mb-0" data-page-size="5" data-page-label="jadwal">
                                     <thead>
                                         <tr>
-                                            <th style="width: 22%;">Waktu</th>
-                                            <th style="width: 32%;">Kelas / Lokasi</th>
-                                            <th style="width: 26%;">Tutor</th>
-                                            <th style="width: 20%;" class="text-end">Status</th>
+                                            <th style="width: 13%;">Waktu</th>
+                                            <th style="width: 27%;">Kelas / Lokasi</th>
+                                            <th style="width: 16%;">Tutor</th>
+                                            <th style="width: 15%;">Status</th>
+                                            <th style="width: 29%;" class="text-end">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @forelse ($jadwalHariIni as $j)
                                             <tr>
-                                                <td>
+                                                <td class="text-nowrap">
                                                     <div class="fw-bold text-dark">{{ $j->waktu_mulai }}</div>
                                                     <small class="text-muted"
                                                         style="font-size: 0.75rem;">{{ $j->waktu_selesai }}</small>
@@ -626,38 +868,40 @@
                                                     <small class="text-muted"
                                                         style="font-size: 0.75rem;">{{ $j->lokasi }}</small>
                                                 </td>
-                                                <td><span class="text-muted">{{ $j->tutor }}</span></td>
-                                                <td class="text-end">
+                                                <td class="text-nowrap"><span class="text-muted">{{ $j->tutor }}</span></td>
+                                                <td class="text-nowrap">
                                                     @if ($j->status === 'Selesai')
-                                                        <span class="badge-soft-success me-2">Selesai</span>
+                                                        <span class="badge-soft-success">Selesai</span>
                                                     @elseif ($j->status === 'Berlangsung')
-                                                        <span class="badge-soft-primary me-2">Berlangsung</span>
+                                                        <span class="badge-soft-primary">Berlangsung</span>
                                                     @else
-                                                        <span class="badge-soft-secondary me-2">Terjadwal</span>
+                                                        <span class="badge-soft-secondary">Terjadwal</span>
                                                     @endif
-
-                                                    <!-- Tombol Reschedule Kelas (B-39) -->
-                                                    <button type="button"
-                                                        class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1 me-1"
-                                                        onclick="openModalRescheduleAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->tutor_pengampu ?? $j->tutor ?? '') }}', '{{ addslashes($j->tanggal ?? date('Y-m-d')) }}', '{{ addslashes($j->jam_mulai ?? $j->waktu_mulai ?? '09:00') }}', '{{ addslashes($j->jam_selesai ?? $j->waktu_selesai ?? '10:30') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->moda ?? 'Offline') }}')"
-                                                        title="Reschedule Kelas Pengganti" style="font-size: 0.76rem;">
-                                                        <i class="bi bi-calendar2-event me-1"></i>Reschedule
-                                                    </button>
-
-                                                    <!-- Tombol Buka Detail & Peserta Jadwal -->
-                                                    <button type="button"
-                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1 me-1"
-                                                        onclick="openPesertaModalAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->program ?? '') }}', '{{ addslashes($j->tutor ?? '') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->tanggal ?? 'Hari Ini') }}', '{{ addslashes($j->waktu_mulai . ' - ' . $j->waktu_selesai) }}', '{{ addslashes($j->moda ?? 'Offline') }}', '{{ addslashes($j->status ?? 'Terjadwal') }}')"
-                                                        title="Detail & Peserta Siswa" style="font-size: 0.76rem;">
-                                                        <i class="bi bi-people-fill me-1"></i> Peserta
-                                                    </button>
-
-                                                    <!-- Dropdown Ubah Status -->
-                                                    <div class="dropdown d-inline">
-                                                        <button class="btn btn-sm btn-link text-muted p-0"
-                                                            data-bs-toggle="dropdown">
-                                                            <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+                                                </td>
+                                                <td class="text-end text-nowrap">
+                                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                                        <!-- Tombol Reschedule Kelas (B-39) -->
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1"
+                                                            onclick="openModalRescheduleAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->tutor_pengampu ?? $j->tutor ?? '') }}', '{{ addslashes($j->tanggal ?? date('Y-m-d')) }}', '{{ addslashes($j->jam_mulai ?? $j->waktu_mulai ?? '09:00') }}', '{{ addslashes($j->jam_selesai ?? $j->waktu_selesai ?? '10:30') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->moda ?? 'Offline') }}')"
+                                                            title="Reschedule Kelas Pengganti" style="font-size: 0.73rem;">
+                                                            <i class="bi bi-calendar2-event me-1"></i>Reschedule
                                                         </button>
+
+                                                        <!-- Tombol Buka Detail & Peserta Jadwal -->
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1"
+                                                            onclick="openPesertaModalAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->program ?? '') }}', '{{ addslashes($j->tutor ?? '') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->tanggal ?? 'Hari Ini') }}', '{{ addslashes($j->waktu_mulai . ' - ' . $j->waktu_selesai) }}', '{{ addslashes($j->moda ?? 'Offline') }}', '{{ addslashes($j->status ?? 'Terjadwal') }}')"
+                                                            title="Detail & Peserta Siswa" style="font-size: 0.73rem;">
+                                                            <i class="bi bi-people-fill me-1"></i>Peserta
+                                                        </button>
+
+                                                        <!-- Dropdown Ubah Status -->
+                                                        <div class="dropdown d-inline-block">
+                                                            <button class="btn btn-sm btn-light border rounded-3 px-2 py-1 text-muted"
+                                                                data-bs-toggle="dropdown" title="Ubah Status Jadwal" style="font-size: 0.73rem;">
+                                                                <i class="bi bi-three-dots-vertical"></i>
+                                                            </button>
                                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm"
                                                             style="font-size: 0.8rem;">
                                                             <li>
@@ -691,12 +935,13 @@
                                                                 </form>
                                                             </li>
                                                         </ul>
+                                                        </div>
                                                     </div>
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center text-muted py-4">Belum ada jadwal kelas
+                                                <td colspan="5" class="text-center text-muted py-4">Belum ada jadwal kelas
                                                     hari ini.</td>
                                             </tr>
                                         @endforelse
@@ -705,7 +950,7 @@
                             </div>
 
                             <div class="text-center pt-3 border-top mt-2">
-                                <a href="{{ route('admin.penjadwalan') }}"
+                                <a href="#sectionPenjadwalan"
                                     class="text-primary fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
                                     style="font-size: 0.85rem;">
                                     Buka penjadwalan terpusat <i class="bi bi-arrow-right"></i>
@@ -726,8 +971,8 @@
                                 </a>
                             </div>
 
-                            <div class="table-responsive">
-                                <table class="table table-custom mb-0">
+                            <div class="table-responsive box-scroll-table">
+                                <table class="table table-custom mb-0" data-page-size="5" data-page-label="siswa">
                                     <thead>
                                         <tr>
                                             <th>Siswa / Wali</th>
@@ -760,7 +1005,7 @@
                                                     </small>
                                                 </td>
                                                 <td>
-                                                    <span class="text-muted">{{ $p->paket_belajar }}</span>
+                                                    <span class="text-muted">{{ str_replace(['â€¢', 'Â·'], '·', (string) $p->paket_belajar) }}</span>
                                                 </td>
                                                 <td style="min-width: 140px;">
                                                     <div class="d-flex justify-content-between mb-1"
@@ -773,16 +1018,58 @@
                                                             style="width: {{ $p->persentase }}%;"></div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end">
-                                                    @if ($p->sisa_sesi === 0)
-                                                        <span class="badge-soft-danger me-2">Paket habis</span>
-                                                    @elseif ($p->sisa_sesi <= 2)
-                                                        <span class="badge-soft-warning me-2">Sisa {{ $p->sisa_sesi }}
-                                                            sesi</span>
-                                                    @else
-                                                        <span class="badge-soft-success me-2">Aktif</span>
-                                                    @endif
-                                                    <i class="bi bi-three-dots text-muted"></i>
+                                                <td class="text-end text-nowrap">
+                                                    @php
+                                                        $statusPaketP = strtolower(trim((string) ($p->status_paket ?? '')));
+                                                        $statusBayarP = strtolower(trim((string) ($p->status_pembayaran ?? '')));
+                                                        $isMenungguP = in_array($statusPaketP, ['', 'menunggu aktivasi', 'belum aktif'], true);
+                                                    @endphp
+                                                    <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                                        <div class="text-end">
+                                                            @if ($isMenungguP)
+                                                                <span class="badge-soft-warning">Menunggu Aktivasi</span>
+                                                                <div class="text-muted mt-1" style="font-size: 0.68rem;">Belum Bayar</div>
+                                                            @elseif ($statusPaketP === 'selesai')
+                                                                <span class="badge-soft-secondary">Selesai</span>
+                                                            @elseif ($statusBayarP === 'belum bayar')
+                                                                <span class="badge-soft-warning">Menunggu Aktivasi</span>
+                                                                <div class="text-muted mt-1" style="font-size: 0.68rem;">Belum Bayar</div>
+                                                            @elseif ($p->sisa_sesi === 0)
+                                                                <span class="badge-soft-danger">Paket habis</span>
+                                                            @elseif ($p->sisa_sesi <= 2)
+                                                                <span class="badge-soft-warning">Sisa {{ $p->sisa_sesi }} sesi</span>
+                                                            @else
+                                                                <span class="badge-soft-success">Aktif</span>
+                                                            @endif
+                                                        </div>
+                                                        <div class="dropdown">
+                                                            <button type="button" class="btn btn-sm btn-light border-0 rounded-circle p-1 dropdown-table-fixed"
+                                                                data-bs-toggle="dropdown" aria-expanded="false" title="Aksi paket">
+                                                                <i class="bi bi-three-dots text-muted"></i>
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3" style="font-size: 0.82rem;">
+                                                                <li>
+                                                                    <button type="button" class="dropdown-item"
+                                                                        onclick="openModalAktivasiPaketAdmin('{{ $p->id_siswa }}', '{{ addslashes($p->program ?? 'Junior Robotics') }}')">
+                                                                        <i class="bi bi-lightning-charge text-primary me-2"></i>Kelola / Aktivasi Paket
+                                                                    </button>
+                                                                </li>
+                                                                <li>
+                                                                    <form method="POST" action="{{ route('admin.keluarga.toggle-pembayaran', $p->id_siswa) }}">
+                                                                        @csrf
+                                                                        <input type="hidden" name="redirect_to" value="admin">
+                                                                        <button type="submit" class="dropdown-item">
+                                                                            @if ($statusBayarP === 'belum bayar')
+                                                                                <i class="bi bi-check-circle text-success me-2"></i>Tandai Lunas
+                                                                            @else
+                                                                                <i class="bi bi-clock text-warning me-2"></i>Tandai Belum Bayar
+                                                                            @endif
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            </ul>
+                                                        </div>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty
@@ -804,18 +1091,19 @@
                         <!-- Widget Peringatan Sisa Kuota Hampir Habis (B-21) -->
                         <div class="dash-card p-4 mb-4 border-warning-subtle" id="widgetPaketHampirHabis" style="border-left: 4px solid #f59e0b;">
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-                                <div>
-                                    <h5 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                                <div style="min-width: 0;">
+                                    <h6 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2" style="font-size: 1rem;">
+                                        <i class="bi bi-exclamation-triangle-fill text-warning flex-shrink-0"></i>
                                         <span>Peringatan Kuota Hampir Habis</span>
-                                    </h5>
+                                    </h6>
                                     <small class="text-muted">Paket aktif dengan sisa kuota &le; 2 sesi</small>
                                 </div>
-                                <span class="badge-soft-warning px-2 py-1" style="font-size: 0.74rem;">
+                                <span class="badge-soft-warning px-2 py-1 flex-shrink-0 text-nowrap rounded-pill" style="font-size: 0.74rem;">
                                     {{ $paketHampirHabisList->count() }} siswa
                                 </span>
                             </div>
 
+                            <div class="kuota-warning-scroll pe-1">
                             @forelse ($paketHampirHabisList as $peringatan)
                                 <div class="p-3 rounded-3 mb-2 border {{ $peringatan->is_kritis ? 'bg-danger-subtle border-danger-subtle' : 'bg-warning-subtle border-warning-subtle' }}">
                                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
@@ -842,10 +1130,11 @@
                                                     <i class="bi bi-whatsapp me-1"></i>Hubungi Wali
                                                 </a>
                                             @endif
-                                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => $peringatan->id_siswa]) }}"
+                                            <button type="button"
+                                                onclick="openModalAktivasiPaketAdmin('{{ $peringatan->id_siswa }}')"
                                                 class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.72rem;">
                                                 Perpanjang
-                                            </a>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -855,193 +1144,802 @@
                                     Semua kuota paket aktif masih aman (&gt; 2 sesi).
                                 </div>
                             @endforelse
-                        </div>
-
-                        <!-- Presensi & Reschedule Card -->
-                        <div class="dash-card p-4 mb-4" id="tabelPresensi">
-                            <h5 class="fw-bold mb-1 text-dark">Presensi & Reschedule</h5>
-                            <small class="text-muted d-block mb-3">Kehadiran hari ini</small>
-
-                            <div class="d-flex align-items-baseline justify-content-between mb-2">
-                                <div class="stat-value" style="font-size: 1.85rem;">{{ $presensi['hadir'] }} /
-                                    {{ $presensi['total'] }} <span class="stat-unit">siswa</span>
-                                </div>
-                                <span class="badge-soft-success">{{ $presensi['persentase'] }}% hadir</span>
-                            </div>
-
-                            <!-- Progress Bar -->
-                            <div class="progress progress-slim mb-3" style="height: 8px;">
-                                <div class="progress-bar bg-primary" style="width: {{ $presensi['persentase'] }}%;">
-                                </div>
-                            </div>
-
-                            <div class="d-flex justify-content-between text-muted mb-3" style="font-size: 0.74rem;">
-                                <span><i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i>
-                                    {{ $presensi['hadir'] }} hadir</span>
-                                <span><i class="bi bi-circle-fill text-danger" style="font-size: 0.5rem;"></i>
-                                    {{ $presensi['absen'] }} absen</span>
-                                <span><i class="bi bi-circle-fill text-secondary" style="font-size: 0.5rem;"></i>
-                                    {{ $presensi['menunggu'] }} menunggu</span>
-                            </div>
-
-                            <!-- Alert Box -->
-                            <div class="alert alert-primary py-2 px-3 d-flex align-items-center gap-2 mb-4"
-                                style="background-color: #ebf3ff; border: none; border-radius: 10px; font-size: 0.8rem; color: #1d4ed8;">
-                                <i class="bi bi-info-circle"></i>
-                                <span>Notifikasi: Presensi kelas otomatis terupdate</span>
-                            </div>
-
-                            <!-- Sub-section: Menunggu Persetujuan -->
-                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
-                                <span class="fw-bold text-dark" style="font-size: 0.86rem;">Menunggu persetujuan</span>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="badge-soft-warning px-2 py-1"
-                                        style="font-size: 0.72rem;">{{ $rescheduleList->count() }} reschedule</span>
-                                    <a href="{{ route('admin.reschedule.riwayat') }}"
-                                        class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 fw-semibold"
-                                        style="font-size: 0.72rem;">
-                                        <i class="bi bi-clock-history me-1"></i>Log Riwayat
-                                    </a>
-                                </div>
-                            </div>
-
-                            <!-- List Item Reschedule -->
-                            @forelse ($rescheduleList as $res)
-                                <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="avatar-circle">{{ $res->inisial ?? 'RS' }}</div>
-                                        <div style="line-height: 1.2;">
-                                            <div class="fw-semibold text-dark" style="font-size: 0.84rem;">
-                                                {{ $res->nama_siswa }}
-                                            </div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">{{ $res->jadwal_lama }}
-                                                &rarr; {{ $res->jadwal_baru }} · {{ $res->kelas }}</small>
-                                        </div>
-                                    </div>
-                                    <form action="{{ route('admin.reschedule.approve', $res->id) }}" method="POST"
-                                        class="m-0">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                            style="font-size: 0.72rem;" title="Setujui">
-                                            Setujui
-                                        </button>
-                                    </form>
-                                </div>
-                            @empty
-                                <div class="text-center text-muted py-3" style="font-size: 0.8rem;">
-                                    Tidak ada pengajuan reschedule pending.
-                                </div>
-                            @endforelse
-                        </div>
-
-                        <!-- Pengumuman Lembaga Card (B-23 CRUD & Publikasi Admin) -->
-                        <div class="dash-card p-4" id="tabelPengumuman">
-                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
-                                <div>
-                                    <h5 class="fw-bold mb-0 text-dark">Pengumuman Lembaga</h5>
-                                    <small class="text-muted" style="font-size: 0.74rem;">Kelola draf, jadwal tayang, dan publikasi pengumuman resmi</small>
-                                </div>
-                                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
-                                    onclick="openModalPengumumanAdmin()" style="font-size: 0.78rem;">
-                                    <i class="bi bi-plus-lg me-1"></i>Buat Pengumuman
-                                </button>
-                            </div>
-
-                            <div class="pe-1" style="max-height: 420px; overflow-y: auto;">
-                                @forelse ($pengumumanList as $item)
-                                    @php
-                                        $itemStatus = $item->status ?? 'Publikasi';
-                                        $itemAudiens = $item->target_audiens ?? 'Semua';
-                                        $itemTanggalTayang = $item->tanggal_tayang ? \Illuminate\Support\Carbon::parse($item->tanggal_tayang)->format('Y-m-d') : now()->format('Y-m-d');
-                                        $itemPayload = [
-                                            'id' => $item->id,
-                                            'judul' => $item->judul,
-                                            'konten' => $item->konten,
-                                            'gambar' => $item->gambar ?? null,
-                                            'kategori' => $item->kategori ?? 'Umum',
-                                            'is_penting' => (bool) ($item->is_penting ?? false),
-                                            'tanggal_tayang' => $itemTanggalTayang,
-                                            'target_audiens' => $itemAudiens,
-                                            'status' => $itemStatus,
-                                        ];
-                                    @endphp
-                                    <div class="py-3 {{ !$loop->last ? 'border-bottom' : '' }}">
-                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
-                                            <div class="d-flex align-items-center flex-wrap gap-1">
-                                                @if ($item->is_penting)
-                                                    <span class="badge bg-primary px-2 py-1" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-pin-angle-fill me-1"></i>{{ $item->kategori }}
-                                                    </span>
-                                                @else
-                                                    <span class="badge bg-secondary px-2 py-1"
-                                                        style="font-size: 0.68rem;">{{ $item->kategori }}</span>
-                                                @endif
-                                                <span class="badge {{ $itemStatus === 'Publikasi' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }} px-2 py-1"
-                                                    style="font-size: 0.66rem;">
-                                                    {{ $itemStatus }}
-                                                </span>
-                                                <span class="badge bg-light text-dark border px-2 py-1" style="font-size: 0.66rem;">
-                                                    {{ str_replace('_', ' ', $itemAudiens) }}
-                                                </span>
-                                                <small class="text-muted ms-1" style="font-size: 0.72rem;">{{ $item->tanggal ?? $itemTanggalTayang }}</small>
-                                            </div>
-                                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                                <form method="POST" action="{{ route('admin.pengumuman.status', $item->id) }}" class="d-inline">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <input type="hidden" name="status" value="{{ $itemStatus === 'Publikasi' ? 'Draft' : 'Publikasi' }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                                        style="font-size: 0.7rem;"
-                                                        title="{{ $itemStatus === 'Publikasi' ? 'Jadikan Draft' : 'Publikasikan' }}">
-                                                        @if ($itemStatus === 'Publikasi')
-                                                            <i class="bi bi-eye-slash me-1"></i>Jadikan Draft
-                                                        @else
-                                                            <i class="bi bi-send-check me-1"></i>Terbitkan
-                                                        @endif
-                                                    </button>
-                                                </form>
-                                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                                    style="font-size: 0.7rem;"
-                                                    onclick='openModalPengumumanAdmin(@json($itemPayload))'>
-                                                    <i class="bi bi-pencil"></i>
-                                                </button>
-                                                <form method="POST" action="{{ route('admin.pengumuman.destroy', $item->id) }}"
-                                                    class="d-inline" onsubmit="return confirm('Hapus pengumuman ini?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                        style="font-size: 0.7rem;" title="Hapus Pengumuman">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                        <div class="d-flex align-items-start gap-3">
-                                            @if (! empty($item->gambar))
-                                                <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}"
-                                                    class="rounded-3 border flex-shrink-0"
-                                                    style="width: 72px; height: 56px; object-fit: cover;">
-                                            @endif
-                                            <div class="min-w-0">
-                                                <h6 class="fw-bold mb-1 text-dark" style="font-size: 0.86rem;">{{ $item->judul }}</h6>
-                                                <p class="text-muted mb-0" style="font-size: 0.76rem;">{{ $item->konten }}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @empty
-                                    <div class="text-center text-muted py-3" style="font-size: 0.8rem;">
-                                        Belum ada pengumuman baru.
-                                    </div>
-                                @endforelse
                             </div>
                         </div>
 
                     </div>
 
-                </div>
+                </div> <!-- /.row overview grid -->
+
+                @php
+                    $keluargaListSafe = $keluargaList ?? collect();
+                    $totalKeluargaSafe = $totalKeluargaCount ?? $keluargaListSafe->count();
+                    $waliMapSafe = $waliMap ?? collect();
+                    $siswaCountByKeluargaSafe = $siswaCountByKeluarga ?? collect();
+                    $direktoriSiswaSafe = $direktoriSiswaList ?? collect();
+                    $daftarJenjangSafe = $daftarJenjangDirektori ?? collect(['TK', 'SD', 'SMP']);
+                    $daftarProgramSafe = $daftarProgramDirektori ?? collect(['Junior Robotics', 'Robotic Scratch', 'Python for Kids', 'Arduino Explorer', 'AI Builder', 'IoT Smart Home']);
+                    $daftarStatusPaketSafe = $daftarStatusPaketDirektori ?? collect(['Aktif', 'Selesai', 'Belum Bayar', 'Belum Aktif']);
+                    $tutorListSafe = $tutorList ?? collect();
+                    $allJadwalSafe = $allJadwalList ?? ($jadwalHariIni ?? collect());
+                @endphp
+
+                <!-- ================= SECTION: AKUN KELUARGA & SISWA ================= -->
+                <section id="sectionKeluarga" class="admin-section mt-4 pt-2">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-primary-subtle text-primary">
+                                    <i class="bi bi-people-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Akun Keluarga &amp; Siswa</h5>
+                                    <small class="text-muted">Ringkasan akun keluarga, wali utama, dan jumlah anak terdaftar.</small>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge-soft-primary px-3 py-1 rounded-pill" style="font-size: 0.76rem;">
+                                    {{ $totalKeluargaSafe }} keluarga
+                                </span>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold"
+                                    onclick="openModalAktivasiPaketAdmin()">
+                                    <i class="bi bi-lightning-charge me-1"></i>Aktivasi Paket
+                                </button>
+                                <button type="button" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#modalAkunKeluarga">
+                                    <i class="bi bi-plus-lg me-1"></i>Tambah Akun Keluarga
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive box-scroll-table">
+                            <table class="table table-custom align-middle mb-0" data-page-size="10" data-page-label="keluarga">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Keluarga</th>
+                                        <th>Wali Utama &amp; WhatsApp</th>
+                                        <th>Alamat Domisili</th>
+                                        <th>Jumlah Anak</th>
+                                        <th class="text-end">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($keluargaListSafe as $klg)
+                                        @php
+                                            $waliKlg = $waliMapSafe->get($klg->id_keluarga);
+                                            $jmlAnak = (int) ($siswaCountByKeluargaSafe->get($klg->id_keluarga) ?? 0);
+                                        @endphp
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ $klg->nama_keluarga ?: ('Keluarga #' . $klg->id_keluarga) }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">ID Keluarga: #{{ $klg->id_keluarga }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="fw-medium text-dark">{{ $waliKlg->nama_lengkap ?? '-' }}</div>
+                                                <small class="text-muted" style="font-size: 0.75rem;">
+                                                    <i class="bi bi-whatsapp text-success me-1"></i>{{ $waliKlg->nomor_whatsapp ?? '-' }}
+                                                </small>
+                                            </td>
+                                            <td class="text-muted" style="font-size: 0.82rem; max-width: 280px;">
+                                                {{ $klg->alamat_domisili ?: '-' }}
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1">
+                                                    {{ $jmlAnak }} anak
+                                                </span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                @php
+                                                    $siswaKlgPertama = $direktoriSiswaSafe->firstWhere('id_keluarga', $klg->id_keluarga);
+                                                @endphp
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    @if ($siswaKlgPertama)
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1"
+                                                            style="font-size: 0.74rem;"
+                                                            onclick="openModalAktivasiPaketAdmin('{{ $siswaKlgPertama->id_siswa }}', '{{ addslashes($siswaKlgPertama->program !== '-' ? $siswaKlgPertama->program : 'Junior Robotics') }}')">
+                                                            <i class="bi bi-lightning-charge me-1"></i>Kelola Paket
+                                                        </button>
+                                                    @endif
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1"
+                                                        style="font-size: 0.74rem;"
+                                                        onclick="openModalEditKontakAdmin('{{ $klg->id_keluarga }}', '{{ addslashes($klg->nama_keluarga ?? '') }}', '{{ addslashes($waliKlg->nomor_whatsapp ?? '') }}', '{{ addslashes($klg->alamat_domisili ?? '') }}')">
+                                                        <i class="bi bi-geo-alt me-1"></i>Kontak
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                Belum ada akun keluarga terdaftar. Klik <strong>Tambah Akun Keluarga</strong> untuk mulai menambahkan.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: DIREKTORI DATA INDUK SISWA (B-16) ================= -->
+                <section id="sectionDirektori" class="admin-section mt-4 pt-2">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-info-subtle text-info-emphasis">
+                                    <i class="bi bi-person-lines-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Direktori Data Induk Siswa</h5>
+                                    <small class="text-muted">Pencarian dan filter langsung seluruh siswa, kontak wali, program, dan sisa kuota (B-16).</small>
+                                </div>
+                            </div>
+                            <span class="badge-soft-primary px-3 py-1 rounded-pill" id="direktoriCountBadge" style="font-size: 0.76rem;">
+                                {{ $direktoriSiswaSafe->count() }} siswa
+                            </span>
+                        </div>
+
+                        <!-- Live Filter Bar (Zero Reload) -->
+                        <div class="row g-2 align-items-end mb-3">
+                            <div class="col-12 col-md-4">
+                                <label for="dirSearchInput" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.78rem;">Cari Nama Siswa / Keluarga / Wali</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                    <input type="text" id="dirSearchInput" class="form-control border-start-0"
+                                        placeholder="Ketik nama siswa, panggilan, NISN, atau keluarga...">
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label for="dirFilterJenjang" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.78rem;">Jenjang</label>
+                                <select id="dirFilterJenjang" class="form-select form-select-sm rounded-3">
+                                    <option value="">Semua Jenjang</option>
+                                    @foreach ($daftarJenjangSafe as $jItem)
+                                        <option value="{{ strtolower($jItem) }}">{{ $jItem }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label for="dirFilterProgram" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.78rem;">Program</label>
+                                <select id="dirFilterProgram" class="form-select form-select-sm rounded-3">
+                                    <option value="">Semua Program</option>
+                                    @foreach ($daftarProgramSafe as $pItem)
+                                        <option value="{{ strtolower($pItem) }}">{{ $pItem }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-8 col-md-2">
+                                <label for="dirFilterStatus" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.78rem;">Status Paket</label>
+                                <select id="dirFilterStatus" class="form-select form-select-sm rounded-3">
+                                    <option value="">Semua Status</option>
+                                    @foreach ($daftarStatusPaketSafe as $stItem)
+                                        <option value="{{ strtolower($stItem) }}">{{ $stItem }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-4 col-md-1 d-grid">
+                                <button type="button" id="dirResetBtn" class="btn btn-light border btn-sm rounded-3">Reset</button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive box-scroll-table">
+                            <table class="table table-custom align-middle mb-0" id="direktoriSiswaTable" data-page-size="10" data-page-label="siswa">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Siswa</th>
+                                        <th>Jenjang</th>
+                                        <th>Wali &amp; WhatsApp</th>
+                                        <th>Program Aktif</th>
+                                        <th>Sisa Kuota</th>
+                                        <th>Status Paket</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($direktoriSiswaSafe as $ds)
+                                        @php
+                                            $persenDs = $ds->total_sesi > 0 ? min(100, round(($ds->sesi_terpakai / $ds->total_sesi) * 100)) : 0;
+                                            $isLowDs = $ds->total_sesi > 0 && $ds->sisa_kuota <= 2;
+                                            $stPaketDsRaw = strtolower(trim((string) $ds->status_paket));
+                                            $stBayarDsRaw = strtolower(trim((string) ($ds->status_pembayaran ?? '')));
+                                            $isMenungguDs = in_array($stPaketDsRaw, ['', 'menunggu aktivasi', 'belum aktif'], true) || ($stPaketDsRaw === 'aktif' && $stBayarDsRaw === 'belum bayar');
+                                            $labelStatusDs = $isMenungguDs ? 'Menunggu Aktivasi' : $ds->status_paket;
+                                            $badgeDs = match (true) {
+                                                $isMenungguDs => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+                                                $stPaketDsRaw === 'aktif' => 'bg-success-subtle text-success border border-success-subtle',
+                                                $stPaketDsRaw === 'selesai' => 'bg-secondary-subtle text-secondary border',
+                                                $stPaketDsRaw === 'belum bayar' => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+                                                default => 'bg-light text-muted border',
+                                            };
+                                            $haystack = strtolower(implode(' ', [$ds->nama_lengkap, $ds->nama_panggilan, $ds->nisn, $ds->nama_wali, $ds->nama_keluarga]));
+                                        @endphp
+                                        <tr class="direktori-row"
+                                            data-search="{{ $haystack }}"
+                                            data-jenjang="{{ strtolower($ds->jenjang) }}"
+                                            data-program="{{ strtolower($ds->program) }}"
+                                            data-status="{{ strtolower($labelStatusDs) }}">
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ $ds->nama_lengkap }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">
+                                                    Panggilan: {{ $ds->nama_panggilan }}
+                                                    @if ($ds->nisn !== '-')
+                                                        &middot; NISN: {{ $ds->nisn }}
+                                                    @endif
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1">{{ $ds->jenjang }}</span>
+                                                <div class="text-muted mt-1" style="font-size: 0.72rem;">Kelas {{ $ds->kelas }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-medium text-dark">{{ $ds->nama_wali }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-whatsapp text-success me-1"></i>{{ $ds->nomor_whatsapp }}
+                                                </small>
+                                                @if ($ds->nama_keluarga !== '-')
+                                                    <div class="text-muted" style="font-size: 0.71rem;">{{ $ds->nama_keluarga }}</div>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <div class="fw-medium text-dark">{{ $ds->program }}</div>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ str_replace(['â€¢', 'Â·'], '·', (string) $ds->paket_belajar) }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex justify-content-between align-items-center gap-2 mb-1" style="font-size: 0.76rem;">
+                                                    <strong class="{{ $isLowDs ? 'text-danger' : 'text-dark' }}">Sisa {{ $ds->sisa_kuota }} sesi</strong>
+                                                    <span class="text-muted">{{ $ds->sesi_terpakai }}/{{ $ds->total_sesi }}</span>
+                                                </div>
+                                                <div class="quota-bar-mini">
+                                                    <div class="quota-bar-mini-fill {{ $isLowDs ? 'low' : '' }}" style="width: {{ $persenDs }}%;"></div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge {{ $badgeDs }} rounded-pill px-3 py-1">{{ $labelStatusDs }}</span>
+                                                <div class="text-muted mt-1" style="font-size: 0.71rem;">
+                                                    @if ($stBayarDsRaw === 'belum bayar')
+                                                        Belum Bayar
+                                                    @else
+                                                        Siswa: {{ $ds->status_siswa }}
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr id="direktoriEmptyRow" class="{{ $direktoriSiswaSafe->isEmpty() ? '' : 'd-none' }}">
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            <i class="bi bi-search fs-4 d-block mb-1 opacity-50"></i>
+                                            <strong class="text-dark d-block">Tidak ada siswa yang cocok</strong>
+                                            <small>{{ $direktoriSiswaSafe->isEmpty() ? 'Belum ada data siswa di database.' : 'Coba ubah kata kunci pencarian atau reset filter di atas.' }}</small>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: DATA TUTOR ================= -->
+                <section id="sectionTutor" class="admin-section mt-4 pt-2">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-success-subtle text-success">
+                                    <i class="bi bi-person-badge-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Data Tutor</h5>
+                                    <small class="text-muted">Daftar akun tutor pengajar, kontak WhatsApp, spesialisasi, dan status aktif.</small>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge-soft-success px-3 py-1 rounded-pill" style="font-size: 0.76rem;">
+                                    {{ $tutorListSafe->where('status', 'Aktif')->count() }} aktif / {{ $tutorListSafe->count() }} total
+                                </span>
+                                <button type="button" class="btn btn-success btn-sm rounded-3 px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#modalTambahTutorQuick">
+                                    <i class="bi bi-plus-lg me-1"></i>Tambah Tutor
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive box-scroll-table">
+                            <table class="table table-custom align-middle mb-0" data-page-size="10" data-page-label="tutor">
+                                <thead>
+                                    <tr>
+                                        <th>Tutor</th>
+                                        <th>WhatsApp &amp; Email</th>
+                                        <th>Program / Spesialisasi</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($tutorListSafe as $tut)
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ $tut->nama_lengkap ?: ($tut->nama_gelar ?: '-') }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">
+                                                    {{ $tut->nama_panggilan ?: '-' }}
+                                                    @if (!empty($tut->kode_tutor))
+                                                        &middot; {{ $tut->kode_tutor }}
+                                                    @endif
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <div class="text-dark" style="font-size: 0.82rem;">
+                                                    <i class="bi bi-whatsapp text-success me-1"></i>{{ $tut->nomor_whatsapp ?: ($tut->whatsapp ?: '-') }}
+                                                </div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">{{ $tut->email ?: '-' }}</small>
+                                            </td>
+                                            <td class="text-muted" style="font-size: 0.82rem;">
+                                                {{ $tut->jenjang_modul ?: ($tut->spesialisasi ?: '-') }}
+                                                @if (!empty($tut->penempatan))
+                                                    <div style="font-size: 0.72rem;">{{ $tut->penempatan }}</div>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <span class="{{ ($tut->status ?? 'Aktif') === 'Aktif' ? 'badge-soft-success' : 'badge-soft-secondary' }}">
+                                                    {{ $tut->status ?? 'Aktif' }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <form action="{{ route('admin.tutor.toggle-status', $tut->id_tutor) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    <input type="hidden" name="redirect_to" value="admin">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1" style="font-size: 0.74rem;">
+                                                        {{ ($tut->status ?? 'Aktif') === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                Belum ada data tutor terdaftar. Klik <strong>Tambah Tutor</strong> untuk menambahkan akun pengajar.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: PENJADWALAN TERPUSAT ================= -->
+                <section id="sectionPenjadwalan" class="admin-section mt-4 pt-2 mb-4">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-warning-subtle text-warning-emphasis">
+                                    <i class="bi bi-calendar4-week"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Penjadwalan Terpusat</h5>
+                                    <small class="text-muted">Seluruh sesi kelas terjadwal, berlangsung, selesai, beserta tombol reschedule dan peserta.</small>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge-soft-secondary px-2 py-1 rounded-pill" style="font-size: 0.74rem;">{{ $totalJadwalTerjadwal ?? 0 }} terjadwal</span>
+                                <span class="badge-soft-primary px-2 py-1 rounded-pill" style="font-size: 0.74rem;">{{ $totalJadwalBerlangsung ?? 0 }} berlangsung</span>
+                                <span class="badge-soft-success px-2 py-1 rounded-pill" style="font-size: 0.74rem;">{{ $totalJadwalSelesai ?? 0 }} selesai</span>
+                                <button type="button" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#modalBuatJadwal">
+                                    <i class="bi bi-plus-lg me-1"></i>Buat Jadwal
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive box-scroll-table">
+                            <table class="table table-custom align-middle mb-0" data-page-size="10" data-page-label="jadwal">
+                                <thead>
+                                    <tr>
+                                        <th>Tanggal &amp; Waktu</th>
+                                        <th>Kelas / Program</th>
+                                        <th>Tutor &amp; Lokasi</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($allJadwalSafe as $jw)
+                                        <tr>
+                                            <td class="text-nowrap">
+                                                <div class="fw-semibold text-dark">{{ $jw->formatted_tanggal ?? ($jw->tanggal ?: 'Hari ini') }}</div>
+                                                <small class="text-muted" style="font-size: 0.75rem;">{{ $jw->waktu_mulai ?? $jw->jam_mulai }} - {{ $jw->waktu_selesai ?? $jw->jam_selesai }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ $jw->kelas ?: $jw->program }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">{{ $jw->program }} &middot; {{ $jw->moda ?? 'Offline' }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="text-dark" style="font-size: 0.84rem;">{{ $jw->tutor ?: ($jw->tutor_pengampu ?: '-') }}</div>
+                                                <small class="text-muted" style="font-size: 0.74rem;">{{ $jw->lokasi ?: '-' }}</small>
+                                            </td>
+                                            <td class="text-nowrap">
+                                                @if ($jw->status === 'Selesai')
+                                                    <span class="badge-soft-success">Selesai</span>
+                                                @elseif ($jw->status === 'Berlangsung')
+                                                    <span class="badge-soft-primary">Berlangsung</span>
+                                                @else
+                                                    <span class="badge-soft-secondary">{{ $jw->status ?? 'Terjadwal' }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1"
+                                                        onclick="openModalRescheduleAdmin({{ $jw->id }}, '{{ addslashes($jw->kelas ?? $jw->program) }}', '{{ addslashes($jw->tutor_pengampu ?? $jw->tutor ?? '') }}', '{{ addslashes($jw->tanggal ?? date('Y-m-d')) }}', '{{ addslashes($jw->jam_mulai ?? $jw->waktu_mulai ?? '09:00') }}', '{{ addslashes($jw->jam_selesai ?? $jw->waktu_selesai ?? '10:30') }}', '{{ addslashes($jw->lokasi ?? '') }}', '{{ addslashes($jw->moda ?? 'Offline') }}')"
+                                                        style="font-size: 0.73rem;">
+                                                        <i class="bi bi-calendar2-event me-1"></i>Reschedule
+                                                    </button>
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1"
+                                                        onclick="openPesertaModalAdmin({{ $jw->id }}, '{{ addslashes($jw->kelas ?? $jw->program) }}', '{{ addslashes($jw->program ?? '') }}', '{{ addslashes($jw->tutor ?? '') }}', '{{ addslashes($jw->lokasi ?? '') }}', '{{ addslashes($jw->tanggal ?? 'Hari Ini') }}', '{{ addslashes(($jw->waktu_mulai ?? '') . ' - ' . ($jw->waktu_selesai ?? '')) }}', '{{ addslashes($jw->moda ?? 'Offline') }}', '{{ addslashes($jw->status ?? 'Terjadwal') }}')"
+                                                        style="font-size: 0.73rem;">
+                                                        <i class="bi bi-people-fill me-1"></i>Peserta
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                Belum ada jadwal kelas. Klik <strong>Buat Jadwal</strong> untuk menambahkan sesi baru.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: PRESENSI & RESCHEDULE ================= -->
+                <section id="tabelPresensi" class="admin-section mt-4 pt-2">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-primary-subtle text-primary">
+                                    <i class="bi bi-clipboard2-check-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Presensi &amp; Reschedule</h5>
+                                    <small class="text-muted">Ringkasan kehadiran hari ini dan persetujuan pengajuan reschedule.</small>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge-soft-warning px-2 py-1 rounded-pill" style="font-size: 0.74rem;">
+                                    {{ $rescheduleList->count() }} reschedule menunggu
+                                </span>
+                                <a href="{{ route('admin.reschedule.riwayat') }}"
+                                    class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3 fw-semibold"
+                                    style="font-size: 0.74rem;">
+                                    <i class="bi bi-clock-history me-1"></i>Log Riwayat
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="row g-4 align-items-start">
+                            <div class="col-12 col-lg-5">
+                                <div class="d-flex align-items-baseline justify-content-between mb-2">
+                                    <div class="stat-value" style="font-size: 1.85rem;">{{ $presensi['hadir'] }} / {{ $presensi['total'] }} <span class="stat-unit">siswa</span></div>
+                                    <span class="badge-soft-success">{{ $presensi['persentase'] }}% hadir</span>
+                                </div>
+                                <div class="progress progress-slim mb-3" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ $presensi['persentase'] }}%;"></div>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted mb-3" style="font-size: 0.76rem;">
+                                    <span><i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i> {{ $presensi['hadir'] }} hadir</span>
+                                    <span><i class="bi bi-circle-fill text-danger" style="font-size: 0.5rem;"></i> {{ $presensi['absen'] }} absen</span>
+                                    <span><i class="bi bi-circle-fill text-secondary" style="font-size: 0.5rem;"></i> {{ $presensi['menunggu'] }} menunggu</span>
+                                </div>
+                                <div class="alert alert-primary py-2 px-3 d-flex align-items-center gap-2 mb-0"
+                                    style="background-color: #ebf3ff; border: none; border-radius: 10px; font-size: 0.8rem; color: #1d4ed8;">
+                                    <i class="bi bi-info-circle"></i>
+                                    <span>Notifikasi: Presensi kelas otomatis terupdate</span>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-lg-7">
+                                <div class="fw-bold text-dark mb-2" style="font-size: 0.88rem;">Menunggu persetujuan</div>
+                                <div class="box-scroll pe-1" style="max-height: 300px;">
+                                @forelse ($rescheduleList as $res)
+                                    <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="avatar-circle">{{ $res->inisial ?? 'RS' }}</div>
+                                            <div style="line-height: 1.2;">
+                                                <div class="fw-semibold text-dark" style="font-size: 0.84rem;">{{ $res->nama_siswa }}</div>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ $res->jadwal_lama }} &rarr; {{ $res->jadwal_baru }} · {{ $res->kelas }}</small>
+                                            </div>
+                                        </div>
+                                        <form action="{{ route('admin.reschedule.approve', $res->id) }}" method="POST" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.72rem;" title="Setujui">
+                                                Setujui
+                                            </button>
+                                        </form>
+                                    </div>
+                                @empty
+                                    <div class="text-center text-muted py-4 rounded-3 bg-light" style="font-size: 0.82rem;">
+                                        Tidak ada pengajuan reschedule pending.
+                                    </div>
+                                @endforelse
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: PENGUMUMAN LEMBAGA (B-23) ================= -->
+                <section id="tabelPengumuman" class="admin-section mt-4 pt-2 mb-5">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-danger-subtle text-danger">
+                                    <i class="bi bi-megaphone-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Pengumuman Lembaga</h5>
+                                    <small class="text-muted">Kelola draf, jadwal tayang, dan publikasi pengumuman resmi (B-23).</small>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                                onclick="openModalPengumumanAdmin()" style="font-size: 0.78rem;">
+                                <i class="bi bi-plus-lg me-1"></i>Buat Pengumuman
+                            </button>
+                        </div>
+
+                        <div class="box-scroll pe-1">
+                            @forelse ($pengumumanList as $item)
+                                @php
+                                    $itemStatus = $item->status ?? 'Publikasi';
+                                    $itemAudiens = $item->target_audiens ?? 'Semua';
+                                    $itemTanggalTayang = $item->tanggal_tayang ? \Illuminate\Support\Carbon::parse($item->tanggal_tayang)->format('Y-m-d') : now()->format('Y-m-d');
+                                    $itemPayload = [
+                                        'id' => $item->id,
+                                        'judul' => $item->judul,
+                                        'konten' => $item->konten,
+                                        'gambar' => $item->gambar ?? null,
+                                        'kategori' => $item->kategori ?? 'Umum',
+                                        'is_penting' => (bool) ($item->is_penting ?? false),
+                                        'tanggal_tayang' => $itemTanggalTayang,
+                                        'target_audiens' => $itemAudiens,
+                                        'status' => $itemStatus,
+                                    ];
+                                @endphp
+                                <div class="py-3 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                                        <div class="d-flex align-items-center flex-wrap gap-1">
+                                            @if ($item->is_penting)
+                                                <span class="badge bg-primary px-2 py-1" style="font-size: 0.68rem;">
+                                                    <i class="bi bi-pin-angle-fill me-1"></i>{{ $item->kategori }}
+                                                </span>
+                                            @else
+                                                <span class="badge bg-secondary px-2 py-1" style="font-size: 0.68rem;">{{ $item->kategori }}</span>
+                                            @endif
+                                            <span class="badge {{ $itemStatus === 'Publikasi' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }} px-2 py-1"
+                                                style="font-size: 0.66rem;">{{ $itemStatus }}</span>
+                                            <span class="badge bg-light text-dark border px-2 py-1" style="font-size: 0.66rem;">{{ str_replace('_', ' ', $itemAudiens) }}</span>
+                                            <small class="text-muted ms-1" style="font-size: 0.72rem;">{{ $item->tanggal ?? $itemTanggalTayang }}</small>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                            <form method="POST" action="{{ route('admin.pengumuman.status', $item->id) }}" class="d-inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="{{ $itemStatus === 'Publikasi' ? 'Draft' : 'Publikasi' }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.7rem;"
+                                                    title="{{ $itemStatus === 'Publikasi' ? 'Jadikan Draft' : 'Publikasikan' }}">
+                                                    @if ($itemStatus === 'Publikasi')
+                                                        <i class="bi bi-eye-slash me-1"></i>Jadikan Draft
+                                                    @else
+                                                        <i class="bi bi-send-check me-1"></i>Terbitkan
+                                                    @endif
+                                                </button>
+                                            </form>
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.7rem;"
+                                                onclick='openModalPengumumanAdmin(@json($itemPayload))'>
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <form method="POST" action="{{ route('admin.pengumuman.destroy', $item->id) }}"
+                                                class="d-inline" onsubmit="return confirm('Hapus pengumuman ini?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.7rem;" title="Hapus Pengumuman">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-start gap-3">
+                                        @if (! empty($item->gambar))
+                                            <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}"
+                                                class="rounded-3 border flex-shrink-0" style="width: 72px; height: 56px; object-fit: cover;">
+                                        @endif
+                                        <div class="min-w-0">
+                                            <h6 class="fw-bold mb-1 text-dark" style="font-size: 0.88rem;">{{ $item->judul }}</h6>
+                                            <p class="text-muted mb-0" style="font-size: 0.78rem;">{{ $item->konten }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center text-muted py-4 rounded-3 bg-light" style="font-size: 0.82rem;">
+                                    Belum ada pengumuman baru.
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
 
             </div>
         </main>
+    </div>
+
+    <!-- ================= MODAL: AKTIVASI / KELOLA PAKET (SINGLE-PAGE) ================= -->
+    <div class="modal fade" id="modalAktivasiPaketAdmin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Aktivasi &amp; Kelola Paket Belajar</h5>
+                        <small class="text-muted">Atur program, tipe paket, kuota otomatis, dan status pembayaran tanpa pindah halaman.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ route('admin.keluarga.aktivasi-paket') }}">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="admin">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Pilih Siswa <span class="text-danger">*</span></label>
+                            <select name="id_siswa" id="aktIdSiswa" class="form-select form-select-sm rounded-3" required>
+                                <option value="">-- Pilih Siswa --</option>
+                                @foreach (($direktoriSiswaList ?? collect()) as $optS)
+                                    <option value="{{ $optS->id_siswa }}">{{ $optS->nama_lengkap }} ({{ $optS->jenjang }} · {{ $optS->status_paket }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Program Kelas <span class="text-danger">*</span></label>
+                                <select name="program" id="aktProgram" class="form-select form-select-sm rounded-3" required>
+                                    <option value="Junior Robotics">Junior Robotics</option>
+                                    <option value="Robotic Scratch">Robotic Scratch</option>
+                                    <option value="Python for Kids">Python for Kids</option>
+                                    <option value="Arduino Explorer">Arduino Explorer</option>
+                                    <option value="AI Builder">AI Builder</option>
+                                    <option value="IoT Smart Home">IoT Smart Home</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Jenis Paket <span class="text-danger">*</span></label>
+                                <select name="jenis_paket" id="aktJenisPaket" class="form-select form-select-sm rounded-3" required
+                                    onchange="document.getElementById('aktTotalSesi').value = this.value.includes('Semester') ? 12 : 4;">
+                                    <option value="Bulanan">Bulanan (4 sesi)</option>
+                                    <option value="Semester" selected>Semester (12 sesi)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-semibold">Kuota Sesi (Otomatis)</label>
+                                <input type="number" name="total_sesi" id="aktTotalSesi" class="form-control form-control-sm rounded-3 bg-light fw-bold" value="12" readonly required>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label small fw-semibold">Status Pembayaran <span class="text-danger">*</span></label>
+                                <select name="status_pembayaran" class="form-select form-select-sm rounded-3" required>
+                                    <option value="Lunas">Lunas (Langsung Aktif)</option>
+                                    <option value="Belum Bayar">Belum Bayar (Menunggu Aktivasi)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Catatan (Opsional)</label>
+                            <input type="text" name="catatan" class="form-control form-control-sm rounded-3" placeholder="Contoh: Transfer BCA / Paket perpanjangan">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan &amp; Aktivasi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: EDIT KONTAK & ALAMAT KELUARGA (SINGLE-PAGE) ================= -->
+    <div class="modal fade" id="modalEditKontakAdmin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Edit Kontak &amp; Alamat Keluarga</h5>
+                        <small class="text-muted">Perbarui nomor WhatsApp wali utama dan alamat domisili.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formEditKontakAdmin" action="#">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="admin">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Keluarga</label>
+                            <input type="text" name="nama_keluarga" id="editKontakNamaKeluarga" class="form-control form-control-sm rounded-3">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">No. WhatsApp Wali Utama <span class="text-danger">*</span></label>
+                            <input type="text" name="nomor_whatsapp" id="editKontakWa" class="form-control form-control-sm rounded-3" placeholder="08... / +62..." required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Alamat Domisili <span class="text-danger">*</span></label>
+                            <textarea name="alamat_domisili" id="editKontakAlamat" rows="2" class="form-control form-control-sm rounded-3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-warning text-dark rounded-3 px-4 fw-semibold">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH TUTOR (SINGLE-PAGE) ================= -->
+    <div class="modal fade" id="modalTambahTutorQuick" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Tambah Akun Tutor Baru</h5>
+                        <small class="text-muted">Daftarkan tutor pengajar baru langsung dari dashboard admin.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ route('admin.tutor.store') }}">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="admin">
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nama Lengkap &amp; Gelar</label>
+                                <input type="text" name="nama_gelar" class="form-control form-control-sm" placeholder="Contoh: Andi Wijaya, S.T." required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Email Login</label>
+                                <input type="email" name="email" class="form-control form-control-sm" placeholder="tutor@racer.id" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nomor WhatsApp</label>
+                                <input type="text" name="whatsapp" class="form-control form-control-sm" placeholder="081234567890" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Kata Sandi Sementara (min. 8 karakter)</label>
+                                <input type="password" name="kata_sandi_sementara" class="form-control form-control-sm" minlength="8" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Fokus Program Kursus</label>
+                                <select name="jenjang_modul" class="form-select form-select-sm" required>
+                                    <option value="Level 1: Building (TK/SD)">Level 1: Building (TK/SD)</option>
+                                    <option value="Level 2: Sensor (SD/SMP)">Level 2: Sensor (SD/SMP)</option>
+                                    <option value="Level 3: Controller (SMP/SMA)">Level 3: Controller (SMP/SMA)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Penempatan Cabang / Lab</label>
+                                <input type="text" name="penempatan" class="form-control form-control-sm" placeholder="Contoh: Lab A · Jakarta Pusat" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Tautan Meeting (Google Meet / Zoom)</label>
+                                <input type="url" name="tautan_meeting" class="form-control form-control-sm" placeholder="https://meet.google.com/..." required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success rounded-3 px-4 fw-semibold">Simpan Tutor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- ================= MODAL: BUAT JADWAL ================= -->
@@ -1332,6 +2230,24 @@
                                         class="text-muted fw-normal">(Opsional)</span></label>
                                 <input type="text" name="nisn" class="form-control rounded-3"
                                     placeholder="Nomor Induk Siswa Nasional">
+                            </div>
+
+                            <!-- Akun Login Portal Siswa (Username & PIN 6 Digit - B-14) -->
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Username Login Siswa
+                                    <span class="text-muted fw-normal">(Opsional)</span></label>
+                                <input type="text" name="username_siswa" id="inputUsernameSiswa"
+                                    class="form-control rounded-3" placeholder="Contoh: siswa.andi (Otomatis)">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">PIN Login Siswa (6 Digit Angka)
+                                    <span class="text-danger">*</span></label>
+                                <input type="text" name="pin_siswa" id="inputPinSiswa"
+                                    class="form-control rounded-3 font-monospace"
+                                    inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+                                    value="123456" placeholder="Contoh: 123456" required
+                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);">
+                                <small class="text-muted" style="font-size: 0.72rem;">Tepat 6 digit angka (0–9) untuk login di portal Siswa.</small>
                             </div>
 
                             <!-- Komponen Pemilih Tipe Paket & Pengisian Kuota Otomatis -->
@@ -2485,6 +3401,404 @@
                 window.location.reload();
             }
         });
+
+        function openModalAktivasiPaketAdmin(idSiswa, program) {
+            const selSiswa = document.getElementById('aktIdSiswa');
+            const selProg = document.getElementById('aktProgram');
+            if (selSiswa && idSiswa) selSiswa.value = String(idSiswa);
+            if (selProg && program) {
+                for (const opt of selProg.options) {
+                    if (opt.value.toLowerCase() === String(program).toLowerCase()) {
+                        selProg.value = opt.value;
+                        break;
+                    }
+                }
+            }
+            const modalEl = document.getElementById('modalAktivasiPaketAdmin');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.bootstrap && bootstrap.Dropdown) {
+                document.querySelectorAll('.dropdown-table-fixed').forEach(function (el) {
+                    new bootstrap.Dropdown(el, {
+                        popperConfig: {
+                            strategy: 'fixed'
+                        }
+                    });
+                });
+            }
+        });
+
+        function openModalEditKontakAdmin(idKeluarga, namaKeluarga, wa, alamat) {
+            const form = document.getElementById('formEditKontakAdmin');
+            if (form) form.action = '/admin/keluarga/' + idKeluarga + '/update-kontak-domisili';
+            const n = document.getElementById('editKontakNamaKeluarga');
+            const w = document.getElementById('editKontakWa');
+            const a = document.getElementById('editKontakAlamat');
+            if (n) n.value = namaKeluarga || '';
+            if (w) w.value = wa || '';
+            if (a) a.value = alamat || '';
+            const modalEl = document.getElementById('modalEditKontakAdmin');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        // ================= SINGLE-PAGE SCROLLSPY & LIVE DIREKTORI FILTER =================
+        (function () {
+            const navLinks = Array.from(document.querySelectorAll('#adminSidebarNav .nav-link-custom[data-section]'));
+            const sections = navLinks
+                .map(link => document.getElementById(link.getAttribute('data-section')))
+                .filter(Boolean);
+
+            function setActiveNav(sectionId) {
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('data-section') === sectionId);
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    const targetId = this.getAttribute('data-section');
+                    const targetEl = document.getElementById(targetId);
+                    if (!targetEl) return;
+
+                    e.preventDefault();
+                    setActiveNav(targetId);
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (history.replaceState) {
+                        history.replaceState(null, '', '#' + targetId);
+                    }
+                    const sidebarEl = document.querySelector('.sidebar');
+                    if (sidebarEl && sidebarEl.classList.contains('show')) {
+                        sidebarEl.classList.remove('show');
+                    }
+                });
+            });
+
+            if ('IntersectionObserver' in window && sections.length > 0) {
+                const observer = new IntersectionObserver(entries => {
+                    const visible = entries
+                        .filter(entry => entry.isIntersecting)
+                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+                    if (visible.length > 0) {
+                        setActiveNav(visible[0].target.id);
+                    }
+                }, { rootMargin: '-20% 0px -65% 0px', threshold: [0.05, 0.2, 0.5] });
+
+                sections.forEach(sec => observer.observe(sec));
+            }
+
+            // Helper pagination per tabel (client-side, sinkron dengan search & filter)
+            function buildPageNumbers(current, total) {
+                if (total <= 7) {
+                    return Array.from({ length: total }, (_, i) => i + 1);
+                }
+                const pages = [1];
+                if (current > 3) pages.push('...');
+                const start = Math.max(2, current - 1);
+                const end = Math.min(total - 1, current + 1);
+                for (let i = start; i <= end; i++) pages.push(i);
+                if (current < total - 2) pages.push('...');
+                pages.push(total);
+                return pages;
+            }
+
+            function createTablePaginator(table, options) {
+                const tbody = table ? table.querySelector('tbody') : null;
+                if (!tbody) return { refresh() {} };
+
+                const dataRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+                    if (tr.classList.contains('global-search-empty')) return false;
+                    if (options.rowSelector && !tr.matches(options.rowSelector)) return false;
+                    return !tr.querySelector('td[colspan]');
+                });
+
+                const state = {
+                    page: 1,
+                    pageSize: parseInt(table.getAttribute('data-page-size') || '10', 10),
+                    label: table.getAttribute('data-page-label') || 'data',
+                };
+
+                const wrapper = table.closest('.table-responsive') || table;
+                const pager = document.createElement('div');
+                pager.className = 'table-pager d-none';
+                pager.innerHTML = `
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <span class="pager-info">Menampilkan 0 data</span>
+                        <label class="d-inline-flex align-items-center gap-1 mb-0 text-muted">
+                            <span>Tampilkan</span>
+                            <select class="table-pager-select pager-size">
+                                <option value="5">5</option>
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                            <span>/ hal</span>
+                        </label>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 pager-buttons"></div>
+                `;
+                wrapper.insertAdjacentElement('afterend', pager);
+
+                const infoEl = pager.querySelector('.pager-info');
+                const sizeEl = pager.querySelector('.pager-size');
+                const btnsEl = pager.querySelector('.pager-buttons');
+                if (sizeEl) {
+                    const hasOpt = Array.from(sizeEl.options).some(o => Number(o.value) === state.pageSize);
+                    if (!hasOpt) {
+                        const opt = document.createElement('option');
+                        opt.value = String(state.pageSize);
+                        opt.textContent = String(state.pageSize);
+                        sizeEl.appendChild(opt);
+                    }
+                    sizeEl.value = String(state.pageSize);
+                    sizeEl.addEventListener('change', function () {
+                        state.pageSize = parseInt(this.value, 10) || 10;
+                        state.page = 1;
+                        render(false);
+                    });
+                }
+
+                function render(resetPage) {
+                    if (resetPage) state.page = 1;
+
+                    if (dataRows.length === 0) {
+                        pager.classList.add('d-none');
+                        if (typeof options.onUpdate === 'function') options.onUpdate(0, 0, '');
+                        return;
+                    }
+
+                    const query = typeof options.getQuery === 'function' ? options.getQuery() : '';
+                    const matched = dataRows.filter(tr => options.matchRow(tr, query));
+                    const totalMatched = matched.length;
+                    const totalPages = Math.max(1, Math.ceil(totalMatched / state.pageSize));
+                    if (state.page > totalPages) state.page = totalPages;
+                    if (state.page < 1) state.page = 1;
+
+                    const startIdx = (state.page - 1) * state.pageSize;
+                    const endIdx = Math.min(startIdx + state.pageSize, totalMatched);
+                    const pageSet = new Set(matched.slice(startIdx, endIdx));
+
+                    dataRows.forEach(tr => {
+                        tr.classList.toggle('d-none', !pageSet.has(tr));
+                    });
+
+                    // Baris kosong saat pencarian/filter tidak menemukan hasil
+                    let emptyMsg = options.emptyRow || tbody.querySelector('tr.global-search-empty');
+                    if (totalMatched === 0) {
+                        if (!emptyMsg) {
+                            const colCount = table.querySelectorAll('thead th').length || 1;
+                            emptyMsg = document.createElement('tr');
+                            emptyMsg.className = 'global-search-empty';
+                            emptyMsg.innerHTML = `<td colspan="${colCount}" class="text-center text-muted py-4">Tidak ada data yang cocok dengan pencarian.</td>`;
+                            tbody.appendChild(emptyMsg);
+                        }
+                        emptyMsg.classList.remove('d-none');
+                    } else if (emptyMsg) {
+                        emptyMsg.classList.add('d-none');
+                    }
+
+                    // Update info & tombol halaman
+                    pager.classList.remove('d-none');
+                    if (infoEl) {
+                        infoEl.textContent = totalMatched === 0
+                            ? `Menampilkan 0 dari ${dataRows.length} ${state.label}`
+                            : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalMatched} ${state.label}`;
+                    }
+
+                    if (btnsEl) {
+                        btnsEl.innerHTML = '';
+                        const addBtn = (label, targetPage, disabled, active) => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'table-pager-btn' + (active ? ' active' : '');
+                            btn.textContent = label;
+                            btn.disabled = !!disabled;
+                            if (!disabled && !active && typeof targetPage === 'number') {
+                                btn.addEventListener('click', function () {
+                                    state.page = targetPage;
+                                    render(false);
+                                });
+                            }
+                            btnsEl.appendChild(btn);
+                        };
+
+                        addBtn('‹', state.page - 1, state.page <= 1 || totalMatched === 0, false);
+                        buildPageNumbers(state.page, totalPages).forEach(num => {
+                            if (num === '...') {
+                                const span = document.createElement('span');
+                                span.className = 'px-1 text-muted';
+                                span.textContent = '…';
+                                btnsEl.appendChild(span);
+                            } else {
+                                addBtn(String(num), num, totalMatched === 0, num === state.page);
+                            }
+                        });
+                        addBtn('›', state.page + 1, state.page >= totalPages || totalMatched === 0, false);
+                    }
+
+                    if (typeof options.onUpdate === 'function') options.onUpdate(totalMatched, dataRows.length, query);
+                }
+
+                render(false);
+                return { refresh: render };
+            }
+
+            // Live search, filter & pagination untuk section Direktori Siswa (tanpa reload)
+            const qInput = document.getElementById('dirSearchInput');
+            const jSelect = document.getElementById('dirFilterJenjang');
+            const pSelect = document.getElementById('dirFilterProgram');
+            const sSelect = document.getElementById('dirFilterStatus');
+            const resetBtn = document.getElementById('dirResetBtn');
+            const countBadge = document.getElementById('direktoriCountBadge');
+            const emptyRow = document.getElementById('direktoriEmptyRow');
+            const direktoriTable = document.getElementById('direktoriSiswaTable');
+
+            const direktoriPager = createTablePaginator(direktoriTable, {
+                rowSelector: 'tr.direktori-row',
+                emptyRow: emptyRow,
+                getQuery: () => (qInput ? qInput.value : '').trim().toLowerCase(),
+                matchRow: (row, q) => {
+                    const j = (jSelect ? jSelect.value : '').trim().toLowerCase();
+                    const p = (pSelect ? pSelect.value : '').trim().toLowerCase();
+                    const s = (sSelect ? sSelect.value : '').trim().toLowerCase();
+                    const matchQ = !q || (row.dataset.search || '').includes(q);
+                    const matchJ = !j || (row.dataset.jenjang || '') === j;
+                    const matchP = !p || (row.dataset.program || '').includes(p);
+                    const matchS = !s || (row.dataset.status || '') === s;
+                    return matchQ && matchJ && matchP && matchS;
+                },
+                onUpdate: (totalMatched) => {
+                    if (countBadge) countBadge.textContent = totalMatched + ' siswa';
+                },
+            });
+
+            function applyDirektoriFilter() {
+                direktoriPager.refresh(true);
+            }
+
+            [qInput, jSelect, pSelect, sSelect].forEach(el => {
+                if (!el) return;
+                el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', applyDirektoriFilter);
+            });
+
+            if (resetBtn) {
+                resetBtn.addEventListener('click', function () {
+                    if (qInput) qInput.value = '';
+                    if (jSelect) jSelect.value = '';
+                    if (pSelect) pSelect.value = '';
+                    if (sSelect) sSelect.value = '';
+                    applyDirektoriFilter();
+                });
+            }
+
+            // Sinkronkan tinggi sticky topbar & KPI bar secara dinamis
+            const topbarEl = document.querySelector('.top-navbar');
+            const kpiBarEl = document.querySelector('.kpi-sticky-bar');
+            function syncStickyOffsets() {
+                if (topbarEl) {
+                    document.documentElement.style.setProperty('--topbar-height', Math.ceil(topbarEl.getBoundingClientRect().height) + 'px');
+                }
+                if (kpiBarEl) {
+                    document.documentElement.style.setProperty('--kpi-bar-height', Math.ceil(kpiBarEl.getBoundingClientRect().height) + 'px');
+                }
+            }
+            syncStickyOffsets();
+            window.addEventListener('resize', syncStickyOffsets);
+            if ('ResizeObserver' in window) {
+                const ro = new ResizeObserver(syncStickyOffsets);
+                if (topbarEl) ro.observe(topbarEl);
+                if (kpiBarEl) ro.observe(kpiBarEl);
+            }
+
+            // Global live search & pagination di header sticky (semua tabel langsung tersaring tanpa reload)
+            const globalForm = document.getElementById('globalSearchForm');
+            const globalInput = document.getElementById('globalSearchInput');
+            const globalClear = document.getElementById('globalSearchClear');
+            const globalShortcut = document.getElementById('globalSearchShortcut');
+            const otherPagers = Array.from(document.querySelectorAll('table.table-custom'))
+                .filter(t => t.id !== 'direktoriSiswaTable')
+                .map(table => createTablePaginator(table, {
+                    getQuery: () => (globalInput ? globalInput.value : '').trim().toLowerCase(),
+                    matchRow: (tr, q) => !q || (tr.textContent || '').toLowerCase().includes(q),
+                }));
+
+            function updateSearchControls() {
+                const hasVal = !!(globalInput && globalInput.value.trim().length > 0);
+                if (globalClear) globalClear.classList.toggle('d-none', !hasVal);
+                if (globalShortcut) globalShortcut.classList.toggle('d-none', hasVal);
+            }
+
+            function applyGlobalSearch() {
+                updateSearchControls();
+
+                // Sinkronkan ke live search + pagination Direktori Siswa
+                if (qInput && qInput.value !== (globalInput ? globalInput.value : '')) {
+                    qInput.value = globalInput ? globalInput.value : '';
+                    direktoriPager.refresh(true);
+                }
+
+                // Filter + reset halaman ke 1 di semua tabel operasional lainnya
+                otherPagers.forEach(p => p.refresh(true));
+            }
+
+            if (globalInput) {
+                globalInput.addEventListener('input', applyGlobalSearch);
+                if (globalInput.value.trim() !== '') {
+                    applyGlobalSearch();
+                } else {
+                    updateSearchControls();
+                }
+            }
+
+            if (globalForm) {
+                globalForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    applyGlobalSearch();
+                    if (globalInput) globalInput.blur();
+                });
+            }
+
+            if (globalClear) {
+                globalClear.addEventListener('click', function () {
+                    const hasServerQ = new URLSearchParams(window.location.search).has('q');
+                    if (hasServerQ) {
+                        window.location.href = '{{ route('admin') }}';
+                        return;
+                    }
+                    if (globalInput) {
+                        globalInput.value = '';
+                        globalInput.focus();
+                    }
+                    applyGlobalSearch();
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    if (globalInput) {
+                        globalInput.focus();
+                        globalInput.select();
+                    }
+                } else if (e.key === 'Escape' && document.activeElement === globalInput) {
+                    if (globalInput.value !== '') {
+                        const hasServerQ = new URLSearchParams(window.location.search).has('q');
+                        if (hasServerQ) {
+                            window.location.href = '{{ route('admin') }}';
+                            return;
+                        }
+                        globalInput.value = '';
+                        applyGlobalSearch();
+                    }
+                    globalInput.blur();
+                }
+            });
+        })();
 
         @if ($errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
             document.addEventListener('DOMContentLoaded', function () {

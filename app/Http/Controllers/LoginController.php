@@ -63,7 +63,7 @@ class LoginController extends Controller
 
         $siswaList = collect();
         if (Schema::hasTable('siswa') && Schema::hasTable('pengguna')) {
-            $this->ensureSampleSiswaExist();
+            // Auto-seed dinonaktifkan agar database yang dikosongkan tetap benar-benar kosong
             $siswaList = DB::table('siswa')
                 ->join('pengguna', 'siswa.id_pengguna', '=', 'pengguna.id_pengguna')
                 ->where('pengguna.role', 'Siswa')
@@ -177,9 +177,7 @@ class LoginController extends Controller
             ]);
         }
 
-        // Pastikan akun contoh Primary Parent & Secondary Parent tersedia
-        $this->ensureSampleParentsExist();
-        $this->ensureSampleSiswaExist();
+        // Auto-seed dinonaktifkan agar database yang dikosongkan tetap benar-benar kosong
 
         // 1. Periksa autentikasi di tabel pengguna (multi-role: Admin, Tutor, Orang_Tua, Siswa)
         $cleanUsername = ltrim($loginInput, '@');
@@ -197,7 +195,7 @@ class LoginController extends Controller
             }
 
             // 1.b Cocokkan dengan username Tutor (dengan atau tanpa @)
-            if (Schema::hasTable('tutor')) {
+            if (Schema::hasTable('tutor') && Schema::hasColumn('tutor', 'username')) {
                 $tutors = DB::table('tutor')
                     ->where('username', $loginInput)
                     ->orWhere('username', '@' . $cleanUsername)
@@ -886,9 +884,7 @@ class LoginController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
-            $this->ensureSampleSiswaExist();
-        }
+        // Auto-seed dinonaktifkan agar data contoh tidak muncul kembali setelah dihapus
 
         $idPengguna = session('id_pengguna');
         if (!$idPengguna && Schema::hasTable('pengguna')) {

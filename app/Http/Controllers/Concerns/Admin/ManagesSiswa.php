@@ -317,4 +317,144 @@ trait ManagesSiswa
         return back()->with('error', 'Siswa tidak ditemukan.');
     }
 
+    /**
+     * B-16: Direktori Data Induk Siswa dengan filter (jenjang, program, status paket) & pencarian nama/keluarga.
+     * GET /admin/siswa | GET /admin/direktori-siswa | GET /api/admin/siswa | GET /api/admin/siswa/direktori
+     */
+    public function direktoriSiswa(Request $request): \Illuminate\View\View|JsonResponse
+    {
+        if (!Schema::hasTable('siswa')) {
+            $this->ensureTablesExist();
+        }
+
+        $search = trim((string) $request->input('q', ''));
+        $filterJenjang = trim((string) $request->input('jenjang', ''));
+        $filterProgram = trim((string) $request->input('program', ''));
+        $filterStatusPaket = trim((string) $request->input('status_paket', ''));
+
+        $query = Siswa::query()->orderBy('id_siswa', 'desc');
+
+        $hasKeluargaTable = Schema::hasTable('akun_keluarga');
+        $matchingKeluargaIds = [];
+        if ($search !== '' && $hasKeluargaTable) {
+            $matchingKeluargaIds = DB::table('akun_keluarga')
+                ->where('nama_keluarga', 'like', '%' . $search . '%')
+                ->pluck('id_keluarga')
+                ->all();
+        }
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like, $matchingKeluargaIds) {
+                $q->where('nama_lengkap', 'like', $like)
+                    ->orWhere('nama_panggilan', 'like', $like)
+                    ->orWhere('nama', 'like', $like)
+                    ->orWhere('nisn', 'like', $like)
+                    ->orWhere('nama_wali', 'like', $like);
+
+                if (!empty($matchingKeluargaIds)) {
+                    $q->orWhereIn('id_keluarga', $matchingKeluargaIds);
+                }
+            });
+        }
+
+        if ($filterJenjang !== '') {
+            $query->where('jenjang', $filterJenjang);
+        }
+
+        if ($filterProgram !== '') {
+            $query->where(function ($q) use ($filterProgram) {
+                $q->where('program', $filterProgram)
+                    ->orWhere('paket_belajar', 'like', '%' . $filterProgram . '%');
+            });
+        }
+
+        if ($filterStatusPaket !== '') {
+            $query->where('status_paket', $filterStatusPaket);
+        }
+
+        $siswaModels = $query->get();
+
+        // Batch fetch keluarga & wali (Primary Parent) untuk menghindari N+1
+        $keluargaIds = $siswaModels->pluck('id_keluarga')->filter()->unique()->values()->all();
+        $keluargaMap = ($hasKeluargaTable && !empty($keluargaIds))
+            ? DB::table('akun_keluarga')->whereIn('id_keluarga', $keluargaIds)->get()->keyBy('id_keluarga')
+            : collect();
+
+        $waliMap = (Schema::hasTable('orang_tua') && !empty($keluargaIds))
+            ? DB::table('orang_tua')
+                ->whereIn('id_keluarga', $keluargaIds)
+                ->orderByRaw("CASE WHEN jenis_wali = 'Primary_Parent' THEN 0 ELSE 1 END")
+                ->get()
+                ->groupBy('id_keluarga')
+                ->map(fn ($group) => $group->first())
+            : collect();
+
+        $siswaList = $siswaModels->map(function (Siswa $s) use ($keluargaMap, $waliMap): object {
+            $keluarga = $keluargaMap->get($s->id_keluarga);
+            $wali = $waliMap->get($s->id_keluarga);
+            $totalSesi = (int) ($s->total_sesi ?? 0);
+            $sesiTerpakai = (int) ($s->sesi_terpakai ?? 0);
+            $sisaKuota = max(0, $totalSesi - $sesiTerpakai);
+
+            return (object) [
+                'id_siswa' => $s->id_siswa,
+                'id_keluarga' => $s->id_keluarga,
+                'nisn' => $s->nisn ?: '-',
+                'nama_lengkap' => $s->nama_lengkap ?: ($s->nama ?: '-'),
+                'nama_panggilan' => $s->nama_panggilan ?: '-',
+                'jenjang' => $s->jenjang ?: '-',
+                'kelas' => $s->kelas ?: '-',
+                'nama_keluarga' => $keluarga->nama_keluarga ?? '-',
+                'nama_wali' => $wali->nama_lengkap ?? ($s->nama_wali ?: '-'),
+                'nomor_whatsapp' => $wali->nomor_whatsapp ?? '-',
+                'program' => $s->program ?: '-',
+                'paket_belajar' => $s->paket_belajar ?: '-',
+                'total_sesi' => $totalSesi,
+                'sesi_terpakai' => $sesiTerpakai,
+                'sisa_kuota' => $sisaKuota,
+                'status_paket' => $s->status_paket ?: 'Belum Aktif',
+                'status_siswa' => $s->status_siswa ?: 'Aktif',
+                'status_pembayaran' => $s->status_pembayaran ?: 'Belum Bayar',
+            ];
+        });
+
+        // Pilihan dropdown filter dari data existing + opsi default
+        $allSiswa = Siswa::query()->select(['jenjang', 'program', 'status_paket'])->get();
+        $daftarJenjang = collect(['TK', 'SD', 'SMP'])
+            ->merge($allSiswa->pluck('jenjang')->filter())
+            ->unique()->values();
+        $daftarProgram = collect(['Junior Robotics', 'Robotic Scratch', 'Python for Kids', 'Arduino Explorer', 'AI Builder', 'IoT Smart Home'])
+            ->merge($allSiswa->pluck('program')->filter())
+            ->unique()->sort()->values();
+        $daftarStatusPaket = collect(['Aktif', 'Menunggu Aktivasi', 'Selesai', 'Belum Bayar', 'Belum Aktif'])
+            ->merge($allSiswa->pluck('status_paket')->filter())
+            ->unique()->values();
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'total' => $siswaList->count(),
+                'filters' => [
+                    'q' => $search,
+                    'jenjang' => $filterJenjang,
+                    'program' => $filterProgram,
+                    'status_paket' => $filterStatusPaket,
+                ],
+                'data' => $siswaList->values(),
+            ]);
+        }
+
+        return view('admin-direktori-siswa', compact(
+            'siswaList',
+            'search',
+            'filterJenjang',
+            'filterProgram',
+            'filterStatusPaket',
+            'daftarJenjang',
+            'daftarProgram',
+            'daftarStatusPaket'
+        ));
+    }
+
 }

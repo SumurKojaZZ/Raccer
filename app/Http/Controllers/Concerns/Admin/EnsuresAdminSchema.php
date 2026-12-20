@@ -271,43 +271,12 @@ trait EnsuresAdminSchema
                             ->update([
                                 'nama' => $row->nama_lengkap ?? $row->nama_panggilan ?? 'Siswa',
                                 'nama_wali' => $row->nama_wali ?: $waliText,
-                                'paket_belajar' => $row->paket_belajar ?: 'Gold Â· 8 sesi',
+                                'paket_belajar' => $row->paket_belajar ?: 'Gold · 8 sesi',
                                 'total_sesi' => $row->total_sesi ?? 8,
                                 'sesi_terpakai' => $row->sesi_terpakai ?? 0,
                                 'status_paket' => $row->status_paket ?: 'Aktif',
                             ]);
                     }
-
-                    // Sinkronkan data awal sesuai wireframe penugasan
-                    DB::table('siswa')
-                        ->where(function ($q) {
-                            $q->where('nama', 'like', '%Alya%')
-                              ->orWhere('nama_lengkap', 'like', '%Alya%');
-                        })
-                        ->update([
-                            'status_pembayaran' => 'Belum Bayar',
-                            'paket_belajar' => 'Semester â€¢ Junior Robotics (12 Sesi)',
-                            'program' => 'Junior Robotics',
-                            'jenis_paket' => 'Semester',
-                            'total_sesi' => 12,
-                            'sesi_terpakai' => 0,
-                            'status_paket' => 'Aktif',
-                        ]);
-
-                    DB::table('siswa')
-                        ->where(function ($q) {
-                            $q->where('nama', 'like', '%Bima%')
-                              ->orWhere('nama_lengkap', 'like', '%Bima%');
-                        })
-                        ->update([
-                            'status_pembayaran' => 'Lunas',
-                            'paket_belajar' => 'Bulanan â€¢ Python for Kids (4 Sesi)',
-                            'program' => 'Python for Kids',
-                            'jenis_paket' => 'Bulanan',
-                            'total_sesi' => 4,
-                            'sesi_terpakai' => 0,
-                            'status_paket' => 'Aktif',
-                        ]);
                 } catch (\Throwable $e) {
                 }
             }
@@ -510,146 +479,7 @@ trait EnsuresAdminSchema
                 }
             }
 
-            // Seed data awal Tutor jika belum ada data Budi, Dina, Rizky
-            try {
-                // 1. TTR-001 (Budi Santoso) - update tutor 1 yang ada atau buat baru
-                // 1. TTR-001 (Budi Santoso) - buat atau isi jika belum ada
-                if (!Tutor::where('kode_tutor', 'TTR-001')->orWhere('nama_lengkap', 'like', '%Budi Santoso%')->exists()) {
-                    $tutor1 = Tutor::find(1);
-                    if ($tutor1) {
-                        $tutor1->update([
-                            'kode_tutor' => 'TTR-001',
-                            'nama_lengkap' => 'Budi Santoso, S.T.',
-                            'nama_gelar' => 'Budi Santoso, S.T.',
-                            'nama_panggilan' => 'Kak Budi',
-                            'nomor_whatsapp' => '0812-3456-7890',
-                            'whatsapp' => '0812-3456-7890',
-                            'email' => 'budi.santoso@racer.id',
-                            'username' => '@budi.santoso',
-                            'spesialisasi' => 'SD',
-                            'jenjang_modul' => 'Level 1: Building (TK/SD)',
-                            'penempatan' => 'Lab A â€¢ Jakarta Pusat',
-                            'tautan_meeting' => 'https://meet.google.com/rcr-budi',
-                            'max_kelas_minggu' => '10 Sesi Kelas / Minggu',
-                            'preferensi_mengajar' => 'Pagi + Siang Hari',
-                            'status' => 'Aktif',
-                        ]);
-                    } else {
-                    $idPenggunaBudi = null;
-                    if (Schema::hasTable('pengguna')) {
-                        $idPenggunaBudi = DB::table('pengguna')->where('username', 'tutor.budi')->value('id_pengguna');
-                        if (!$idPenggunaBudi) {
-                            $idPenggunaBudi = DB::table('pengguna')->insertGetId([
-                                'username' => 'tutor.budi',
-                                'password_hash' => Hash::make('RacerTutor2026!'),
-                                'role' => 'Tutor',
-                                'status_aktif' => 1,
-                                'jumlah_gagal_login' => 0,
-                                'dibuat_pada' => now(),
-                            ]);
-                        }
-                    }
-
-                    Tutor::create([
-                        'id_pengguna' => $idPenggunaBudi,
-                        'kode_tutor' => 'TTR-001',
-                        'nama_lengkap' => 'Budi Santoso, S.T.',
-                        'nama_gelar' => 'Budi Santoso, S.T.',
-                        'nama_panggilan' => 'Kak Budi',
-                        'nomor_whatsapp' => '0812-3456-7890',
-                        'whatsapp' => '0812-3456-7890',
-                        'email' => 'budi.santoso@racer.id',
-                        'username' => '@budi.santoso',
-                        'spesialisasi' => 'SD',
-                        'jenjang_modul' => 'Level 1: Building (TK/SD)',
-                        'penempatan' => 'Lab A â€¢ Jakarta Pusat',
-                        'tautan_meeting' => 'https://meet.google.com/rcr-budi',
-                        'max_kelas_minggu' => '10 Sesi Kelas / Minggu',
-                        'preferensi_mengajar' => 'Pagi + Siang Hari',
-                        'status' => 'Aktif',
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-                }
-
-                // 2. TTR-002 (Dina Pratiwi)
-                if (!Tutor::where('kode_tutor', 'TTR-002')->orWhere('nama_lengkap', 'like', '%Dina Pratiwi%')->exists()) {
-                    $idPenggunaDina = null;
-                    if (Schema::hasTable('pengguna')) {
-                        $idPenggunaDina = DB::table('pengguna')->where('username', 'tutor.dina')->value('id_pengguna');
-                        if (!$idPenggunaDina) {
-                            $idPenggunaDina = DB::table('pengguna')->insertGetId([
-                                'username' => 'tutor.dina',
-                                'password_hash' => Hash::make('RacerTutor2026!'),
-                                'role' => 'Tutor',
-                                'status_aktif' => 1,
-                                'jumlah_gagal_login' => 0,
-                                'dibuat_pada' => now(),
-                            ]);
-                        }
-                    }
-
-                    Tutor::create([
-                        'id_pengguna' => $idPenggunaDina,
-                        'kode_tutor' => 'TTR-002',
-                        'nama_lengkap' => 'Dina Pratiwi, S.Kom.',
-                        'nama_gelar' => 'Dina Pratiwi, S.Kom.',
-                        'nama_panggilan' => 'Kak Dina',
-                        'nomor_whatsapp' => '0813-9876-5432',
-                        'whatsapp' => '0813-9876-5432',
-                        'email' => 'dina.pratiwi@racer.id',
-                        'username' => '@dina.pratiwi',
-                        'spesialisasi' => 'SD',
-                        'jenjang_modul' => 'Level 2: Sensor (SD/SMP)',
-                        'penempatan' => 'Daring â€¢ Google Meet',
-                        'tautan_meeting' => 'https://meet.google.com/rcr-dina',
-                        'max_kelas_minggu' => '8 Sesi Kelas / Minggu',
-                        'preferensi_mengajar' => 'Sore Hari (Daring)',
-                        'status' => 'Aktif',
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-
-                // 3. TTR-003 (Rizky Pratama)
-                if (!Tutor::where('kode_tutor', 'TTR-003')->orWhere('nama_lengkap', 'like', '%Rizky Pratama%')->exists()) {
-                    $idPenggunaRizky = null;
-                    if (Schema::hasTable('pengguna')) {
-                        $idPenggunaRizky = DB::table('pengguna')->where('username', 'tutor.rizky')->value('id_pengguna');
-                        if (!$idPenggunaRizky) {
-                            $idPenggunaRizky = DB::table('pengguna')->insertGetId([
-                                'username' => 'tutor.rizky',
-                                'password_hash' => Hash::make('RacerTutor2026!'),
-                                'role' => 'Tutor',
-                                'status_aktif' => 1,
-                                'jumlah_gagal_login' => 0,
-                                'dibuat_pada' => now(),
-                            ]);
-                        }
-                    }
-
-                    Tutor::create([
-                        'id_pengguna' => $idPenggunaRizky,
-                        'kode_tutor' => 'TTR-003',
-                        'nama_lengkap' => 'Rizky Pratama, M.T.',
-                        'nama_gelar' => 'Rizky Pratama, M.T.',
-                        'nama_panggilan' => 'Kak Rizky',
-                        'nomor_whatsapp' => '0819-2233-4455',
-                        'whatsapp' => '0819-2233-4455',
-                        'email' => 'rizky.pratama@racer.id',
-                        'username' => '@rizky.pratama',
-                        'spesialisasi' => 'SD',
-                        'jenjang_modul' => 'Level 3: Controller (SMP/SMA)',
-                        'penempatan' => 'Lab B â€¢ Jakarta Pusat',
-                        'tautan_meeting' => 'https://meet.google.com/rcr-rizky',
-                        'max_kelas_minggu' => '12 Sesi Kelas / Minggu',
-                        'preferensi_mengajar' => 'Akhir Pekan + Sore Hari',
-                        'status' => 'Aktif',
-                        'dibuat_pada' => now(),
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                // Abaikan jika terjadi kendala database
-            }
+            // Auto-seed Tutor dummy (Budi, Dina, Rizky) dinonaktifkan agar database yang dikosongkan tetap benar-benar kosong
         } catch (\Throwable $e) {
             // Lanjut jika terjadi kendala sementara
         }
