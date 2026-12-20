@@ -157,8 +157,31 @@ test('validation fails when tutor has nonaktif status', function () {
     // Request untuk inisialisasi tabel dan data tutor
     $this->actingAs($admin)->getJson('/api/admin/jadwal');
 
-    // Ubah status tutor menjadi Nonaktif
+    // Pastikan tersedia data tutor untuk skenario Nonaktif (auto-seed sudah dinonaktifkan)
     $tutor = \App\Models\Tutor::first();
+    if (!$tutor) {
+        $idPenggunaTutor = \Illuminate\Support\Facades\DB::table('pengguna')->insertGetId([
+            'username' => 'tutor.nonaktif',
+            'password_hash' => \Illuminate\Support\Facades\Hash::make('password123'),
+            'role' => 'Tutor',
+            'status_aktif' => 1,
+            'jumlah_gagal_login' => 0,
+            'dibuat_pada' => now(),
+        ]);
+        $tutor = \App\Models\Tutor::create([
+            'id_pengguna' => $idPenggunaTutor,
+            'kode_tutor' => 'TTR-901',
+            'nama_lengkap' => 'Kak Nonaktif',
+            'nama_gelar' => 'Kak Nonaktif',
+            'nama_panggilan' => 'Kak Nonaktif',
+            'nomor_whatsapp' => '081234567890',
+            'email' => 'nonaktif@racer.id',
+            'username' => '@nonaktif',
+            'spesialisasi' => 'SD',
+            'status' => 'Aktif',
+            'dibuat_pada' => now(),
+        ]);
+    }
     $tutor->update(['status' => 'Nonaktif']);
 
     $response = $this->actingAs($admin)->postJson('/api/admin/jadwal', [

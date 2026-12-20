@@ -75,33 +75,122 @@ trait ManagesAdminDashboardAndTutor
         }
         $paketPerhatian = $siswaQuery->orderBy('id_siswa', 'desc')->get();
 
-        // Hitung Metrik Statistik
-        $siswaAktifCount = Siswa::count() ?: 142;
+        // Hitung Metrik Statistik (murni dari database)
+        $siswaAktifCount = Siswa::where(function ($q) {
+            $q->where('status_siswa', 'Aktif')->orWhereNull('status_siswa');
+        })->count();
         $kelasHariIniCount = $jadwalHariIni->count();
         $kelasSelesai = $jadwalHariIni->where('status', 'Selesai')->count();
         $kelasBerlangsung = $jadwalHariIni->where('status', 'Berlangsung')->count();
         $kelasBerikutnya = $jadwalHariIni->where('status', 'Terjadwal')->count();
 
-        $tutorAktifCount = 12;
-        $tutorMengajarCount = $jadwalHariIni->pluck('tutor')->unique()->count() ?: 6;
+        $tutorAktifCount = Schema::hasTable('tutor') ? Tutor::where('status', 'Aktif')->count() : 0;
+        $tutorMengajarCount = $jadwalHariIni->pluck('tutor')->filter()->unique()->count();
 
         $paketHampirHabisList = app(KuotaPaketService::class)->getPaketHampirHabis(2, $search);
         $paketHampirHabisCount = $paketHampirHabisList->count();
 
-        // Presensi & Reschedule
+        // Presensi & Reschedule (murni dari database)
         $rescheduleList = Reschedule::where('status', 'Menunggu')->get();
+        $totalPresensi = 0;
+        $hadirPresensi = 0;
+        $absenPresensi = 0;
+        $menungguPresensi = 0;
+        if (Schema::hasTable('peserta_jadwal')) {
+            $totalPresensi = DB::table('peserta_jadwal')->count();
+            $hadirPresensi = DB::table('peserta_jadwal')->where('status_kehadiran', 'Hadir')->count();
+            $absenPresensi = DB::table('peserta_jadwal')->whereIn('status_kehadiran', ['Izin', 'Sakit', 'Hangus'])->count();
+            $menungguPresensi = DB::table('peserta_jadwal')->whereIn('status_kehadiran', ['Menunggu Konfirmasi', 'Terdaftar'])->count();
+        }
         $presensi = [
-            'total' => 36,
-            'hadir' => 12,
-            'absen' => 0,
-            'menunggu' => 24,
-            'persentase' => 33,
+            'total' => $totalPresensi,
+            'hadir' => $hadirPresensi,
+            'absen' => $absenPresensi,
+            'menunggu' => $menungguPresensi,
+            'persentase' => $totalPresensi > 0 ? (int) round(($hadirPresensi / $totalPresensi) * 100) : 0,
         ];
 
         // Pengumuman
         $pengumumanList = app(\App\Services\PengumumanService::class)->listUntukAdmin();
 
         $activeTutors = Tutor::where('status', 'Aktif')->orderBy('nama_lengkap')->get();
+
+        // Data tambahan untuk mode single-page dashboard (/admin#section...)
+        $hasKeluargaTable = Schema::hasTable('akun_keluarga');
+        $hasOrangTuaTable = Schema::hasTable('orang_tua');
+        $keluargaList = $hasKeluargaTable
+            ? AkunKeluarga::with(['orangTua'])->orderBy('id_keluarga', 'desc')->get()
+            : collect();
+        $totalKeluargaCount = $keluargaList->count();
+
+        $allSiswaModels = Schema::hasTable('siswa')
+            ? Siswa::orderBy('id_siswa', 'desc')->get()
+            : collect();
+
+        $keluargaMap = $keluargaList->keyBy('id_keluarga');
+        $waliMap = ($hasOrangTuaTable && $keluargaList->isNotEmpty())
+            ? DB::table('orang_tua')
+                ->whereIn('id_keluarga', $keluargaList->pluck('id_keluarga')->all())
+                ->orderByRaw("CASE WHEN jenis_wali = 'Primary_Parent' THEN 0 ELSE 1 END")
+                ->get()
+                ->groupBy('id_keluarga')
+                ->map(fn ($group) => $group->first())
+            : collect();
+
+        $siswaCountByKeluarga = $allSiswaModels->groupBy('id_keluarga')->map->count();
+
+        $direktoriSiswaList = $allSiswaModels->map(function (Siswa $s) use ($keluargaMap, $waliMap): object {
+            $keluarga = $keluargaMap->get($s->id_keluarga);
+            $wali = $waliMap->get($s->id_keluarga);
+            $totalSesi = (int) ($s->total_sesi ?? 0);
+            $sesiTerpakai = (int) ($s->sesi_terpakai ?? 0);
+
+            return (object) [
+                'id_siswa' => $s->id_siswa,
+                'id_keluarga' => $s->id_keluarga,
+                'nisn' => $s->nisn ?: '-',
+                'nama_lengkap' => $s->nama_lengkap ?: ($s->nama ?: '-'),
+                'nama_panggilan' => $s->nama_panggilan ?: '-',
+                'jenjang' => $s->jenjang ?: '-',
+                'kelas' => $s->kelas ?: '-',
+                'nama_keluarga' => $keluarga->nama_keluarga ?? '-',
+                'nama_wali' => $wali->nama_lengkap ?? ($s->nama_wali ?: '-'),
+                'nomor_whatsapp' => $wali->nomor_whatsapp ?? '-',
+                'program' => $s->program ?: '-',
+                'paket_belajar' => $s->paket_belajar ?: '-',
+                'total_sesi' => $totalSesi,
+                'sesi_terpakai' => $sesiTerpakai,
+                'sisa_kuota' => max(0, $totalSesi - $sesiTerpakai),
+                'status_paket' => $s->status_paket ?: 'Belum Aktif',
+                'status_pembayaran' => $s->status_pembayaran ?: 'Belum Bayar',
+                'status_siswa' => $s->status_siswa ?: 'Aktif',
+            ];
+        });
+
+        $daftarJenjangDirektori = collect(['TK', 'SD', 'SMP'])
+            ->merge($direktoriSiswaList->pluck('jenjang')->filter(fn ($v) => $v !== '-'))
+            ->unique()->values();
+        $daftarProgramDirektori = collect(['Junior Robotics', 'Robotic Scratch', 'Python for Kids', 'Arduino Explorer', 'AI Builder', 'IoT Smart Home'])
+            ->merge($direktoriSiswaList->pluck('program')->filter(fn ($v) => $v !== '-'))
+            ->unique()->sort()->values();
+        $daftarStatusPaketDirektori = collect(['Aktif', 'Menunggu Aktivasi', 'Selesai', 'Belum Bayar', 'Belum Aktif'])
+            ->merge($direktoriSiswaList->pluck('status_paket')->filter())
+            ->unique()->values();
+
+        $tutorList = Schema::hasTable('tutor')
+            ? Tutor::orderBy('id_tutor', 'desc')->get()
+            : collect();
+
+        $allJadwalList = Schema::hasTable('jadwal')
+            ? Jadwal::orderBy('tanggal', 'desc')->orderBy('waktu_mulai', 'asc')->get()
+            : collect();
+        $totalJadwalTerjadwal = $allJadwalList->where('status', 'Terjadwal')->count();
+        $totalJadwalBerlangsung = $allJadwalList->where('status', 'Berlangsung')->count();
+        $totalJadwalSelesai = $allJadwalList->where('status', 'Selesai')->count();
+
+        $riwayatRescheduleList = Schema::hasTable('reschedule')
+            ? Reschedule::orderBy('created_at', 'desc')->take(25)->get()
+            : collect();
 
         return view('admin', compact(
             'jadwalHariIni',
@@ -119,7 +208,21 @@ trait ManagesAdminDashboardAndTutor
             'presensi',
             'pengumumanList',
             'activeTutors',
-            'search'
+            'search',
+            'keluargaList',
+            'totalKeluargaCount',
+            'waliMap',
+            'siswaCountByKeluarga',
+            'direktoriSiswaList',
+            'daftarJenjangDirektori',
+            'daftarProgramDirektori',
+            'daftarStatusPaketDirektori',
+            'tutorList',
+            'allJadwalList',
+            'totalJadwalTerjadwal',
+            'totalJadwalBerlangsung',
+            'totalJadwalSelesai',
+            'riwayatRescheduleList'
         ));
     }
 
@@ -177,67 +280,6 @@ trait ManagesAdminDashboardAndTutor
         $fokus = $request->input('fokus', 'Semua Modul');
         $status = $request->input('status', 'Tutor Aktif');
 
-        // Data dummy fallback sesuai wireframe
-        $defaultTutors = collect([
-            (object)[
-                'id' => 1,
-                'id_tutor' => 1,
-                'kode_tutor' => 'TTR-001',
-                'nama_gelar' => 'Budi Santoso, S.T.',
-                'nama_lengkap' => 'Budi Santoso, S.T.',
-                'nama_panggilan' => 'Kak Budi',
-                'penempatan' => 'Lab A â€¢ Jakarta Pusat',
-                'whatsapp' => '0812-3456-7890',
-                'nomor_whatsapp' => '0812-3456-7890',
-                'email' => 'budi.santoso@racer.id',
-                'username' => '@budi.santoso',
-                'jenjang_modul' => 'Level 1: Building (TK/SD)',
-                'level_color' => 'primary',
-                'status' => 'Aktif',
-                'tautan_meeting' => 'https://meet.google.com/rcr-budi',
-                'max_kelas_minggu' => '10 Sesi Kelas / Minggu',
-                'preferensi_mengajar' => 'Pagi + Siang Hari',
-            ],
-            (object)[
-                'id' => 2,
-                'id_tutor' => 2,
-                'kode_tutor' => 'TTR-002',
-                'nama_gelar' => 'Dina Pratiwi, S.Kom.',
-                'nama_lengkap' => 'Dina Pratiwi, S.Kom.',
-                'nama_panggilan' => 'Kak Dina',
-                'penempatan' => 'Daring â€¢ Google Meet',
-                'whatsapp' => '0813-9876-5432',
-                'nomor_whatsapp' => '0813-9876-5432',
-                'email' => 'dina.pratiwi@racer.id',
-                'username' => '@dina.pratiwi',
-                'jenjang_modul' => 'Level 2: Sensor (SD/SMP)',
-                'level_color' => 'purple',
-                'status' => 'Aktif',
-                'tautan_meeting' => 'https://meet.google.com/rcr-dina',
-                'max_kelas_minggu' => '8 Sesi Kelas / Minggu',
-                'preferensi_mengajar' => 'Sore Hari (Daring)',
-            ],
-            (object)[
-                'id' => 3,
-                'id_tutor' => 3,
-                'kode_tutor' => 'TTR-003',
-                'nama_gelar' => 'Rizky Pratama, M.T.',
-                'nama_lengkap' => 'Rizky Pratama, M.T.',
-                'nama_panggilan' => 'Kak Rizky',
-                'penempatan' => 'Lab B â€¢ Jakarta Pusat',
-                'whatsapp' => '0819-2233-4455',
-                'nomor_whatsapp' => '0819-2233-4455',
-                'email' => 'rizky.pratama@racer.id',
-                'username' => '@rizky.pratama',
-                'jenjang_modul' => 'Level 3: Controller (SMP/SMA)',
-                'level_color' => 'success',
-                'status' => 'Aktif',
-                'tautan_meeting' => 'https://meet.google.com/rcr-rizky',
-                'max_kelas_minggu' => '12 Sesi Kelas / Minggu',
-                'preferensi_mengajar' => 'Akhir Pekan + Sore Hari',
-            ],
-        ]);
-
         try {
             $tutorQuery = Tutor::query();
 
@@ -266,24 +308,23 @@ trait ManagesAdminDashboardAndTutor
 
             $tutorList = $tutorQuery->orderBy('id_tutor', 'asc')->get();
 
-            // Jika masih kosong dan filter default, gunakan data wireframe
-            if ($tutorList->isEmpty() && empty($search) && ($fokus === 'Semua Modul' || empty($fokus)) && ($status === 'Tutor Aktif' || empty($status))) {
-                $tutorList = $defaultTutors;
-            }
-
-            $totalTutorTerdaftar = Tutor::count() ?: 2;
-            $tutorAktifMengajar = Tutor::where('status', 'Aktif')->count() ?: 2;
-            $maxId = Tutor::max('id_tutor') ?? 4;
-            $nextIdNum = max(5, $maxId + 1);
+            $totalTutorTerdaftar = Tutor::count();
+            $tutorAktifMengajar = Tutor::where('status', 'Aktif')->count();
+            $maxId = Tutor::max('id_tutor') ?? 0;
+            $nextIdNum = $maxId + 1;
+            $sesiMengajarHariIni = Schema::hasTable('jadwal') ? Jadwal::count() : 0;
+            $kapasitasSesiMengajar = $tutorAktifMengajar > 0
+                ? (int) min(100, round(($sesiMengajarHariIni / ($tutorAktifMengajar * 10)) * 100))
+                : 0;
         } catch (\Throwable $e) {
-            $tutorList = $defaultTutors;
-            $totalTutorTerdaftar = 2;
-            $tutorAktifMengajar = 2;
-            $nextIdNum = 5;
+            $tutorList = collect();
+            $totalTutorTerdaftar = 0;
+            $tutorAktifMengajar = 0;
+            $nextIdNum = 1;
+            $sesiMengajarHariIni = 0;
+            $kapasitasSesiMengajar = 0;
         }
 
-        $sesiMengajarHariIni = 8;
-        $kapasitasSesiMengajar = 82;
         $nextIdTutor = 'TTR-' . str_pad((string)$nextIdNum, 3, '0', STR_PAD_LEFT);
 
         return view('tutor', compact(
@@ -384,9 +425,17 @@ trait ManagesAdminDashboardAndTutor
                 'dibuat_pada' => now(),
             ]);
 
-            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan! Gunakan Username: @{$username} atau Email: {$validated['email']} untuk login.");
+            $targetRedirect = $request->input('redirect_to') === 'admin'
+                ? redirect()->route('admin')
+                : redirect()->route('admin.tutor');
+
+            return $targetRedirect->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan! Gunakan Username: @{$username} atau Email: {$validated['email']} untuk login.");
         } catch (\Throwable $e) {
-            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} berhasil dibuat!");
+            $targetRedirect = $request->input('redirect_to') === 'admin'
+                ? redirect()->route('admin')
+                : redirect()->route('admin.tutor');
+
+            return $targetRedirect->with('success', "Akun Tutor {$validated['nama_gelar']} berhasil dibuat!");
         }
     }
 
@@ -408,10 +457,18 @@ trait ManagesAdminDashboardAndTutor
                     ->update(['status_aktif' => ($newStatus === 'Aktif' ? 1 : 0)]);
             }
 
-            return redirect()->route('admin.tutor')->with('success', "Status tutor {$tutor->nama_lengkap} berhasil diubah menjadi {$newStatus}!");
+            $targetRedirect = request()->input('redirect_to') === 'admin'
+                ? redirect()->route('admin')
+                : redirect()->route('admin.tutor');
+
+            return $targetRedirect->with('success', "Status tutor {$tutor->nama_lengkap} berhasil diubah menjadi {$newStatus}!");
         }
 
-        return redirect()->route('admin.tutor')->with('error', 'Data tutor tidak ditemukan.');
+        $targetRedirect = request()->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.tutor');
+
+        return $targetRedirect->with('error', 'Data tutor tidak ditemukan.');
     }
 
     /**

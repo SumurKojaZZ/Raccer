@@ -27,36 +27,6 @@ Route::get('/', function () {
     } catch (\Throwable $e) {
     }
 
-    // Fallback data pengumuman realistis jika tabel masih kosong
-    if ($pengumumanList->isEmpty()) {
-        $pengumumanList = collect([
-            (object) [
-                'id' => 1,
-                'judul' => 'Pembukaan Pendaftaran Kelas Robotika Gelombang Baru',
-                'konten' => 'Pendaftaran program kursus STEM & Robotika untuk tingkat TK, SD, dan SMP telah dibuka. Kuota lab terbatas.',
-                'kategori' => 'PENTING',
-                'is_penting' => true,
-                'tanggal' => '04 Nov 2026',
-            ],
-            (object) [
-                'id' => 2,
-                'judul' => 'Pembaruan Modul Controller & AI v2.4',
-                'konten' => 'Modul praktikum mikrokontroler dan logika kontrol berbasis Arduino kini tersedia untuk peserta didik Level 3.',
-                'kategori' => 'Akademik',
-                'is_penting' => false,
-                'tanggal' => '02 Nov 2026',
-            ],
-            (object) [
-                'id' => 3,
-                'judul' => 'Jadwal Workshop Praktikum Offline Akhir Pekan',
-                'konten' => 'Sesi belajar tatap muka di Robotics Hub Lab B Jakarta Pusat berlangsung setiap hari Sabtu & Minggu.',
-                'kategori' => 'Workshop',
-                'is_penting' => false,
-                'tanggal' => '30 Okt 2026',
-            ],
-        ]);
-    }
-
     return view('home', compact('pengumumanList'));
 })->name('home');
 
@@ -122,6 +92,10 @@ Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class, 'admin'
 
     // B-25: Log Riwayat Reschedule (Admin baca-saja dengan filter tanggal & tutor)
     Route::get('/admin/reschedule/riwayat', [RescheduleController::class, 'riwayatAdmin'])->name('admin.reschedule.riwayat');
+
+    // B-16: Direktori Data Induk Siswa dengan filter & pencarian (Admin)
+    Route::get('/admin/siswa', [AdminController::class, 'direktoriSiswa'])->name('admin.siswa.direktori');
+    Route::get('/admin/direktori-siswa', [AdminController::class, 'direktoriSiswa'])->name('admin.direktori-siswa');
 
     // B-24: Koreksi (Override) Presensi Admin
     Route::post('/admin/jadwal/{jadwal}/peserta/{id_siswa}/koreksi-presensi', [KoreksiPresensiController::class, 'override'])->name('admin.presensi.koreksi');
@@ -202,6 +176,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     // B-25: API Log Riwayat Reschedule (Admin Only)
     Route::get('/api/admin/reschedule/riwayat', [RescheduleController::class, 'riwayatAdmin'])->name('api.admin.reschedule.riwayat');
+
+    // B-16: API Direktori Data Induk Siswa dengan filter & pencarian (Admin Only)
+    Route::get('/api/admin/siswa', [AdminController::class, 'direktoriSiswa'])->name('api.admin.siswa.index');
+    Route::get('/api/admin/siswa/direktori', [AdminController::class, 'direktoriSiswa'])->name('api.admin.siswa.direktori');
 
     // B-24: API Koreksi (Override) Presensi Admin & Log Audit
     Route::post('/api/admin/jadwal/{jadwal}/peserta/{id_siswa}/koreksi-presensi', [KoreksiPresensiController::class, 'override'])->name('api.admin.presensi.koreksi');

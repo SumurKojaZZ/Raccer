@@ -43,58 +43,6 @@ trait ManagesKeluarga
         $statusPembayaran = $request->input('status_pembayaran', 'Semua');
         $programFilter = $request->input('program', 'Semua');
 
-        // Data dummy fallback sesuai wireframe dan tangkapan layar tugas
-        $defaultSiswa = collect([
-            (object)[
-                'id_siswa' => 1,
-                'id' => 1,
-                'nama' => 'Alya Putri',
-                'nama_lengkap' => 'Alya Putri',
-                'nama_wali' => 'Wali: Ibu Ratna',
-                'jenis_paket' => 'Semester',
-                'program' => 'Junior Robotics',
-                'paket_belajar' => 'Semester Ã¢â‚¬Â¢ Junior Robotics (12 Sesi)',
-                'total_sesi' => 12,
-                'sesi_terpakai' => 0,
-                'sisa_sesi' => 12,
-                'persentase' => 0,
-                'status_paket' => 'Aktif',
-                'status_pembayaran' => 'Belum Bayar',
-            ],
-            (object)[
-                'id_siswa' => 2,
-                'id' => 2,
-                'nama' => 'Bima Aditya',
-                'nama_lengkap' => 'Bima Aditya',
-                'nama_wali' => 'Wali: Bpk. Dimas',
-                'jenis_paket' => 'Bulanan',
-                'program' => 'Python for Kids',
-                'paket_belajar' => 'Bulanan Ã¢â‚¬Â¢ Python for Kids (4 Sesi)',
-                'total_sesi' => 4,
-                'sesi_terpakai' => 0,
-                'sisa_sesi' => 4,
-                'persentase' => 0,
-                'status_paket' => 'Aktif',
-                'status_pembayaran' => 'Lunas',
-            ],
-            (object)[
-                'id_siswa' => 3,
-                'id' => 3,
-                'nama' => 'Citra Maharani',
-                'nama_lengkap' => 'Citra Maharani',
-                'nama_wali' => 'Wali: Ibu Maya',
-                'jenis_paket' => 'Semester',
-                'program' => 'Junior Robotics',
-                'paket_belajar' => 'Semester Ã¢â‚¬Â¢ Junior Robotics (12 Sesi)',
-                'total_sesi' => 12,
-                'sesi_terpakai' => 11,
-                'sisa_sesi' => 1,
-                'persentase' => 91.7,
-                'status_paket' => 'Aktif',
-                'status_pembayaran' => 'Lunas',
-            ],
-        ]);
-
         $query = Siswa::with(['keluarga.secondaryParent']);
 
         if ($search !== '') {
@@ -123,33 +71,37 @@ trait ManagesKeluarga
 
         $siswaList = $query->orderBy('id_siswa', 'desc')->get();
 
-        if ($siswaList->isEmpty() && $search === '' && $statusPaket === 'Semua' && $statusPembayaran === 'Semua' && $programFilter === 'Semua') {
-            $siswaList = $defaultSiswa;
-        }
-
-        // Metrik statistik sesuai wireframe (142 Keluarga, 186 Siswa, 8 Paket Hampir Habis, 96% WhatsApp)
-        $totalKeluargaCount = 142;
+        // Metrik statistik murni dari database
+        $totalKeluargaCount = 0;
         try {
             if (Schema::hasTable('akun_keluarga')) {
-                $countKeluarga = DB::table('akun_keluarga')->count();
-                if ($countKeluarga > 0) $totalKeluargaCount = $countKeluarga;
+                $totalKeluargaCount = DB::table('akun_keluarga')->count();
             }
         } catch (\Throwable $e) {}
 
-        $totalSiswaCount = 186;
+        $totalSiswaCount = 0;
         try {
-            $countSiswa = Siswa::count();
-            if ($countSiswa > 0) $totalSiswaCount = max(186, $countSiswa);
+            $totalSiswaCount = Siswa::count();
         } catch (\Throwable $e) {}
 
         $paketHampirHabisCount = app(\App\Services\KuotaPaketService::class)->getPaketHampirHabis(2)->count();
-        $aktivasiWhatsappPercent = 96;
 
-        // Daftar opsi siswa untuk modal aktivasi paket (urutkan ID terbaru agar akun yang baru dibuat berada paling atas)
+        $aktivasiWhatsappPercent = 0;
+        try {
+            if (Schema::hasTable('orang_tua')) {
+                $totalOrtu = DB::table('orang_tua')->count();
+                if ($totalOrtu > 0) {
+                    $withWa = DB::table('orang_tua')
+                        ->whereNotNull('nomor_whatsapp')
+                        ->where('nomor_whatsapp', '!=', '')
+                        ->count();
+                    $aktivasiWhatsappPercent = (int) round(($withWa / $totalOrtu) * 100);
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        // Daftar opsi siswa untuk modal aktivasi paket (murni dari database)
         $allSiswaOptions = Siswa::orderBy('id_siswa', 'desc')->get();
-        if ($allSiswaOptions->isEmpty()) {
-            $allSiswaOptions = $defaultSiswa;
-        }
 
         // Daftar opsi keluarga untuk modal edit kontak & alamat domisili
         $allKeluargaOptions = collect();

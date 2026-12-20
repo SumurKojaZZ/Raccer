@@ -392,6 +392,10 @@
                             <i class="bi bi-people"></i>
                             <span>Akun Keluarga & Siswa</span>
                         </a>
+                        <a href="{{ route('admin.siswa.direktori') }}" class="nav-link-custom {{ request()->routeIs('admin.siswa.direktori', 'admin.direktori-siswa') ? 'active' : '' }}">
+                            <i class="bi bi-person-lines-fill"></i>
+                            <span>Direktori Siswa</span>
+                        </a>
                         <!-- Menu Data Tutor Aktif -->
                         <a href="{{ route('admin.tutor') }}" class="nav-link-custom active">
                             <i class="bi bi-person-badge"></i>

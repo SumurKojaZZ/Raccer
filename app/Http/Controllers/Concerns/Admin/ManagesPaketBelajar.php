@@ -60,7 +60,9 @@ trait ManagesPaketBelajar
 
         // Tentukan kategori jenis paket (Semester / Bulanan) untuk tampilan ringkas
         $kategoriJenis = (stripos($rawJenisPaket, 'semester') !== false || stripos($rawJenisPaket, '12') !== false) ? 'Semester' : 'Bulanan';
-        $namaPaket = (str_contains($rawJenisPaket, 'â€¢') || str_contains($rawJenisPaket, 'Â·')) ? $rawJenisPaket : "{$rawJenisPaket} â€¢ {$program} ({$totalSesi} Sesi)";
+        $namaPaket = (str_contains($rawJenisPaket, 'â€¢') || str_contains($rawJenisPaket, 'Â·') || str_contains($rawJenisPaket, '·'))
+            ? str_replace(['â€¢', 'Â·'], '·', $rawJenisPaket)
+            : "{$rawJenisPaket} · {$program} ({$totalSesi} Sesi)";
 
         // Server Validator Tambahan (Sesuai Aturan Paket Belajar: Semester = 12 sesi, Bulanan maks = 4 sesi)
         if ($kategoriJenis === 'Semester' && $totalSesi !== 12) {
@@ -85,11 +87,13 @@ trait ManagesPaketBelajar
                     'message' => "Siswa {$siswa->nama} masih memiliki paket berstatus Aktif pada program {$program}. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.",
                 ], 422);
             }
-            return redirect()->route('admin.keluarga')
+            return ($request->input('redirect_to') === 'admin' ? redirect()->route('admin') : redirect()->route('admin.keluarga'))
                 ->withInput()
                 ->with('error_aktivasi', "Siswa {$siswa->nama} masih memiliki paket berstatus Aktif pada program {$program}. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.")
                 ->with('open_modal_aktivasi', true);
         }
+
+        $statusPaket = ($statusPembayaran === 'Lunas') ? 'Aktif' : 'Menunggu Aktivasi';
 
         if ($siswa) {
             $siswa->update([
@@ -98,7 +102,7 @@ trait ManagesPaketBelajar
                 'paket_belajar' => $namaPaket,
                 'total_sesi' => $totalSesi,
                 'sesi_terpakai' => 0,
-                'status_paket' => 'Aktif',
+                'status_paket' => $statusPaket,
                 'status_pembayaran' => $statusPembayaran,
             ]);
             $targetNama = $siswa->nama;
@@ -116,7 +120,7 @@ trait ManagesPaketBelajar
                 'paket_belajar' => $namaPaket,
                 'total_sesi' => $totalSesi,
                 'sesi_terpakai' => 0,
-                'status_paket' => 'Aktif',
+                'status_paket' => $statusPaket,
                 'status_pembayaran' => $statusPembayaran,
             ]);
             $finalIdSiswa = $newSiswa->id_siswa;
@@ -133,7 +137,7 @@ trait ManagesPaketBelajar
                     'paket_belajar' => $namaPaket,
                     'total_sesi' => $totalSesi,
                     'sesi_terpakai' => 0,
-                    'status_paket' => 'Aktif',
+                    'status_paket' => $statusPaket,
                     'status_pembayaran' => $statusPembayaran,
                     'metode_pembayaran' => $validated['metode_pembayaran'] ?? null,
                     'catatan' => $validated['catatan'] ?? null,
@@ -144,12 +148,12 @@ trait ManagesPaketBelajar
             // Lanjut jika tabel paket_siswa belum termigrasi
         }
 
-        $badgeMsg = ($statusPembayaran === 'Lunas') ? 'Lunas (Akses Aktif)' : 'Belum Bayar (Menunggu Konfirmasi)';
+        $badgeMsg = ($statusPembayaran === 'Lunas') ? 'Lunas (Paket Aktif)' : 'Belum Bayar (Menunggu Aktivasi)';
 
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
-                'message' => "Paket {$jenisPaket} ({$program}) berhasil diaktivasi untuk {$targetNama}! Status Pembayaran: {$badgeMsg}.",
+                'message' => "Paket {$jenisPaket} ({$program}) berhasil disimpan untuk {$targetNama}! Status Pembayaran: {$badgeMsg}.",
                 'data' => [
                     'id_siswa' => $finalIdSiswa,
                     'nama_siswa' => $targetNama,
@@ -157,14 +161,18 @@ trait ManagesPaketBelajar
                     'jenis_paket' => $kategoriJenis,
                     'paket_belajar' => $namaPaket,
                     'total_sesi' => $totalSesi,
-                    'status_paket' => 'Aktif',
+                    'status_paket' => $statusPaket,
                     'status_pembayaran' => $statusPembayaran,
                     'paket_siswa' => $paketSiswaRecord,
                 ],
             ], 201);
         }
 
-        return redirect()->route('admin.keluarga')->with('success', "Paket {$jenisPaket} ({$program}) berhasil diaktivasi untuk {$targetNama}! Status Pembayaran: {$badgeMsg}.");
+        $targetRedirect = $request->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.keluarga');
+
+        return $targetRedirect->with('success', "Paket {$jenisPaket} ({$program}) berhasil disimpan untuk {$targetNama}! Status Pembayaran: {$badgeMsg}.");
     }
 
     /**
@@ -205,7 +213,9 @@ trait ManagesPaketBelajar
         $statusPembayaran = $validated['status_pembayaran'];
 
         $kategoriJenis = (stripos($rawJenisPaket, 'semester') !== false || stripos($rawJenisPaket, '12') !== false) ? 'Semester' : 'Bulanan';
-        $namaPaket = (str_contains($rawJenisPaket, 'â€¢') || str_contains($rawJenisPaket, 'Â·')) ? $rawJenisPaket : "{$rawJenisPaket} â€¢ {$program} ({$totalSesi} Sesi)";
+        $namaPaket = (str_contains($rawJenisPaket, 'â€¢') || str_contains($rawJenisPaket, 'Â·') || str_contains($rawJenisPaket, '·'))
+            ? str_replace(['â€¢', 'Â·'], '·', $rawJenisPaket)
+            : "{$rawJenisPaket} · {$program} ({$totalSesi} Sesi)";
 
         // Validasi Aturan Kuota (Semester = 12 sesi, Bulanan maks = 4 sesi)
         if ($kategoriJenis === 'Semester' && $totalSesi !== 12) {
@@ -268,7 +278,7 @@ trait ManagesPaketBelajar
                         'id_siswa' => $siswa->id_siswa,
                         'program' => $siswa->program ?? 'Junior Robotics',
                         'jenis_paket' => $siswa->jenis_paket ?? 'Semester',
-                        'paket_belajar' => $siswa->paket_belajar ?? 'Semester â€¢ Junior Robotics (12 Sesi)',
+                        'paket_belajar' => $siswa->paket_belajar ?? 'Semester · Junior Robotics (12 Sesi)',
                         'total_sesi' => $siswa->total_sesi,
                         'sesi_terpakai' => $siswa->sesi_terpakai,
                         'status_paket' => $prevStatus,
@@ -459,14 +469,29 @@ trait ManagesPaketBelajar
         if ($siswa) {
             $current = $siswa->status_pembayaran ?? 'Lunas';
             $newStatus = ($current === 'Lunas') ? 'Belum Bayar' : 'Lunas';
-            $siswa->update(['status_pembayaran' => $newStatus]);
+            $newStatusPaket = $siswa->status_paket;
+            if ($newStatus === 'Lunas' && strtolower((string) $siswa->status_paket) === 'menunggu aktivasi') {
+                $newStatusPaket = 'Aktif';
+            } elseif ($newStatus === 'Belum Bayar' && strtolower((string) $siswa->status_paket) === 'aktif' && (int) $siswa->sesi_terpakai === 0) {
+                $newStatusPaket = 'Menunggu Aktivasi';
+            }
+            $siswa->update([
+                'status_pembayaran' => $newStatus,
+                'status_paket' => $newStatusPaket,
+            ]);
 
-            // Sinkronkan status pembayaran di tabel paket_siswa
+            // Sinkronkan status pembayaran & status paket di tabel paket_siswa terbaru
             try {
                 if (Schema::hasTable('paket_siswa')) {
-                    PaketSiswa::where('id_siswa', $siswa->id_siswa)
+                    $latestPaket = PaketSiswa::where('id_siswa', $siswa->id_siswa)
                         ->latest('id_paket_siswa')
-                        ->update(['status_pembayaran' => $newStatus]);
+                        ->first();
+                    if ($latestPaket) {
+                        $latestPaket->update([
+                            'status_pembayaran' => $newStatus,
+                            'status_paket' => $newStatusPaket,
+                        ]);
+                    }
                 }
             } catch (\Throwable $e) {}
 
@@ -482,7 +507,11 @@ trait ManagesPaketBelajar
                 ]);
             }
 
-            return redirect()->route('admin.keluarga')->with('success', "Status pembayaran untuk {$siswa->nama} berhasil diubah menjadi: {$newStatus}!");
+            $targetRedirect = $request->input('redirect_to') === 'admin'
+                ? redirect()->route('admin')
+                : redirect()->route('admin.keluarga');
+
+            return $targetRedirect->with('success', "Status pembayaran untuk {$siswa->nama} berhasil diubah menjadi: {$newStatus}!");
         }
 
         if ($request->expectsJson() || $request->is('api/*')) {
@@ -492,7 +521,11 @@ trait ManagesPaketBelajar
             ], 404);
         }
 
-        return redirect()->route('admin.keluarga')->with('error', 'Data siswa tidak ditemukan.');
+        $targetRedirect = $request->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.keluarga');
+
+        return $targetRedirect->with('error', 'Data siswa tidak ditemukan.');
     }
 
     /**

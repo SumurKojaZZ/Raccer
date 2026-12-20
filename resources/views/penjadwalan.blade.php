@@ -304,6 +304,10 @@
                                 <i class="bi bi-people"></i>
                                 <span>Akun Keluarga & Siswa</span>
                             </a>
+                            <a href="{{ route('admin.siswa.direktori') }}" class="nav-link-custom {{ request()->routeIs('admin.siswa.direktori', 'admin.direktori-siswa') ? 'active' : '' }}">
+                                <i class="bi bi-person-lines-fill"></i>
+                                <span>Direktori Siswa</span>
+                            </a>
                             <a href="{{ route('admin.tutor') }}" class="nav-link-custom">
                                 <i class="bi bi-person-badge"></i>
                                 <span>Data Tutor</span>
@@ -677,11 +681,12 @@
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>Kak Dimas</option>
-                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>Kak Sarah</option>
-                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak Reza</option>
+                                    <option value="" disabled>Belum ada tutor aktif di database</option>
                                 @endif
                             </select>
+                            @if(!isset($activeTutors) || count($activeTutors) === 0)
+                                <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">Tambahkan tutor aktif terlebih dahulu di halaman <strong>Data Tutor</strong>.</small>
+                            @endif
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tanggal Kelas</label>

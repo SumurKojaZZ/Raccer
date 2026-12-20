@@ -157,7 +157,7 @@ test('aktivasi paket creates record in paket_siswa table and responds via api', 
         'data' => [
             'program' => 'IoT Specialist',
             'status_pembayaran' => 'Belum Bayar',
-            'status_paket' => 'Aktif',
+            'status_paket' => 'Menunggu Aktivasi',
         ],
     ]);
 });

@@ -562,7 +562,11 @@ trait ManagesOrangTuaAndKontak
             ], 200);
         }
 
-        return redirect()->route('admin.keluarga')->with('success', "Data kontak WhatsApp wali dan alamat domisili Akun Keluarga ({$newData['nama_keluarga']}) berhasil diperbarui.");
+        $targetRedirect = $request->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.keluarga');
+
+        return $targetRedirect->with('success', "Data kontak WhatsApp wali dan alamat domisili Akun Keluarga ({$newData['nama_keluarga']}) berhasil diperbarui.");
     }
 
     /**

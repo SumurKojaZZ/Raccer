@@ -15,6 +15,58 @@ test('guest cannot access tutor management page', function () {
 test('authenticated user can view tutor management page with active tutors list', function () {
     $user = User::factory()->make(['id' => 1, 'name' => 'Admin Operasional', 'email' => 'admin@racer-robotic.id']);
 
+    \Illuminate\Support\Facades\Schema::table('tutor', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('tutor', 'kode_tutor')) {
+            $table->string('kode_tutor')->nullable();
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('tutor', 'nama_gelar')) {
+            $table->string('nama_gelar', 150)->nullable();
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('tutor', 'jenjang_modul')) {
+            $table->string('jenjang_modul', 100)->nullable();
+        }
+    });
+
+    $p1 = \Illuminate\Support\Facades\DB::table('pengguna')->insertGetId(['username' => 'tutor.budi', 'password_hash' => 'hash', 'role' => 'Tutor', 'status_aktif' => 1, 'jumlah_gagal_login' => 0, 'dibuat_pada' => now()]);
+    $p2 = \Illuminate\Support\Facades\DB::table('pengguna')->insertGetId(['username' => 'tutor.dina', 'password_hash' => 'hash', 'role' => 'Tutor', 'status_aktif' => 1, 'jumlah_gagal_login' => 0, 'dibuat_pada' => now()]);
+    $p3 = \Illuminate\Support\Facades\DB::table('pengguna')->insertGetId(['username' => 'tutor.rizky', 'password_hash' => 'hash', 'role' => 'Tutor', 'status_aktif' => 1, 'jumlah_gagal_login' => 0, 'dibuat_pada' => now()]);
+
+    \App\Models\Tutor::insert([
+        [
+            'id_pengguna' => $p1,
+            'kode_tutor' => 'TTR-001',
+            'nama_lengkap' => 'Budi Santoso, S.T.',
+            'nama_gelar' => 'Budi Santoso, S.T.',
+            'nama_panggilan' => 'Kak Budi',
+            'nomor_whatsapp' => '0812-3456-7890',
+            'jenjang_modul' => 'Level 1: Building (TK/SD)',
+            'spesialisasi' => 'SD',
+            'status' => 'Aktif',
+        ],
+        [
+            'id_pengguna' => $p2,
+            'kode_tutor' => 'TTR-002',
+            'nama_lengkap' => 'Dina Pratiwi, S.Kom.',
+            'nama_gelar' => 'Dina Pratiwi, S.Kom.',
+            'nama_panggilan' => 'Kak Dina',
+            'nomor_whatsapp' => '0813-9876-5432',
+            'jenjang_modul' => 'Level 2: Sensor (SD/SMP)',
+            'spesialisasi' => 'SD',
+            'status' => 'Aktif',
+        ],
+        [
+            'id_pengguna' => $p3,
+            'kode_tutor' => 'TTR-003',
+            'nama_lengkap' => 'Rizky Pratama, M.T.',
+            'nama_gelar' => 'Rizky Pratama, M.T.',
+            'nama_panggilan' => 'Kak Rizky',
+            'nomor_whatsapp' => '0819-2233-4455',
+            'jenjang_modul' => 'Level 3: Controller (SMP/SMA)',
+            'spesialisasi' => 'SD',
+            'status' => 'Aktif',
+        ],
+    ]);
+
     $response = $this->actingAs($user)->get('/admin/tutor');
 
     $response->assertStatus(200);

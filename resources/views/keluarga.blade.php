@@ -466,6 +466,10 @@
                             <i class="bi bi-people"></i>
                             <span>Akun Keluarga & Siswa</span>
                         </a>
+                        <a href="{{ route('admin.siswa.direktori') }}" class="nav-link-custom {{ request()->routeIs('admin.siswa.direktori', 'admin.direktori-siswa') ? 'active' : '' }}">
+                            <i class="bi bi-person-lines-fill"></i>
+                            <span>Direktori Siswa</span>
+                        </a>
                         <a href="{{ route('admin.tutor') }}" class="nav-link-custom">
                             <i class="bi bi-person-badge"></i>
                             <span>Data Tutor</span>
@@ -937,7 +941,7 @@
 <!-- Table Footer & Pagination -->
             <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-3" style="font-size: 0.82rem;">
                 <span class="text-muted">
-                    Menampilkan 1-{{ count($siswaList) }} dari {{ $totalSiswaCount }} siswa
+                    Menampilkan {{ $siswaList->isEmpty() ? 0 : '1-' . count($siswaList) }} dari {{ $totalSiswaCount }} siswa
                 </span>
 
                 <nav aria-label="Pagination">
@@ -994,7 +998,7 @@
                             <div>
                                 <strong class="d-block text-danger fw-bold" style="font-size: 0.86rem;">Gagal Mengaktifkan Paket</strong>
                                 <span id="alertAktivasiErrorText" class="text-danger" style="font-size: 0.8rem; line-height: 1.45;">
-                                    {{ session('error_aktivasi') ?: ($errors->first('paket_aktif') ?: 'Siswa Alya Putri masih memiliki paket berstatus Aktif pada program Junior Robotics. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.') }}
+                                    {{ session('error_aktivasi') ?: ($errors->first('paket_aktif') ?: 'Siswa masih memiliki paket berstatus Aktif pada program tersebut. Selesaikan atau nonaktifkan paket sebelumnya terlebih dahulu.') }}
                                 </span>
                                 <div class="mt-2 pt-2 border-top border-danger-subtle d-flex align-items-center justify-content-between">
                                     <span class="text-danger fw-normal" style="font-size: 0.76rem;">Ingin memperpanjang kursus siswa ini?</span>
