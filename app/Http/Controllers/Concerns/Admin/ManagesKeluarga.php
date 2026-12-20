@@ -142,7 +142,7 @@ trait ManagesKeluarga
             if ($countSiswa > 0) $totalSiswaCount = max(186, $countSiswa);
         } catch (\Throwable $e) {}
 
-        $paketHampirHabisCount = 8;
+        $paketHampirHabisCount = app(\App\Services\KuotaPaketService::class)->getPaketHampirHabis(2)->count();
         $aktivasiWhatsappPercent = 96;
 
         // Daftar opsi siswa untuk modal aktivasi paket (urutkan ID terbaru agar akun yang baru dibuat berada paling atas)
@@ -180,10 +180,16 @@ trait ManagesKeluarga
      */
     public function storeKeluarga(Request $request): JsonResponse|RedirectResponse
     {
+        if ($request->has('tanggal_lahir')) {
+            $request->merge([
+                'tanggal_lahir' => $this->normalizeTanggalLahir($request->input('tanggal_lahir')),
+            ]);
+        }
+
         $validated = $request->validate([
-            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150'],
-            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150'],
-            'nama_panggilan' => ['nullable', 'string', 'max:50'],
+            'nama' => ['required_without:nama_lengkap', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_lengkap' => ['required_without:nama', 'nullable', 'string', 'max:150', 'regex:/^[\p{L}\s]+$/u'],
+            'nama_panggilan' => ['nullable', 'string', 'max:50', 'regex:/^[\p{L}\s]+$/u'],
             'nisn' => ['nullable', 'string', 'regex:/^[0-9]{10}$/'],
             'jenjang' => ['nullable', 'in:TK,SD'],
             'kelas' => ['nullable', 'string', 'max:20'],
@@ -220,6 +226,9 @@ trait ManagesKeluarga
             'paket_belajar' => ['required', 'string', 'max:255'],
             'total_sesi' => ['nullable', 'integer', 'min:1'],
         ], [
+            'nama.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
+            'nama_lengkap.regex' => 'Nama lengkap siswa hanya boleh berisi huruf dan tanda baca nama (tanpa angka).',
+            'nama_panggilan.regex' => 'Nama panggilan tidak boleh mengandung angka.',
             'nama_wali.required' => 'Nama Primary Parent (Wali) wajib diisi.',
             'nisn.regex' => 'NISN harus terdiri dari tepat 10 digit angka.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp tidak valid. Gunakan format diawali 08 atau +62 dengan minimal 10 digit angka.',
@@ -251,7 +260,7 @@ trait ManagesKeluarga
         $namaPanggilan = substr(trim((string) ($validated['nama_panggilan'] ?? $firstWordSiswa)), 0, 50);
         $jenjang = $validated['jenjang'] ?? 'SD';
         $kelas = substr(trim((string) ($validated['kelas'] ?? ($jenjang === 'TK' ? 'TK A' : '1'))), 0, 20);
-        $tanggalLahir = $validated['tanggal_lahir'] ?? '2018-01-01';
+        $tanggalLahir = !empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : '2018-01-01';
         $nisn = !empty($validated['nisn']) ? trim((string) $validated['nisn']) : null;
 
         $rawWali = trim((string) $validated['nama_wali']);
@@ -358,11 +367,40 @@ trait ManagesKeluarga
             }
 
             if ($existingSiswa->id_keluarga && Schema::hasTable('orang_tua')) {
-                DB::table('orang_tua')->where('id_keluarga', $existingSiswa->id_keluarga)->where('jenis_wali', 'Primary_Parent')->update([
-                    'nama_lengkap' => $cleanWali,
-                    'hubungan' => $hubungan,
-                    'nomor_whatsapp' => $nomorWhatsapp,
-                ]);
+                $primaryParent = DB::table('orang_tua')
+                    ->where('id_keluarga', $existingSiswa->id_keluarga)
+                    ->where('jenis_wali', 'Primary_Parent')
+                    ->first();
+
+                DB::table('orang_tua')
+                    ->where('id_keluarga', $existingSiswa->id_keluarga)
+                    ->where('jenis_wali', 'Primary_Parent')
+                    ->update([
+                        'nama_lengkap' => $cleanWali,
+                        'hubungan' => $hubungan,
+                        'nomor_whatsapp' => $nomorWhatsapp,
+                    ]);
+
+                if ($request->filled('password_wali') && $primaryParent && !empty($primaryParent->id_pengguna)) {
+                    $newPasswordHash = Hash::make((string) $validated['password_wali']);
+                    $usernameWali = null;
+
+                    if (Schema::hasTable('pengguna')) {
+                        $usernameWali = DB::table('pengguna')
+                            ->where('id_pengguna', $primaryParent->id_pengguna)
+                            ->value('username');
+
+                        DB::table('pengguna')
+                            ->where('id_pengguna', $primaryParent->id_pengguna)
+                            ->update(['password_hash' => $newPasswordHash]);
+                    }
+
+                    if ($usernameWali && Schema::hasTable('users')) {
+                        DB::table('users')
+                            ->where('username', $usernameWali)
+                            ->update(['password' => $newPasswordHash]);
+                    }
+                }
             }
 
             if ($request->headers->get('referer') && str_contains($request->headers->get('referer'), 'keluarga')) {

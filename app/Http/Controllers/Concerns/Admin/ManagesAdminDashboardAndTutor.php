@@ -13,6 +13,7 @@ use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
 use App\Rules\ValidasiSesiPaket;
+use App\Services\KuotaPaketService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -84,9 +85,8 @@ trait ManagesAdminDashboardAndTutor
         $tutorAktifCount = 12;
         $tutorMengajarCount = $jadwalHariIni->pluck('tutor')->unique()->count() ?: 6;
 
-        $paketHampirHabisCount = $paketPerhatian->filter(function ($s) {
-            return $s->sisa_sesi <= 2;
-        })->count();
+        $paketHampirHabisList = app(KuotaPaketService::class)->getPaketHampirHabis(2, $search);
+        $paketHampirHabisCount = $paketHampirHabisList->count();
 
         // Presensi & Reschedule
         $rescheduleList = Reschedule::where('status', 'Menunggu')->get();
@@ -99,13 +99,14 @@ trait ManagesAdminDashboardAndTutor
         ];
 
         // Pengumuman
-        $pengumumanList = Pengumuman::orderBy('id', 'desc')->get();
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listUntukAdmin();
 
         $activeTutors = Tutor::where('status', 'Aktif')->orderBy('nama_lengkap')->get();
 
         return view('admin', compact(
             'jadwalHariIni',
             'paketPerhatian',
+            'paketHampirHabisList',
             'siswaAktifCount',
             'kelasHariIniCount',
             'kelasSelesai',
@@ -120,6 +121,25 @@ trait ManagesAdminDashboardAndTutor
             'activeTutors',
             'search'
         ));
+    }
+
+    /**
+     * Endpoint API: Daftar paket aktif dengan sisa kuota hampir habis (<= 2 sesi) [B-21].
+     */
+    public function paketHampirHabis(Request $request): JsonResponse
+    {
+        $this->ensureTablesExist();
+
+        $threshold = max(1, min(12, (int) $request->input('threshold', 2)));
+        $search = trim((string) $request->input('q', ''));
+        $items = app(KuotaPaketService::class)->getPaketHampirHabis($threshold, $search);
+
+        return response()->json([
+            'success' => true,
+            'threshold' => $threshold,
+            'total' => $items->count(),
+            'data' => $items->values(),
+        ], 200);
     }
 
     /**
@@ -323,8 +343,8 @@ trait ManagesAdminDashboardAndTutor
 
             // Buat akun pengguna jika tabel pengguna ada untuk memenuhi foreign key
             $idPengguna = null;
+            $username = $baseUsername;
             if (Schema::hasTable('pengguna')) {
-                $username = $baseUsername;
                 $counter = 1;
                 while (DB::table('pengguna')->where('username', $username)->exists()) {
                     $username = $baseUsername . $counter;
@@ -353,7 +373,7 @@ trait ManagesAdminDashboardAndTutor
                 'nomor_whatsapp' => $validated['whatsapp'],
                 'whatsapp' => $validated['whatsapp'],
                 'email' => $validated['email'],
-                'username' => '@' . $baseUsername,
+                'username' => '@' . $username,
                 'spesialisasi' => str_contains($validated['jenjang_modul'], 'TK') ? 'TK' : 'SD',
                 'jenjang_modul' => $validated['jenjang_modul'],
                 'penempatan' => $validated['penempatan'],
@@ -364,7 +384,7 @@ trait ManagesAdminDashboardAndTutor
                 'dibuat_pada' => now(),
             ]);
 
-            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan!");
+            return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} ({$kodeTutor}) berhasil didaftarkan! Gunakan Username: @{$username} atau Email: {$validated['email']} untuk login.");
         } catch (\Throwable $e) {
             return redirect()->route('admin.tutor')->with('success', "Akun Tutor {$validated['nama_gelar']} berhasil dibuat!");
         }

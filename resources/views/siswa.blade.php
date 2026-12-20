@@ -273,14 +273,26 @@
     <!-- Main Container -->
     <main class="container py-3">
 
-        <!-- Flash Alert Sukses Login -->
+        <!-- Flash Alert Sukses -->
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show rounded-4 py-3 px-4 shadow-sm border-0 d-flex align-items-center gap-3 mt-2"
                 style="background: #ecfdf5; color: #065f46; border-left: 6px solid #10b981 !important;">
                 <span style="font-size: 1.8rem;">🎉</span>
                 <div class="flex-grow-1">
-                    <strong class="d-block heading-kid" style="font-size: 1.05rem;">Berhasil Masuk!</strong>
+                    <strong class="d-block heading-kid" style="font-size: 1.05rem;">Berhasil!</strong>
                     <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show rounded-4 py-3 px-4 shadow-sm border-0 d-flex align-items-center gap-3 mt-2"
+                style="background: #fef2f2; color: #991b1b; border-left: 6px solid #ef4444 !important;">
+                <span style="font-size: 1.6rem;">⚠️</span>
+                <div class="flex-grow-1">
+                    <strong class="d-block heading-kid" style="font-size: 1rem;">Oops! Ada yang perlu dicek</strong>
+                    <span>{{ $errors->first() }}</span>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
@@ -313,6 +325,13 @@
             </div>
         </section>
 
+        @include('partials.pengumuman-hero', [
+            'pengumumanList' => $pengumumanList ?? collect(),
+            'carouselId' => 'carouselPengumumanSiswa',
+            'wrapperId' => 'pengumumanLembagaSiswa',
+            'showEmptyState' => false,
+        ])
+
         <!-- Informasi Paket & Sesi Belajar -->
         <div class="row g-4 mt-2">
             <!-- Kartu Program Kursus & Sesi -->
@@ -333,23 +352,31 @@
                         </span>
                     </div>
 
-                    <!-- Progress Sesi -->
+                    <!-- Progress Sesi (B-32, B-02) -->
+                    @php
+                        $indikator = $indikatorKuota ?? app(\App\Services\KuotaPaketService::class)->getIndikatorKuota((int) $totalSesi, (int) $sesiTerpakai, $siswa?->status_paket ?? null);
+                    @endphp
                     <div class="p-3 rounded-4 mb-3" style="background: #f8fafc; border: 1.5px dashed #cbd5e1;">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                             <span class="fw-semibold text-muted" style="font-size: 0.88rem;">
-                                <i class="bi bi-calendar-check me-1 text-primary"></i>Kemajuan Sesi Belajar:
+                                <i class="bi bi-calendar-check me-1 text-primary"></i>{{ $indikator['label_pertemuan'] }}
                             </span>
-                            <span class="fw-bold text-dark" style="font-size: 0.95rem;">
-                                <strong class="text-primary">{{ $sesiTerpakai }}</strong> dari {{ $totalSesi }} Sesi
+                            <span class="badge rounded-pill px-3 py-1 {{ $indikator['is_habis'] ? 'bg-secondary text-white' : ($indikator['is_hampir_habis'] ? 'bg-warning text-dark' : 'bg-success-subtle text-success') }}" style="font-size: 0.76rem;">
+                                {{ $indikator['status_paket'] }}
                             </span>
                         </div>
                         <div class="sesi-progress-track mb-2">
                             <div class="sesi-progress-bar" style="width: {{ $persentase }}%;"></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.78rem;">
-                            <span>Sisa sesi belajar: <strong class="text-success">{{ $sisaSesi }} sesi lagi</strong></span>
-                            <span>{{ $persentase }}% Selesai</span>
+                            <span>Sisa sesi belajar: <strong class="{{ $indikator['is_hampir_habis'] ? 'text-warning' : ($indikator['is_habis'] ? 'text-danger' : 'text-success') }}">{{ $sisaSesi }} sesi lagi</strong></span>
+                            <span>{{ $sesiTerpakai }} / {{ $totalSesi }} Sesi ({{ $persentase }}%)</span>
                         </div>
+                        @if (!empty($indikator['peringatan_kuota']))
+                            <div class="alert {{ $indikator['is_habis'] ? 'alert-secondary' : 'alert-warning' }} py-2 px-3 mt-2 mb-0 rounded-3" style="font-size: 0.78rem;">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $indikator['peringatan_kuota'] }}
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Detail Data Siswa -->
@@ -442,46 +469,162 @@
                         <div class="row g-3">
                             @foreach ($jadwalList as $j)
                                 <div class="col-md-6 col-lg-4">
-                                    <div class="jadwal-item-card">
-                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span class="badge bg-primary text-white fw-bold">{{ $j->hari ?? 'Sabtu' }}</span>
-                                            <small class="text-muted">{{ $j->jam_mulai ?? '09:00' }} - {{ $j->jam_selesai ?? '10:30' }}</small>
+                                    <div class="jadwal-item-card h-100 d-flex flex-column justify-content-between" style="border-left-color: {{ $j->is_online ? '#06b6d4' : '#4f46e5' }};">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                                <span class="badge {{ $j->is_online ? 'bg-info text-white' : 'bg-primary text-white' }} fw-bold">
+                                                    {{ $j->moda_tampil }}
+                                                </span>
+                                                <small class="text-muted fw-semibold">{{ $j->jam_mulai_tampil }} - {{ $j->jam_selesai_tampil }}</small>
+                                            </div>
+                                            <h4 class="fw-bold text-dark mb-1" style="font-size: 1rem;">{{ $j->nama_kelas }}</h4>
+                                            <div class="text-muted mb-1" style="font-size: 0.8rem;">
+                                                <i class="bi bi-calendar3 me-1 text-primary"></i>{{ $j->hari_tanggal_tampil }}
+                                            </div>
+                                            <div class="text-muted mb-2" style="font-size: 0.8rem;">
+                                                <i class="bi bi-person-video3 me-1 text-primary"></i>Tutor: {{ $j->nama_tutor }}
+                                            </div>
                                         </div>
-                                        <h4 class="fw-bold text-dark mb-1" style="font-size: 1rem;">{{ $j->nama_kelas ?? $program }}</h4>
-                                        <div class="text-muted" style="font-size: 0.8rem;">
-                                            <i class="bi bi-person-video3 me-1 text-primary"></i>Tutor: {{ $j->nama_tutor ?? 'Tutor Pembina' }}
+
+                                        <div class="pt-2 border-top d-flex flex-column gap-2">
+                                            {{-- B-59: Tombol Pintas Masuk Kelas Online --}}
+                                            @if ($j->can_join_online)
+                                                <a href="{{ $j->link_kelas }}" target="_blank" rel="noopener noreferrer"
+                                                    class="btn btn-info text-white fw-bold btn-sm rounded-pill w-100">
+                                                    <i class="bi bi-camera-video-fill me-1"></i>Masuk Kelas Online
+                                                </a>
+                                            @endif
+
+                                            {{-- B-57: Tombol Presensi Mandiri "Aku Hadir!" --}}
+                                            @if ($j->sudah_dikonfirmasi_tutor)
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-2 px-3 w-100" style="font-size: 0.78rem;">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>Presensi: {{ $j->status_kehadiran }}
+                                                </span>
+                                            @elseif ($j->sudah_presensi_mandiri)
+                                                <button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold w-100" disabled>
+                                                    <i class="bi bi-hourglass-split me-1"></i>Menunggu Konfirmasi Tutor
+                                                </button>
+                                            @else
+                                                <form method="POST" action="{{ route('siswa.jadwal.hadir', ['id' => $j->id_jadwal]) }}" class="m-0">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-success btn-sm rounded-pill fw-bold w-100">
+                                                        <i class="bi bi-hand-index-thumb-fill me-1"></i>Aku Hadir!
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
                             @endforeach
                         </div>
                     @else
-                        <!-- Fallback Jadwal Statis Edukatif -->
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <div class="jadwal-item-card">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="badge bg-primary text-white fw-bold">Sabtu</span>
-                                        <small class="text-muted fw-bold">09:00 - 10:30 WIB</small>
-                                    </div>
-                                    <h4 class="fw-bold text-dark mb-1" style="font-size: 1rem;">Lab Robotika A · Sesi Praktik Perangkat</h4>
-                                    <div class="text-muted" style="font-size: 0.8rem;">
-                                        <i class="bi bi-person-badge-fill me-1 text-primary"></i>Tutor Pengampu: Kak Tutor Robotika
-                                    </div>
+                        <!-- Empty State Ramah Anak saat belum ada jadwal kelas terdaftar -->
+                        <div class="text-center py-4 px-3 rounded-4" style="background: #f8fafc; border: 2px dashed #cbd5e1;">
+                            <div style="font-size: 2.6rem;" class="mb-2">🗓️</div>
+                            <h4 class="heading-kid fw-bold text-dark mb-1" style="font-size: 1.15rem;">Belum Ada Jadwal Kelas Terdaftar</h4>
+                            <p class="text-muted mb-0 mx-auto" style="max-width: 480px; font-size: 0.88rem;">
+                                Begitu Admin menjadwalkan kelasmu, kartu jadwal beserta tombol <strong>Aku Hadir!</strong> dan tombol <strong>Masuk Kelas Online</strong> akan muncul otomatis di sini.
+                            </p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- B-60: Rapor Rubrik Visual Siswa & Pesan Penyemangat dari Tutor -->
+        @php
+            $raporData = $raporSiswa ?? ['evaluasi_sesi' => collect(), 'rapor_akhir' => null, 'has_data' => false];
+            $raporAkhirSiswa = $raporData['rapor_akhir'] ?? null;
+            $evaluasiSesiSiswa = $raporData['evaluasi_sesi'] ?? collect();
+            $pesanSemangatTerbaru = $raporAkhirSiswa?->pesan_penyemangat
+                ?: ($evaluasiSesiSiswa->first()?->pesan_penyemangat ?? null);
+        @endphp
+        <div class="row mt-4" id="sectionRaporSiswa">
+            <div class="col-12">
+                <div class="kid-feature-card">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="icon-circle-badge mb-0" style="background: #fef3c7; color: #d97706;">
+                                <i class="bi bi-stars"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted text-uppercase fw-bold" style="font-size: 0.75rem; letter-spacing: 0.5px;">Rapor Perkembangan</small>
+                                <h3 class="heading-kid fw-bold mb-0 text-dark" style="font-size: 1.35rem;">Rapor Bintangku</h3>
+                            </div>
+                        </div>
+                        @if ($raporAkhirSiswa)
+                            <span class="badge rounded-pill px-3 py-2" style="background: #dcfce7; color: #166534; font-size: 0.8rem;">
+                                <i class="bi bi-award-fill me-1"></i>Rapor Akhir Dipublikasikan
+                            </span>
+                        @endif
+                    </div>
+
+                    @if ($raporAkhirSiswa || $evaluasiSesiSiswa->isNotEmpty())
+                        @if ($pesanSemangatTerbaru)
+                            <div class="p-3 p-md-4 rounded-4 mb-3 d-flex align-items-start gap-3"
+                                style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 2px solid #fde68a;">
+                                <div style="font-size: 2.1rem; line-height: 1;">🌟</div>
+                                <div>
+                                    <strong class="heading-kid d-block text-dark mb-1" style="font-size: 1rem;">Pesan Penyemangat dari Kak Tutor</strong>
+                                    <p class="mb-0 text-dark" style="font-size: 0.92rem;">{{ $pesanSemangatTerbaru }}</p>
                                 </div>
                             </div>
-                            <div class="col-md-6">
-                                <div class="jadwal-item-card" style="border-left-color: #06b6d4;">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="badge bg-info text-white fw-bold">Minggu</span>
-                                        <small class="text-muted fw-bold">13:30 - 15:00 WIB</small>
+                        @endif
+
+                        @php
+                            $itemsVisual = $raporAkhirSiswa
+                                ? (array) $raporAkhirSiswa->rangkuman_rubrik
+                                : (array) ($evaluasiSesiSiswa->first()?->nilai_rubrik ?? []);
+                        @endphp
+
+                        @if (!empty($itemsVisual))
+                            <div class="row g-3 mb-3">
+                                @foreach ($itemsVisual as $aspek)
+                                    @php
+                                        $bintang = (int) ($aspek['bintang'] ?? $aspek['tingkat_capaian'] ?? 1);
+                                        $badgeBg = match ($bintang) {
+                                            4 => '#dcfce7; color: #166534;',
+                                            3 => '#dbeafe; color: #1e40af;',
+                                            2 => '#fef3c7; color: #92400e;',
+                                            default => '#f3e8ff; color: #6b21a8;',
+                                        };
+                                    @endphp
+                                    <div class="col-12 col-sm-6 col-lg-3">
+                                        <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-between"
+                                            style="background: #f8fafc; border: 2px solid #e2e8f0;">
+                                            <div>
+                                                <div class="fw-bold text-dark mb-2" style="font-size: 0.95rem;">
+                                                    {{ $aspek['nama_aspek'] ?? 'Aspek Belajar' }}
+                                                </div>
+                                                <div class="mb-2" style="font-size: 1.25rem; letter-spacing: 2px;" aria-label="{{ $bintang }} dari 4 bintang">
+                                                    @for ($i = 1; $i <= 4; $i++)
+                                                        <i class="bi {{ $i <= $bintang ? 'bi-star-fill text-warning' : 'bi-star text-muted opacity-50' }}"></i>
+                                                    @endfor
+                                                </div>
+                                            </div>
+                                            <span class="badge rounded-pill px-3 py-2 align-self-start fw-bold" style="background: {{ $badgeBg }} font-size: 0.78rem;">
+                                                🏅 {{ $aspek['label_capaian'] ?? 'Berkembang' }}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <h4 class="fw-bold text-dark mb-1" style="font-size: 1rem;">Lab Komputer B · Coding & Simulasi Logika</h4>
-                                    <div class="text-muted" style="font-size: 0.8rem;">
-                                        <i class="bi bi-person-badge-fill me-1 text-info"></i>Tutor Pengampu: Kak Tutor Coding
-                                    </div>
-                                </div>
+                                @endforeach
                             </div>
+                        @endif
+
+                        @if ($raporAkhirSiswa && !empty($raporAkhirSiswa->kesimpulan_ulasan))
+                            <div class="p-3 rounded-4 bg-light border">
+                                <small class="text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 0.72rem;">Kesimpulan Perkembangan Paket</small>
+                                <p class="mb-0 text-dark" style="font-size: 0.9rem;">{{ $raporAkhirSiswa->kesimpulan_ulasan }}</p>
+                            </div>
+                        @endif
+                    @else
+                        <!-- Empty State Ramah Anak B-60 -->
+                        <div class="text-center py-4 px-3 rounded-4" style="background: #fdf4ff; border: 2px dashed #e9d5ff;">
+                            <div style="font-size: 2.8rem;" class="mb-2">🚀</div>
+                            <h4 class="heading-kid fw-bold text-dark mb-1" style="font-size: 1.15rem;">Rapor Bintangmu Belum Tersedia</h4>
+                            <p class="text-muted mb-0 mx-auto" style="max-width: 460px; font-size: 0.88rem;">
+                                Terus semangat ikut kelas robotika ya! Setelah Kak Tutor mengisi penilaian dan mempublikasikan rapormu, bintang capaian dan pesan penyemangat akan muncul di sini.
+                            </p>
                         </div>
                     @endif
                 </div>

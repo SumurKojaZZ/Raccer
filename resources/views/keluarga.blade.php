@@ -1174,18 +1174,17 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-5">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Nama Lengkap Siswa</label>
-                                <input type="text" name="nama" id="inputNamaSiswa" class="form-control rounded-2" placeholder="Contoh: Andi Santoso" required style="font-size: 0.88rem;">
+                                <input type="text" name="nama" id="inputNamaSiswa" class="form-control rounded-2" placeholder="Contoh: Andi Santoso" pattern="[A-Za-z ]+" required style="font-size: 0.88rem;" oninput="validateNamaHurufSaja(this, true)">
+                                <div class="invalid-feedback">Nama lengkap siswa hanya boleh berisi huruf dan spasi (tidak boleh ada angka).</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Nama Panggilan</label>
-                                <input type="text" name="nama_panggilan" id="inputNamaPanggilan" class="form-control rounded-2" placeholder="Contoh: Andi" style="font-size: 0.88rem;">
+                                <input type="text" name="nama_panggilan" id="inputNamaPanggilan" class="form-control rounded-2" placeholder="Contoh: Andi" pattern="[A-Za-z ]+" style="font-size: 0.88rem;" oninput="validateNamaHurufSaja(this, false)">
+                                <div class="invalid-feedback">Nama panggilan hanya boleh berisi huruf dan spasi (tidak boleh ada angka).</div>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Tanggal Lahir</label>
-                                <div class="input-group">
-                                    <input type="text" name="tanggal_lahir" id="inputTanggalLahir" class="form-control rounded-start-2" placeholder="12/05/2017" value="12/05/2017" style="font-size: 0.88rem;">
-                                    <span class="input-group-text bg-white border-start-0 text-muted rounded-end-2"><i class="bi bi-calendar3"></i></span>
-                                </div>
+                                <input type="date" name="tanggal_lahir" id="inputTanggalLahir" class="form-control rounded-2" value="2017-05-12" style="font-size: 0.88rem;">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Jenjang</label>
@@ -1202,7 +1201,8 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">NISN (Opsional)</label>
-                                <input type="text" name="nisn" id="inputNisn" class="form-control rounded-2" placeholder="Nomor Induk Siswa Nasional" style="font-size: 0.88rem;">
+                                <input type="text" name="nisn" id="inputNisn" class="form-control rounded-2" placeholder="10 digit angka" maxlength="10" pattern="[0-9]{10}" style="font-size: 0.88rem;">
+                                <div class="invalid-feedback">NISN harus terdiri dari tepat 10 digit angka (atau kosongkan).</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Username Login Siswa (Opsional)</label>
@@ -1290,7 +1290,7 @@
                                 <input type="text" name="username_wali" id="inputUsernameWali" class="form-control rounded-2" placeholder="ibu.andi (Otomatis)" style="font-size: 0.88rem;">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label text-dark fw-medium mb-1" style="font-size: 0.82rem;">Password Awal</label>
+                                <label class="form-label text-dark fw-medium mb-1" id="labelPasswordWali" style="font-size: 0.82rem;">Password Awal</label>
                                 <input type="text" name="password_wali" id="inputPasswordWali" class="form-control rounded-2" placeholder="RacerWali2026!" value="RacerWali2026!" style="font-size: 0.88rem;">
                             </div>
                             <div class="col-12">
@@ -2228,12 +2228,92 @@
         });
         @endif
 
+        // Auto-fill Username Siswa, Username Wali, & Nama Keluarga di modal Tambah Akun Keluarga
+        (function initAutoFillKeluarga() {
+            const inputNamaSiswa = document.getElementById('inputNamaSiswa');
+            const inputNamaPanggilan = document.getElementById('inputNamaPanggilan');
+            const inputUsernameSiswa = document.getElementById('inputUsernameSiswa');
+            const inputHubungan = document.getElementById('inputHubungan');
+            const inputNamaWali = document.getElementById('inputNamaWali');
+            const inputUsernameWali = document.getElementById('inputUsernameWali');
+            const inputNamaKeluarga = document.getElementById('inputNamaKeluarga');
+            const inputEditIdSiswa = document.getElementById('inputEditIdSiswa');
+
+            if (!inputNamaSiswa || !inputUsernameWali || !inputNamaKeluarga) return;
+
+            let manualUserSiswa = false;
+            let manualUserWali = false;
+            let manualKeluarga = false;
+
+            if (inputUsernameSiswa) {
+                inputUsernameSiswa.addEventListener('input', () => {
+                    manualUserSiswa = inputUsernameSiswa.value.trim() !== '';
+                });
+            }
+            inputUsernameWali.addEventListener('input', () => {
+                manualUserWali = inputUsernameWali.value.trim() !== '';
+            });
+            inputNamaKeluarga.addEventListener('input', () => {
+                manualKeluarga = inputNamaKeluarga.value.trim() !== '';
+            });
+
+            function getTargetSlugDanNama() {
+                const panggilan = inputNamaPanggilan ? inputNamaPanggilan.value.trim() : '';
+                if (panggilan) {
+                    return { name: panggilan, slug: panggilan.toLowerCase().replace(/[^a-z0-9]/g, '') };
+                }
+                const lengkap = inputNamaSiswa.value.trim();
+                if (lengkap) {
+                    const first = lengkap.split(/\s+/)[0] || '';
+                    return { name: first, slug: first.toLowerCase().replace(/[^a-z0-9]/g, '') };
+                }
+                const rawWali = inputNamaWali ? inputNamaWali.value.trim() : '';
+                if (rawWali) {
+                    const cleaned = rawWali.replace(/^(wali\s*:\s*|bpk\.?\s*|ibu\s*|pak\s*|ayah\s*|bunda\s*|mama\s*|papa\s*)/i, '').trim() || rawWali;
+                    const first = cleaned.split(/\s+/)[0] || '';
+                    return { name: cleaned, slug: first.toLowerCase().replace(/[^a-z0-9]/g, '') };
+                }
+                return { name: '', slug: '' };
+            }
+
+            window.syncKeluargaDanUsername = function () {
+                if (inputEditIdSiswa && inputEditIdSiswa.value.trim() !== '') return;
+
+                const target = getTargetSlugDanNama();
+                const hubungan = inputHubungan ? inputHubungan.value.trim().toLowerCase() : 'ibu';
+                const prefix = (hubungan === 'ayah' || hubungan === 'wali') ? hubungan : 'ibu';
+
+                if (inputUsernameSiswa && !manualUserSiswa) {
+                    inputUsernameSiswa.value = target.slug ? ('siswa.' + target.slug) : '';
+                }
+                if (!manualUserWali) {
+                    inputUsernameWali.value = target.slug ? (prefix + '.' + target.slug) : '';
+                }
+                if (!manualKeluarga) {
+                    inputNamaKeluarga.value = target.name ? ('Keluarga ' + target.name) : '';
+                }
+            };
+
+            inputNamaSiswa.addEventListener('input', window.syncKeluargaDanUsername);
+            if (inputNamaPanggilan) inputNamaPanggilan.addEventListener('input', window.syncKeluargaDanUsername);
+            if (inputHubungan) inputHubungan.addEventListener('change', window.syncKeluargaDanUsername);
+            if (inputNamaWali) inputNamaWali.addEventListener('input', window.syncKeluargaDanUsername);
+        })();
+
         // Fungsi Membuka Modal Tambah / Edit Akun Keluarga & Siswa
         function openTambahKeluargaModal() {
             const title = document.getElementById('modalAkunKeluargaTitle');
             const hiddenId = document.getElementById('inputEditIdSiswa');
             if (title) title.textContent = 'Tambah Akun Keluarga & Siswa';
             if (hiddenId) hiddenId.value = '';
+
+            const labelPass = document.getElementById('labelPasswordWali');
+            const inputPass = document.getElementById('inputPasswordWali');
+            if (labelPass) labelPass.textContent = 'Password Awal';
+            if (inputPass) {
+                inputPass.value = 'RacerWali2026!';
+                inputPass.placeholder = 'RacerWali2026!';
+            }
 
             const inputSecNama = document.getElementById('inputNamaSecondaryParent');
             const inputSecHub = document.getElementById('inputHubunganSecondaryParent');
@@ -2246,6 +2326,7 @@
             if (inputSecUser) inputSecUser.value = '';
             if (inputSecPass) inputSecPass.value = 'RacerWali2026!';
 
+            if (typeof window.syncKeluargaDanUsername === 'function') window.syncKeluargaDanUsername();
             if (typeof onKeluargaPaketChange === 'function') onKeluargaPaketChange();
         }
 
@@ -2254,6 +2335,14 @@
             const hiddenId = document.getElementById('inputEditIdSiswa');
             if (title) title.textContent = 'Edit Akun Keluarga & Siswa (' + (nama || 'Siswa') + ')';
             if (hiddenId) hiddenId.value = idSiswa || '';
+
+            const labelPass = document.getElementById('labelPasswordWali');
+            const inputPass = document.getElementById('inputPasswordWali');
+            if (labelPass) labelPass.textContent = 'Reset Password Wali (Opsional)';
+            if (inputPass) {
+                inputPass.value = '';
+                inputPass.placeholder = 'Kosongkan jika tidak ingin mengubah';
+            }
 
             const inputSecNama = document.getElementById('inputNamaSecondaryParent');
             const inputSecHub = document.getElementById('inputHubunganSecondaryParent');
@@ -2499,6 +2588,27 @@
                     counter.className = 'fw-semibold text-muted';
                 }
             }
+        }
+
+        function validateNamaHurufSaja(el, isRequired) {
+            if (!el) return true;
+            const val = el.value.trim();
+            if (!val) {
+                el.setCustomValidity(isRequired ? 'Nama wajib diisi.' : '');
+                el.classList.remove('is-invalid', 'is-valid');
+                return !isRequired;
+            }
+            const valid = /^[A-Za-z\s]+$/.test(val);
+            if (!valid) {
+                el.setCustomValidity('Nama hanya boleh berisi huruf dan spasi (tidak boleh ada angka atau simbol).');
+                el.classList.remove('is-valid');
+                el.classList.add('is-invalid');
+                return false;
+            }
+            el.setCustomValidity('');
+            el.classList.remove('is-invalid');
+            el.classList.add('is-valid');
+            return true;
         }
 
         function validateEditWaPrimary(el) {

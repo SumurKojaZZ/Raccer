@@ -19,7 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(\App\Http\Middleware\SecurityHeadersMiddleware::class);
-
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'tutor' => \App\Http\Middleware\TutorMiddleware::class,
@@ -71,6 +73,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->view('errors.403', [
                     'incidentId' => $incidentId,
                 ], 403);
+            }
+
+            // Biarkan HTTP 4xx lainnya (mis. 404 Not Found) mempertahankan status code aslinya
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() >= 400 && $e->getStatusCode() < 500) {
+                if ($isJson) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage() ?: 'Data atau halaman tidak ditemukan.',
+                        'incident_id' => $incidentId,
+                    ], $e->getStatusCode());
+                }
+
+                return null;
             }
 
             // Tangani HTTP 500 & error server lainnya

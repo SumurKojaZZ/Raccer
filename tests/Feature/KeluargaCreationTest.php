@@ -50,3 +50,31 @@ test('admin can create akun keluarga and siswa with nama panggilan, tanggal lahi
     expect($ortu)->not->toBeNull();
     expect($ortu->nama_lengkap)->toBe('Ratna');
 });
+
+test('admin can create akun keluarga with dd/mm/yyyy tanggal_lahir format', function () {
+    $admin = User::factory()->make([
+        'id' => 1,
+        'name' => 'Admin Operasional',
+        'username' => 'admin',
+        'email' => 'admin@raccer.com',
+        'role' => 'Admin',
+    ]);
+
+    $response = $this->actingAs($admin)->post('/admin/keluarga', [
+        'nama' => 'Muhammad Rian Sulistio',
+        'nama_panggilan' => 'Rian',
+        'tanggal_lahir' => '25/05/2017',
+        'jenjang' => 'SD',
+        'kelas' => '1',
+        'nama_wali' => 'Ibu Murni',
+        'paket_belajar' => 'Regular - Gold (1 Orang) · Per Bulan (4x Pertemuan)',
+        'total_sesi' => 4,
+    ]);
+
+    $response->assertRedirect('/admin');
+    $response->assertSessionHasNoErrors();
+
+    $siswa = Siswa::where('nama_lengkap', 'Muhammad Rian Sulistio')->first();
+    expect($siswa)->not->toBeNull();
+    expect($siswa->tanggal_lahir)->toBe('2017-05-25');
+});

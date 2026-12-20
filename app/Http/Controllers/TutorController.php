@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EvaluasiSesi;
 use App\Models\Jadwal;
+use App\Models\KriteriaRubrik;
 use App\Models\Pengumuman;
 use App\Models\PesertaJadwal;
+use App\Models\RaporAkhirPaket;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\PresensiService;
+use App\Services\RubrikRaporService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -122,8 +127,37 @@ class TutorController extends Controller
             $jadwalHariIni = $allJadwalTutor->take(5);
         }
 
-        // Ambil pengumuman akademik
-        $pengumumanList = Pengumuman::orderBy('id', 'desc')->take(3)->get();
+        // Ambil pengumuman resmi yang dipublikasikan untuk Tutor / Semua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Tutor', 10);
+
+        // Data Rubrik & E-Rapor Sprint 4 (B-36, B-37, B-38)
+        $rubrikRaporService = app(RubrikRaporService::class);
+        $kriteriaRubrikList = Schema::hasTable('kriteria_rubrik')
+            ? KriteriaRubrik::orderBy('program')->orderBy('urutan')->orderBy('id_kriteria')->get()
+            : collect();
+        $evaluasiSesiList = Schema::hasTable('evaluasi_sesi')
+            ? EvaluasiSesi::with(['jadwal', 'siswa'])
+                ->whereIn('id_jadwal', $allJadwalTutor->pluck('id'))
+                ->orderBy('updated_at', 'desc')
+                ->get()
+            : collect();
+        $raporAkhirList = Schema::hasTable('rapor_akhir_paket')
+            ? RaporAkhirPaket::with('siswa')->orderBy('updated_at', 'desc')->get()
+            : collect();
+
+        $siswaTutorMap = [];
+        foreach ($allJadwalTutor as $j) {
+            foreach ($j->pesertaJadwal as $pj) {
+                if ($pj->siswa && !isset($siswaTutorMap[$pj->id_siswa])) {
+                    $siswaTutorMap[$pj->id_siswa] = [
+                        'siswa' => $pj->siswa,
+                        'id_paket_siswa' => $pj->id_paket_siswa,
+                        'rangkuman' => $rubrikRaporService->hitungRangkumanRubrik((int) $pj->id_siswa, $pj->id_paket_siswa),
+                    ];
+                }
+            }
+        }
+        $siswaTutorList = collect(array_values($siswaTutorMap));
 
         return view('portal-tutor', compact(
             'user',
@@ -147,7 +181,11 @@ class TutorController extends Controller
             'totalSiswaTerdaftar',
             'pengumumanList',
             'activeTab',
-            'filterJadwal'
+            'filterJadwal',
+            'kriteriaRubrikList',
+            'evaluasiSesiList',
+            'raporAkhirList',
+            'siswaTutorList'
         ));
     }
 
@@ -171,7 +209,7 @@ class TutorController extends Controller
             'nama_lengkap' => ['required', 'string', 'min:3', 'max:150'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-zA-Z0-9._]+$/'],
             'whatsapp' => ['required', 'string', 'min:10', 'max:25'],
-            'spesialisasi' => ['required', 'string'],
+            'spesialisasi' => ['nullable', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap dan gelar wajib diisi.',
@@ -179,7 +217,6 @@ class TutorController extends Controller
             'username.regex' => 'Username hanya boleh memuat huruf kecil, angka, titik, atau garis bawah tanpa spasi.',
             'whatsapp.required' => 'Nomor WhatsApp aktif wajib diisi.',
             'whatsapp.min' => 'Nomor WhatsApp minimal 10 digit angka.',
-            'spesialisasi.required' => 'Pilihan spesialisasi modul wajib dipilih.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
@@ -227,8 +264,8 @@ class TutorController extends Controller
                     'whatsapp' => $validated['whatsapp'],
                     'email' => $cleanUsername . '@racer.id',
                     'username' => '@' . $cleanUsername,
-                    'spesialisasi' => str_contains($validated['spesialisasi'], 'TK') ? 'TK' : 'SD',
-                    'jenjang_modul' => $validated['spesialisasi'],
+                    'spesialisasi' => !empty($validated['spesialisasi']) && str_contains($validated['spesialisasi'], 'TK') ? 'TK' : 'SD',
+                    'jenjang_modul' => $validated['spesialisasi'] ?? 'Umum / Semua Level',
                     'penempatan' => 'Lab Utama • Robotics Hub',
                     'tautan_meeting' => 'https://meet.google.com/rcr-' . $cleanUsername,
                     'max_kelas_minggu' => '12 Sesi Kelas / Minggu',
@@ -609,8 +646,9 @@ class TutorController extends Controller
         if ($tutorRecord) {
             if (!empty($tutorRecord->nama_lengkap)) {
                 $identifiers[] = $tutorRecord->nama_lengkap;
-                $parts = explode(' ', trim($tutorRecord->nama_lengkap));
-                if (!empty($parts[0])) {
+                $cleanNama = preg_replace('/^kak\s+/i', '', trim($tutorRecord->nama_lengkap));
+                $parts = explode(' ', trim($cleanNama));
+                if (!empty($parts[0]) && strcasecmp($parts[0], 'Kak') !== 0 && strcasecmp($parts[0], 'Tutor') !== 0) {
                     $identifiers[] = $parts[0];
                     $identifiers[] = 'Kak ' . $parts[0];
                 }
@@ -683,11 +721,10 @@ class TutorController extends Controller
 
         foreach ($identifiers as $ident) {
             $ident = trim((string) $ident);
-            if ($ident === '') continue;
+            if ($ident === '' || strcasecmp($ident, 'Kak') === 0 || strcasecmp($ident, 'Tutor') === 0) continue;
 
             if (strcasecmp($tutorJadwal, $ident) === 0
-                || stripos($tutorJadwal, $ident) !== false
-                || stripos($ident, $tutorJadwal) !== false) {
+                || (strlen($ident) >= 3 && (stripos($tutorJadwal, $ident) !== false || stripos($ident, $tutorJadwal) !== false))) {
                 return true;
             }
         }
@@ -783,6 +820,8 @@ class TutorController extends Controller
                 'jam_mulai' => $jadwal->jam_mulai ?? $jadwal->waktu_mulai,
                 'jam_selesai' => $jadwal->jam_selesai ?? $jadwal->waktu_selesai,
                 'lokasi' => $jadwal->lokasi,
+                'moda' => $jadwal->moda ?? 'Offline',
+                'link_kelas' => $jadwal->link_kelas ?? null,
                 'status' => $jadwal->status,
             ],
             'total_peserta' => $formattedPeserta->count(),
@@ -804,15 +843,19 @@ class TutorController extends Controller
     }
 
     /**
-     * Endpoint Update URL Link Kelas Online dengan validasi HTTPS dan Kepemilikan Jadwal Tutor.
-     * POST/PUT/PATCH /api/tutor/jadwal/{id}/link
-     * POST/PUT/PATCH /tutor/jadwal/{id}/link
+     * Menautkan dan memperbarui tautan kelas online (Google Meet / Zoom).
+     * Backlog B-29: Menautkan dan memperbarui link kelas online.
+     *
+     * Acceptance Criteria:
+     * 1. [Utama] Pada detail jadwal kelas yang bermoda Online, Tutor pengampu (atau Admin) dapat memasukkan dan memperbarui URL ruang rapat (Google Meet/Zoom).
+     * 2. [Gagal] Sistem memvalidasi bahwa tautan yang dimasukkan berformat URL https://... yang sah; input bukan URL atau percobaan mengisi link pada kelas Offline ditolak.
+     * 3. [Keamanan] Tutor ditolak oleh server (HTTP 403) jika mencoba mengubah tautan pada jadwal kelas milik Tutor lain.
      */
     public function updateLinkKelas(Request $request, int $id): JsonResponse|RedirectResponse
     {
         // 1. Verifikasi Autentikasi
         if (!Auth::check()) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
@@ -823,7 +866,7 @@ class TutorController extends Controller
 
         $user = Auth::user();
 
-        // 2. Verifikasi Otorisasi Role: Khusus Tutor (atau Admin)
+        // 2. Verifikasi Otorisasi: Khusus Tutor pengampu atau Admin
         $isTutor = method_exists($user, 'isTutor')
             ? $user->isTutor()
             : strcasecmp((string) (session('role') ?? $user->role), 'Tutor') === 0;
@@ -833,7 +876,7 @@ class TutorController extends Controller
             : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
 
         if (!$isTutor && !$isAdmin) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized. Akses ini khusus untuk Tutor.',
@@ -845,98 +888,162 @@ class TutorController extends Controller
         // 3. Cari Jadwal Kelas
         $jadwal = Jadwal::find($id);
         if (!$jadwal) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => "Jadwal dengan ID {$id} tidak ditemukan.",
                 ], 404);
             }
-            return back()->withErrors(['link_kelas' => "Jadwal dengan ID {$id} tidak ditemukan."]);
+            abort(404, "Jadwal dengan ID {$id} tidak ditemukan.");
         }
 
-        // 4. Verifikasi Kepemilikan Jadwal Tutor (Otorisasi Akses Pribadi)
+        // 4. Verifikasi Kepemilikan Jadwal: Tolak Tutor Lain (AC Keamanan: HTTP 403)
         if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            $msg = 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk mengubah tautan kelas online pada jadwal milik Tutor lain.';
+            if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda hanya dapat mengubah tautan kelas online pada jadwal mengajar milik Anda sendiri.',
+                    'message' => $msg,
                 ], 403);
             }
-            abort(403, 'Unauthorized. Anda tidak memiliki izin memperbarui jadwal milik Tutor lain.');
+            abort(403, $msg);
         }
 
-        // 5. Validasi Moda Jadwal (Hanya Jadwal Online yang Memerlukan Tautan Kelas Online)
-        if (strcasecmp((string) ($jadwal->moda ?? 'Offline'), 'Online') !== 0) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+        // 5. Verifikasi Moda Kelas: Tolak Jika Kelas Offline (AC Gagal: Percobaan mengisi link pada kelas Offline ditolak)
+        $moda = trim((string) ($jadwal->moda ?? 'Offline'));
+        if (strcasecmp($moda, 'Online') !== 0) {
+            $msg = 'Tautan kelas online hanya dapat ditambahkan pada jadwal dengan moda Online. Jadwal ini merupakan kelas tatap muka (Offline).';
+            if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tautan kelas online hanya dapat ditambahkan pada jadwal dengan moda Online. Jadwal ini merupakan kelas tatap muka (Offline).',
+                    'message' => $msg,
                     'errors' => [
-                        'link_kelas' => ['Tautan kelas online hanya dapat ditambahkan pada jadwal dengan moda Online. Jadwal ini berstatus tatap muka (Offline).'],
+                        'link_kelas' => [$msg],
                     ],
                 ], 422);
             }
-            return back()->withErrors(['link_kelas' => 'Tautan kelas online hanya dapat ditambahkan pada jadwal dengan moda Online. Jadwal ini berstatus tatap muka (Offline).']);
+            return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
         }
 
-        // 6. Validasi Format URL Wajib HTTPS
-        // Menerima input dari berbagai kemungkinan nama field
-        $urlInput = $request->input('link_kelas')
+        // 6. Validasi Tautan URL: Wajib format URL sah dan diawali https:// (AC Gagal)
+        $link = trim((string) (
+            $request->input('link_kelas')
             ?? $request->input('link_meeting')
             ?? $request->input('url_kelas')
-            ?? $request->input('url')
+            ?? $request->input('tautan_meeting')
             ?? $request->input('link')
-            ?? $request->input('tautan_meeting');
+            ?? $request->input('url')
+            ?? ''
+        ));
 
-        $request->merge(['link_kelas' => $urlInput]);
+        $isHttps = str_starts_with(strtolower($link), 'https://');
+        $isValidUrl = filter_var($link, FILTER_VALIDATE_URL) !== false && $isHttps;
 
-        $validated = $request->validate([
-            'link_kelas' => [
-                'required',
-                'string',
-                'max:2048',
-                'regex:/^https:\/\/.+/i',
-                'url',
-            ],
-        ], [
-            'link_kelas.required' => 'Tautan URL kelas online wajib diisi.',
-            'link_kelas.regex'    => 'Format URL tautan kelas online tidak valid. Wajib menggunakan protokol HTTPS (https://).',
-            'link_kelas.url'      => 'Format tautan kelas online harus berupa URL yang valid.',
-        ]);
-
-        $cleanUrl = trim((string) $validated['link_kelas']);
-
-        // 6. Simpan URL ke database
-        if (Schema::hasTable('jadwal') && !Schema::hasColumn('jadwal', 'link_kelas')) {
-            Schema::table('jadwal', function (Blueprint $table) {
-                $table->string('link_kelas', 2048)->nullable();
-            });
+        if (!$isValidUrl) {
+            $msg = 'Tautan kelas online tidak valid. URL harus merupakan tautan sah yang diawali dengan https:// (contoh: https://meet.google.com/... atau https://zoom.us/...).';
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                    'errors' => [
+                        'link_kelas' => [$msg],
+                    ],
+                ], 422);
+            }
+            return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
         }
 
-        $jadwal->link_kelas = $cleanUrl;
-        // Sinkronkan ke lokasi jika moda kelas adalah Online
-        if ($jadwal->moda === 'Online' || empty($jadwal->lokasi) || str_contains(strtolower((string)$jadwal->lokasi), 'google meet') || str_contains(strtolower((string)$jadwal->lokasi), 'zoom')) {
-            $jadwal->lokasi = $cleanUrl;
+        // 7. Simpan Tautan Kelas Online (AC Utama)
+        $jadwal->link_kelas = $link;
+        if (strcasecmp($moda, 'Online') === 0 || empty($jadwal->lokasi) || str_contains(strtolower((string) $jadwal->lokasi), 'google meet') || str_contains(strtolower((string) $jadwal->lokasi), 'zoom')) {
+            $jadwal->lokasi = $link;
         }
         $jadwal->save();
 
-        if ($request->expectsJson() || $request->is('api/*')) {
+        if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
                 'message' => 'Tautan kelas online berhasil diperbarui.',
                 'data' => [
                     'id' => $jadwal->id,
-                    'program' => $jadwal->program,
-                    'kelas' => $jadwal->kelas,
+                    'kelas' => $jadwal->kelas ?? $jadwal->program,
                     'moda' => $jadwal->moda,
-                    'lokasi' => $jadwal->lokasi,
                     'link_kelas' => $jadwal->link_kelas,
-                    'updated_at' => $jadwal->updated_at?->toIso8601String(),
                 ],
-            ], 200);
+            ]);
         }
 
         return back()->with('success', 'Tautan kelas online berhasil diperbarui.');
+    }
+
+    /**
+     * Simpan & konfirmasi presensi final oleh Tutor beserta pemotongan kuota otomatis (B-30, B-31, B-02).
+     */
+    public function simpanPresensi(Request $request, int $id, PresensiService $presensiService): JsonResponse|RedirectResponse
+    {
+        if (!Auth::check()) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+            }
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+        $isTutor = method_exists($user, 'isTutor')
+            ? $user->isTutor()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Tutor') === 0;
+        $isAdmin = method_exists($user, 'isAdmin')
+            ? $user->isAdmin()
+            : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
+
+        if (!$isTutor && !$isAdmin) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized. Akses ini khusus untuk Tutor.'], 403);
+            }
+            abort(403, 'Unauthorized. Akses ini khusus untuk Tutor.');
+        }
+
+        $jadwal = Jadwal::find($id);
+        if (!$jadwal) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => "Jadwal dengan ID {$id} tidak ditemukan."], 404);
+            }
+            return back()->withErrors(['jadwal' => 'Jadwal kelas tidak ditemukan.']);
+        }
+
+        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized. Anda tidak memiliki izin mengisi presensi jadwal Tutor lain.'], 403);
+            }
+            abort(403, 'Unauthorized. Anda tidak memiliki izin mengisi presensi jadwal Tutor lain.');
+        }
+
+        $validated = $request->validate([
+            'peserta' => ['required', 'array', 'min:1'],
+            'peserta.*.id_siswa' => ['required', 'integer'],
+            'peserta.*.status_kehadiran' => ['required', 'in:Hadir,Izin,Sakit,Hangus'],
+            'peserta.*.catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'peserta.required' => 'Daftar presensi peserta wajib diisi.',
+            'peserta.*.status_kehadiran.in' => 'Status kehadiran harus berupa Hadir, Izin, Sakit, atau Hangus.',
+        ]);
+
+        $summary = $presensiService->simpanPresensiTutor($jadwal, $validated['peserta']);
+
+        $pesan = "Presensi untuk {$summary['total_diproses']} siswa berhasil dikonfirmasi dan kuota paket otomatis diperbarui.";
+        if ($summary['paket_ditutup_count'] > 0) {
+            $pesan .= " ({$summary['paket_ditutup_count']} paket berstatus Selesai karena kuota mencapai 0).";
+        }
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $pesan,
+                'data' => $summary,
+            ], 200);
+        }
+
+        return redirect()->route('tutor')->with('success', $pesan);
     }
 }
 

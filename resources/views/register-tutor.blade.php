@@ -224,18 +224,6 @@
                             placeholder="0812-3456-7890" value="{{ old('whatsapp') }}" required>
                     </div>
 
-                    <!-- Pilihan Spesialisasi Modul -->
-                    <div class="mb-3">
-                        <label class="form-label">Pilihan Spesialisasi Modul <span class="text-danger">*</span></label>
-                        <select name="spesialisasi" class="form-select @error('spesialisasi') is-invalid @enderror" required>
-                            <option value="" disabled {{ old('spesialisasi') ? '' : 'selected' }}>Pilih spesialisasi modul</option>
-                            <option value="Level 1: Building (TK/SD)" {{ old('spesialisasi') == 'Level 1: Building (TK/SD)' ? 'selected' : '' }}>Level 1: Building (TK/SD)</option>
-                            <option value="Level 2: Sensor (SD/SMP)" {{ old('spesialisasi') == 'Level 2: Sensor (SD/SMP)' ? 'selected' : '' }}>Level 2: Sensor (SD/SMP)</option>
-                            <option value="Level 3: Controller (SMP)" {{ old('spesialisasi') == 'Level 3: Controller (SMP)' ? 'selected' : '' }}>Level 3: Controller (SMP)</option>
-                            <option value="Scratch & AI Robotics" {{ old('spesialisasi') == 'Scratch & AI Robotics' ? 'selected' : '' }}>Scratch & AI Robotics</option>
-                        </select>
-                    </div>
-
                     <!-- Kata Sandi -->
                     <div class="mb-3">
                         <label class="form-label">Kata Sandi <span class="text-danger">*</span></label>

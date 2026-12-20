@@ -31,8 +31,21 @@ class Jadwal extends Model
         'waktu_mulai',
         'waktu_selesai',
         'moda',
+        'link_kelas',
         'status',
+        'is_rescheduled',
+        'alasan_reschedule',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_rescheduled' => 'boolean',
+        ];
+    }
 
     /**
      * Accessor untuk tipe kelas (Privat atau Reguler).

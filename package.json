@@ -7,7 +7,7 @@
         "dev": "vite",
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
-        "test:e2e:codegen": "playwright codegen http://raccer.test"
+        "test:e2e:headed": "playwright test --headed"
     },
     "devDependencies": {
         "@playwright/test": "^1.65.1",

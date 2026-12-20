@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <!-- Bootstrap 5 CSS -->
+    <!-- Bootstrap 5 CSS -->k
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -288,14 +288,14 @@
 
         /* Table styling */
         .table-custom th {
-            co or: #94a3b8;
-            font-size: 0.75rem; 
+            color: #94a3b8;
+            font-size: 0.75rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             border-bottom: 1px dashed #cbd5e1;
             padding-bottom: 0.75rem;
-        }   
+        }
 
         .table-custom td {
             vertical-align: middle;
@@ -444,20 +444,24 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge border bg-light text-secondary rounded-pill px-3 py-2 fw-semibold" style="font-size: 0.78rem;">
+                    <span class="badge border bg-light text-secondary rounded-pill px-3 py-2 fw-semibold"
+                        style="font-size: 0.78rem;">
                         <i class="bi bi-calendar-event me-1 text-primary"></i> T.A 2026/2027
                     </span>
 
-                    <button class="btn btn-white bg-white border rounded-circle p-2 position-relative" style="width: 40px; height: 40px;" title="Notifikasi">
+                    <button class="btn btn-white bg-white border rounded-circle p-2 position-relative"
+                        style="width: 40px; height: 40px;" title="Notifikasi">
                         <i class="bi bi-bell text-secondary"></i>
-                        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                        <span
+                            class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
                     </button>
 
                     <div class="d-flex align-items-center gap-2 ps-2 border-start">
                         <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=fee2e2&color=dc2626&bold=true"
                             alt="Avatar" class="rounded-circle" width="36" height="36">
                         <div class="d-none d-md-block text-start">
-                            <div class="fw-bold text-dark" style="font-size: 0.8rem; line-height: 1.1;">{{ Auth::user()->name ?? 'Admin' }}</div>
+                            <div class="fw-bold text-dark" style="font-size: 0.8rem; line-height: 1.1;">
+                                {{ Auth::user()->name ?? 'Admin' }}</div>
                             <small class="text-muted" style="font-size: 0.68rem;">Super Admin</small>
                         </div>
                     </div>
@@ -469,13 +473,15 @@
 
                 <!-- Flash Alert Messages -->
                 @if (session('success'))
-                    <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert">
+                    <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+                        role="alert">
                         <div class="d-flex align-items-center">
                             <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                             <span>{{ session('success') }}</span>
                         </div>
                         @if (session('selected_siswa_id'))
-                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => session('selected_siswa_id')]) }}" class="btn btn-sm btn-success text-white fw-semibold rounded-pill px-3 py-1 shadow-sm">
+                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => session('selected_siswa_id')]) }}"
+                                class="btn btn-sm btn-success text-white fw-semibold rounded-pill px-3 py-1 shadow-sm">
                                 <i class="bi bi-lightning-charge me-1"></i> Aktivasi Paket Sekarang
                             </a>
                         @endif
@@ -492,7 +498,8 @@
 
                 @if ($errors->any())
                     <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
-                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terjadi kesalahan input:</div>
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terjadi kesalahan
+                            input:</div>
                         <ul class="mb-0 ps-3">
                             @foreach ($errors->all() as $err)
                                 <li>{{ $err }}</li>
@@ -502,7 +509,7 @@
                     </div>
                 @endif
 
-                <!-- Welcome Greeting & Action Buttons -->
+                <!-- Welcome Greeting -->
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
                     <div>
                         <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.3px;">Selamat Datang,
@@ -510,26 +517,6 @@
                         </h3>
                         <p class="text-muted mb-0" style="font-size: 0.88rem;">Pantau operasional kelas dan paket siswa
                             hari ini.</p>
-                    </div>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <!-- Tombol Buka Modal Akun Keluarga -->
-                        <button class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-                            data-bs-toggle="modal" data-bs-target="#modalAkunKeluarga"
-                            style="background-color: var(--primary-blue); font-size: 0.88rem;">
-                            <i class="bi bi-plus-lg"></i> Akun Keluarga
-                        </button>
-                        <!-- Tombol Akses Cepat Aktivasi Paket -->
-                        <a href="{{ route('admin.keluarga', ['open' => 'aktivasi']) }}"
-                            class="btn btn-white bg-white border d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3 text-primary"
-                            style="font-size: 0.88rem; border-color: var(--primary-blue) !important;">
-                            <i class="bi bi-lightning-charge"></i> Aktivasi Paket
-                        </a>
-                        <!-- Tombol Buka Modal Buat Jadwal -->
-                        <button
-                            class="btn btn-white bg-white border d-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3 text-dark"
-                            data-bs-toggle="modal" data-bs-target="#modalBuatJadwal" style="font-size: 0.88rem;">
-                            <i class="bi bi-plus-lg"></i> Buat Jadwal
-                        </button>
                     </div>
                 </div>
 
@@ -579,18 +566,20 @@
 
                     <!-- Stat 4 -->
                     <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="dash-card">
-                            <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Paket Hampir
-                                Habis</span>
-                            <div class="d-flex align-items-baseline mb-2">
-                                <span class="stat-value">{{ $paketHampirHabisCount }}</span>
-                                <span class="stat-unit">siswa</span>
+                        <a href="#widgetPaketHampirHabis" class="text-decoration-none d-block h-100">
+                            <div class="dash-card">
+                                <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Paket Hampir
+                                    Habis</span>
+                                <div class="d-flex align-items-baseline mb-2">
+                                    <span class="stat-value">{{ $paketHampirHabisCount }}</span>
+                                    <span class="stat-unit">siswa</span>
+                                </div>
+                                <small class="text-warning fw-semibold"
+                                    style="font-size: 0.76rem; color: #b45309 !important;">
+                                    {{ $paketHampirHabisCount }} paket perlu perhatian
+                                </small>
                             </div>
-                            <small class="text-warning fw-semibold"
-                                style="font-size: 0.76rem; color: #b45309 !important;">
-                                {{ $paketHampirHabisCount }} paket perlu perhatian
-                            </small>
-                        </div>
+                        </a>
                     </div>
                 </div>
 
@@ -647,8 +636,17 @@
                                                         <span class="badge-soft-secondary me-2">Terjadwal</span>
                                                     @endif
 
+                                                    <!-- Tombol Reschedule Kelas (B-39) -->
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1 me-1"
+                                                        onclick="openModalRescheduleAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->tutor_pengampu ?? $j->tutor ?? '') }}', '{{ addslashes($j->tanggal ?? date('Y-m-d')) }}', '{{ addslashes($j->jam_mulai ?? $j->waktu_mulai ?? '09:00') }}', '{{ addslashes($j->jam_selesai ?? $j->waktu_selesai ?? '10:30') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->moda ?? 'Offline') }}')"
+                                                        title="Reschedule Kelas Pengganti" style="font-size: 0.76rem;">
+                                                        <i class="bi bi-calendar2-event me-1"></i>Reschedule
+                                                    </button>
+
                                                     <!-- Tombol Buka Detail & Peserta Jadwal -->
-                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1 me-1"
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1 me-1"
                                                         onclick="openPesertaModalAdmin({{ $j->id }}, '{{ addslashes($j->kelas ?? $j->program) }}', '{{ addslashes($j->program ?? '') }}', '{{ addslashes($j->tutor ?? '') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->tanggal ?? 'Hari Ini') }}', '{{ addslashes($j->waktu_mulai . ' - ' . $j->waktu_selesai) }}', '{{ addslashes($j->moda ?? 'Offline') }}', '{{ addslashes($j->status ?? 'Terjadwal') }}')"
                                                         title="Detail & Peserta Siswa" style="font-size: 0.76rem;">
                                                         <i class="bi bi-people-fill me-1"></i> Peserta
@@ -803,6 +801,62 @@
                     <!-- ================= RIGHT COLUMN ================= -->
                     <div class="col-12 col-xl-4">
 
+                        <!-- Widget Peringatan Sisa Kuota Hampir Habis (B-21) -->
+                        <div class="dash-card p-4 mb-4 border-warning-subtle" id="widgetPaketHampirHabis" style="border-left: 4px solid #f59e0b;">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h5 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
+                                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                                        <span>Peringatan Kuota Hampir Habis</span>
+                                    </h5>
+                                    <small class="text-muted">Paket aktif dengan sisa kuota &le; 2 sesi</small>
+                                </div>
+                                <span class="badge-soft-warning px-2 py-1" style="font-size: 0.74rem;">
+                                    {{ $paketHampirHabisList->count() }} siswa
+                                </span>
+                            </div>
+
+                            @forelse ($paketHampirHabisList as $peringatan)
+                                <div class="p-3 rounded-3 mb-2 border {{ $peringatan->is_kritis ? 'bg-danger-subtle border-danger-subtle' : 'bg-warning-subtle border-warning-subtle' }}">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <div>
+                                            <div class="fw-bold text-dark" style="font-size: 0.88rem;">
+                                                {{ $peringatan->nama_siswa }}
+                                            </div>
+                                            <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                                {{ $peringatan->paket_belajar }} · {{ $peringatan->label_pertemuan }}
+                                            </small>
+                                        </div>
+                                        <span class="badge {{ $peringatan->is_kritis ? 'bg-danger text-white' : 'bg-warning text-dark' }} rounded-pill px-2 py-1" style="font-size: 0.72rem; white-space: nowrap;">
+                                            Sisa {{ $peringatan->sisa_sesi }} sesi
+                                        </span>
+                                    </div>
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top border-secondary-subtle">
+                                        <small class="text-muted" style="font-size: 0.74rem;">
+                                            <i class="bi bi-person-lines-fill me-1"></i>{{ $peringatan->nama_wali }}
+                                        </small>
+                                        <div class="d-flex align-items-center gap-1">
+                                            @if (!empty($peringatan->whatsapp_url))
+                                                <a href="{{ $peringatan->whatsapp_url }}" target="_blank" rel="noopener noreferrer"
+                                                    class="btn btn-sm btn-success rounded-pill px-2 py-0" style="font-size: 0.72rem;">
+                                                    <i class="bi bi-whatsapp me-1"></i>Hubungi Wali
+                                                </a>
+                                            @endif
+                                            <a href="{{ route('admin.keluarga', ['open' => 'aktivasi', 'siswa_id' => $peringatan->id_siswa]) }}"
+                                                class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.72rem;">
+                                                Perpanjang
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center text-muted py-3 rounded-3 bg-light" style="font-size: 0.8rem;">
+                                    <i class="bi bi-check-circle-fill text-success d-block fs-5 mb-1"></i>
+                                    Semua kuota paket aktif masih aman (&gt; 2 sesi).
+                                </div>
+                            @endforelse
+                        </div>
+
                         <!-- Presensi & Reschedule Card -->
                         <div class="dash-card p-4 mb-4" id="tabelPresensi">
                             <h5 class="fw-bold mb-1 text-dark">Presensi & Reschedule</h5>
@@ -838,10 +892,17 @@
                             </div>
 
                             <!-- Sub-section: Menunggu Persetujuan -->
-                            <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                                 <span class="fw-bold text-dark" style="font-size: 0.86rem;">Menunggu persetujuan</span>
-                                <span class="badge-soft-warning px-2 py-1"
-                                    style="font-size: 0.72rem;">{{ $rescheduleList->count() }} reschedule</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge-soft-warning px-2 py-1"
+                                        style="font-size: 0.72rem;">{{ $rescheduleList->count() }} reschedule</span>
+                                    <a href="{{ route('admin.reschedule.riwayat') }}"
+                                        class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 fw-semibold"
+                                        style="font-size: 0.72rem;">
+                                        <i class="bi bi-clock-history me-1"></i>Log Riwayat
+                                    </a>
+                                </div>
                             </div>
 
                             <!-- List Item Reschedule -->
@@ -873,37 +934,106 @@
                             @endforelse
                         </div>
 
-                        <!-- Pengumuman Lembaga Card -->
+                        <!-- Pengumuman Lembaga Card (B-23 CRUD & Publikasi Admin) -->
                         <div class="dash-card p-4" id="tabelPengumuman">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="fw-bold mb-0 text-dark">Pengumuman Lembaga</h5>
-                                <a href="#" class="text-primary fw-semibold text-decoration-none"
-                                    style="font-size: 0.82rem;">
-                                    Semua <i class="bi bi-arrow-right"></i>
-                                </a>
+                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Pengumuman Lembaga</h5>
+                                    <small class="text-muted" style="font-size: 0.74rem;">Kelola draf, jadwal tayang, dan publikasi pengumuman resmi</small>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                                    onclick="openModalPengumumanAdmin()" style="font-size: 0.78rem;">
+                                    <i class="bi bi-plus-lg me-1"></i>Buat Pengumuman
+                                </button>
                             </div>
 
-                            @forelse ($pengumumanList as $item)
-                                <div class="py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        @if ($item->is_penting)
-                                            <span class="badge bg-primary px-2 py-1" style="font-size: 0.68rem;">
-                                                <i class="bi bi-pin-angle-fill me-1"></i>{{ $item->kategori }}
-                                            </span>
-                                        @else
-                                            <span class="badge bg-secondary px-2 py-1"
-                                                style="font-size: 0.68rem;">{{ $item->kategori }}</span>
-                                        @endif
-                                        <small class="text-muted" style="font-size: 0.72rem;">{{ $item->tanggal }}</small>
+                            <div class="pe-1" style="max-height: 420px; overflow-y: auto;">
+                                @forelse ($pengumumanList as $item)
+                                    @php
+                                        $itemStatus = $item->status ?? 'Publikasi';
+                                        $itemAudiens = $item->target_audiens ?? 'Semua';
+                                        $itemTanggalTayang = $item->tanggal_tayang ? \Illuminate\Support\Carbon::parse($item->tanggal_tayang)->format('Y-m-d') : now()->format('Y-m-d');
+                                        $itemPayload = [
+                                            'id' => $item->id,
+                                            'judul' => $item->judul,
+                                            'konten' => $item->konten,
+                                            'gambar' => $item->gambar ?? null,
+                                            'kategori' => $item->kategori ?? 'Umum',
+                                            'is_penting' => (bool) ($item->is_penting ?? false),
+                                            'tanggal_tayang' => $itemTanggalTayang,
+                                            'target_audiens' => $itemAudiens,
+                                            'status' => $itemStatus,
+                                        ];
+                                    @endphp
+                                    <div class="py-3 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                                            <div class="d-flex align-items-center flex-wrap gap-1">
+                                                @if ($item->is_penting)
+                                                    <span class="badge bg-primary px-2 py-1" style="font-size: 0.68rem;">
+                                                        <i class="bi bi-pin-angle-fill me-1"></i>{{ $item->kategori }}
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-secondary px-2 py-1"
+                                                        style="font-size: 0.68rem;">{{ $item->kategori }}</span>
+                                                @endif
+                                                <span class="badge {{ $itemStatus === 'Publikasi' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }} px-2 py-1"
+                                                    style="font-size: 0.66rem;">
+                                                    {{ $itemStatus }}
+                                                </span>
+                                                <span class="badge bg-light text-dark border px-2 py-1" style="font-size: 0.66rem;">
+                                                    {{ str_replace('_', ' ', $itemAudiens) }}
+                                                </span>
+                                                <small class="text-muted ms-1" style="font-size: 0.72rem;">{{ $item->tanggal ?? $itemTanggalTayang }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                <form method="POST" action="{{ route('admin.pengumuman.status', $item->id) }}" class="d-inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="{{ $itemStatus === 'Publikasi' ? 'Draft' : 'Publikasi' }}">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                                        style="font-size: 0.7rem;"
+                                                        title="{{ $itemStatus === 'Publikasi' ? 'Jadikan Draft' : 'Publikasikan' }}">
+                                                        @if ($itemStatus === 'Publikasi')
+                                                            <i class="bi bi-eye-slash me-1"></i>Jadikan Draft
+                                                        @else
+                                                            <i class="bi bi-send-check me-1"></i>Terbitkan
+                                                        @endif
+                                                    </button>
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                    style="font-size: 0.7rem;"
+                                                    onclick='openModalPengumumanAdmin(@json($itemPayload))'>
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <form method="POST" action="{{ route('admin.pengumuman.destroy', $item->id) }}"
+                                                    class="d-inline" onsubmit="return confirm('Hapus pengumuman ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"
+                                                        style="font-size: 0.7rem;" title="Hapus Pengumuman">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-start gap-3">
+                                            @if (! empty($item->gambar))
+                                                <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}"
+                                                    class="rounded-3 border flex-shrink-0"
+                                                    style="width: 72px; height: 56px; object-fit: cover;">
+                                            @endif
+                                            <div class="min-w-0">
+                                                <h6 class="fw-bold mb-1 text-dark" style="font-size: 0.86rem;">{{ $item->judul }}</h6>
+                                                <p class="text-muted mb-0" style="font-size: 0.76rem;">{{ $item->konten }}</p>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <h6 class="fw-bold mb-1 text-dark" style="font-size: 0.86rem;">{{ $item->judul }}</h6>
-                                    <p class="text-muted mb-0" style="font-size: 0.76rem;">{{ $item->konten }}</p>
-                                </div>
-                            @empty
-                                <div class="text-center text-muted py-3" style="font-size: 0.8rem;">
-                                    Belum ada pengumuman baru.
-                                </div>
-                            @endforelse
+                                @empty
+                                    <div class="text-center text-muted py-3" style="font-size: 0.8rem;">
+                                        Belum ada pengumuman baru.
+                                    </div>
+                                @endforelse
+                            </div>
                         </div>
 
                     </div>
@@ -926,14 +1056,20 @@
                 <form action="{{ route('admin.jadwal.store') }}" method="POST">
                     @csrf
                     <div class="modal-body">
-                        @if ($errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
-                            <div class="alert alert-danger py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2" role="alert">
+                        @if ($errors->has('jadwal_bentrok') || $errors->has('jam_selesai') || $errors->has('jam_mulai') || $errors->has('tutor_pengampu') || $errors->has('program') || $errors->has('lokasi'))
+                            <div class="alert alert-danger py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2"
+                                role="alert">
                                 <i class="bi bi-exclamation-circle-fill text-danger fs-5 flex-shrink-0"></i>
                                 <div style="font-size: 0.85rem;">
-                                    <strong>Perhatian:</strong> {{ $errors->first('jam_selesai') ?: $errors->first('tutor_pengampu') ?: $errors->first('program') ?: $errors->first() }}
+                                    <strong>Perhatian:</strong>
+                                    {{ $errors->first('jadwal_bentrok') ?: $errors->first('jam_selesai') ?: $errors->first('tutor_pengampu') ?: $errors->first('program') ?: $errors->first() }}
                                 </div>
                             </div>
                         @endif
+                        <div id="alertBentrokJadwalLive" class="alert alert-warning py-2 px-3 rounded-3 mb-3 d-none align-items-center gap-2" role="alert" style="font-size: 0.84rem;">
+                            <i class="bi bi-exclamation-triangle-fill text-warning fs-5 flex-shrink-0"></i>
+                            <div id="alertBentrokJadwalLiveText"></div>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Program Kelas</label>
                             <input type="text" name="program" class="form-control rounded-3"
@@ -942,14 +1078,16 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Lokasi / Ruangan</label>
                             <input type="text" name="lokasi" class="form-control rounded-3"
-                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet" value="{{ old('lokasi') }}" required>
+                                placeholder="Contoh: Lab Robotika 1, Lab Maker, atau Tautan Google Meet"
+                                value="{{ old('lokasi') }}" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tutor Pengampu <span
                                     class="badge bg-success-subtle text-success fw-normal ms-1"
                                     style="font-size: 0.72rem;">Aktif</span></label>
                             <select name="tutor_pengampu" class="form-select rounded-3" required>
-                                <option value="" disabled {{ old('tutor_pengampu') ? '' : 'selected' }}>Pilih Tutor Pengampu...</option>
+                                <option value="" disabled {{ old('tutor_pengampu') ? '' : 'selected' }}>Pilih Tutor
+                                    Pengampu...</option>
                                 @if(isset($activeTutors) && count($activeTutors) > 0)
                                     @foreach($activeTutors as $tut)
                                         <option value="{{ $tut->nama_panggilan ?? $tut->nama_lengkap }}" {{ old('tutor_pengampu') === ($tut->nama_panggilan ?? $tut->nama_lengkap) ? 'selected' : '' }}>
@@ -957,27 +1095,32 @@
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>Kak Dimas</option>
-                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>Kak Sarah</option>
-                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak Reza</option>
+                                    <option value="Kak Dimas" {{ old('tutor_pengampu') === 'Kak Dimas' ? 'selected' : '' }}>
+                                        Kak Dimas</option>
+                                    <option value="Kak Sarah" {{ old('tutor_pengampu') === 'Kak Sarah' ? 'selected' : '' }}>
+                                        Kak Sarah</option>
+                                    <option value="Kak Reza" {{ old('tutor_pengampu') === 'Kak Reza' ? 'selected' : '' }}>Kak
+                                        Reza</option>
                                 @endif
                             </select>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tanggal Kelas</label>
-                            <input type="date" name="tanggal" class="form-control rounded-3" value="{{ old('tanggal', date('Y-m-d')) }}"
-                                required>
+                            <input type="date" name="tanggal" class="form-control rounded-3"
+                                value="{{ old('tanggal', date('Y-m-d')) }}" required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Mulai</label>
-                                <input type="time" name="jam_mulai" class="form-control rounded-3 {{ $errors->has('jam_mulai') ? 'is-invalid' : '' }}" value="{{ old('jam_mulai', '09:00') }}"
-                                    required>
+                                <input type="time" name="jam_mulai"
+                                    class="form-control rounded-3 {{ $errors->has('jam_mulai') ? 'is-invalid' : '' }}"
+                                    value="{{ old('jam_mulai', '09:00') }}" required>
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 0.85rem;">Jam Selesai</label>
-                                <input type="time" name="jam_selesai" class="form-control rounded-3 {{ $errors->has('jam_selesai') ? 'is-invalid' : '' }}" value="{{ old('jam_selesai', '10:30') }}"
-                                    required>
+                                <input type="time" name="jam_selesai"
+                                    class="form-control rounded-3 {{ $errors->has('jam_selesai') ? 'is-invalid' : '' }}"
+                                    value="{{ old('jam_selesai', '10:30') }}" required>
                                 @if($errors->has('jam_selesai'))
                                     <div class="invalid-feedback d-block" style="font-size: 0.78rem;">
                                         {{ $errors->first('jam_selesai') }}
@@ -1017,7 +1160,8 @@
     </div>
 
     <!-- ================= MODAL: DETAIL JADWAL & PEMILIHAN PESERTA SISWA ================= -->
-    <div class="modal fade" id="modalPesertaJadwalAdmin" tabindex="-1" aria-labelledby="modalPesertaJadwalAdminLabel" aria-hidden="true">
+    <div class="modal fade" id="modalPesertaJadwalAdmin" tabindex="-1" aria-labelledby="modalPesertaJadwalAdminLabel"
+        aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content rounded-4 border-0 shadow-lg">
                 <div class="modal-header border-0 pb-0">
@@ -1033,15 +1177,21 @@
                 </div>
                 <div class="modal-body p-4 pt-3">
                     <!-- Ringkasan Detail Jadwal Kelas -->
-                    <div class="card border-0 rounded-3 p-3 mb-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important;">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                    <div class="card border-0 rounded-3 p-3 mb-3"
+                        style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important;">
+                        <div
+                            class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
                             <div>
-                                <span class="fw-bold text-dark" id="adminDetailKelasNama" style="font-size: 1rem;">-</span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" id="adminDetailProgram">-</span>
+                                <span class="fw-bold text-dark" id="adminDetailKelasNama"
+                                    style="font-size: 1rem;">-</span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2"
+                                    id="adminDetailProgram">-</span>
                             </div>
                             <div class="d-flex align-items-center gap-1">
-                                <span class="badge bg-secondary-subtle text-secondary" id="adminDetailModa">Offline</span>
-                                <span class="badge bg-success-subtle text-success" id="adminDetailStatus">Terjadwal</span>
+                                <span class="badge bg-secondary-subtle text-secondary"
+                                    id="adminDetailModa">Offline</span>
+                                <span class="badge bg-success-subtle text-success"
+                                    id="adminDetailStatus">Terjadwal</span>
                             </div>
                         </div>
                         <div class="row g-2 text-muted" style="font-size: 0.82rem;">
@@ -1067,19 +1217,25 @@
                     <!-- Form Tambah Peserta -->
                     <div class="card border-0 bg-light rounded-3 p-3 mb-4">
                         <h6 class="fw-bold text-dark mb-2" style="font-size: 0.9rem;">
-                            <i class="bi bi-person-plus-fill text-primary me-1"></i> Tambah Peserta Sesuai Program & Kuota Aktif
+                            <i class="bi bi-person-plus-fill text-primary me-1"></i> Tambah Peserta Sesuai Program &
+                            Kuota Aktif
                         </h6>
                         <form id="formTambahPesertaAdmin" onsubmit="submitTambahPesertaAdmin(event)">
                             <input type="hidden" id="currentJadwalIdAdmin">
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-8">
-                                    <label class="form-label text-muted fw-semibold mb-1" style="font-size: 0.78rem;">Pilih Siswa (Hanya Siswa dengan Program Sesuai & Sisa Sesi > 0)</label>
-                                    <select id="selectPilihPesertaAdmin" class="form-select rounded-3" required style="font-size: 0.85rem;">
+                                    <label class="form-label text-muted fw-semibold mb-1"
+                                        style="font-size: 0.78rem;">Pilih Siswa (Hanya Siswa dengan Program Sesuai &
+                                        Sisa Sesi > 0)</label>
+                                    <select id="selectPilihPesertaAdmin" class="form-select rounded-3" required
+                                        style="font-size: 0.85rem;">
                                         <option value="">-- Memuat siswa yang memenuhi syarat... --</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <button type="submit" id="btnSubmitPesertaAdmin" class="btn btn-primary w-100 rounded-3 fw-semibold py-2" style="background-color: var(--primary-blue); font-size: 0.85rem;">
+                                    <button type="submit" id="btnSubmitPesertaAdmin"
+                                        class="btn btn-primary w-100 rounded-3 fw-semibold py-2"
+                                        style="background-color: var(--primary-blue); font-size: 0.85rem;">
                                         <i class="bi bi-plus-circle me-1"></i> Daftarkan Peserta
                                     </button>
                                 </div>
@@ -1090,7 +1246,8 @@
 
                     <!-- Daftar Peserta Terdaftar -->
                     <h6 class="fw-bold text-dark mb-3" style="font-size: 0.9rem;">
-                        <i class="bi bi-card-checklist text-primary me-1"></i> Daftar Peserta Terdaftar (<span id="totalPesertaCountAdmin">0</span>)
+                        <i class="bi bi-card-checklist text-primary me-1"></i> Daftar Peserta Terdaftar (<span
+                            id="totalPesertaCountAdmin">0</span>)
                     </h6>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0" style="font-size: 0.84rem;">
@@ -1106,7 +1263,8 @@
                             <tbody id="tbodyPesertaJadwalAdmin">
                                 <tr>
                                     <td colspan="5" class="text-center py-4 text-muted">
-                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                                        </div>
                                         Memuat daftar peserta...
                                     </td>
                                 </tr>
@@ -1179,10 +1337,12 @@
                             <!-- Komponen Pemilih Tipe Paket & Pengisian Kuota Otomatis -->
                             <div class="col-12 pt-2 border-top">
                                 <small class="text-uppercase text-primary fw-bold"
-                                    style="font-size: 0.72rem; letter-spacing: 0.6px;">Pilihan Paket Belajar & Kuota Otomatis</small>
+                                    style="font-size: 0.72rem; letter-spacing: 0.6px;">Pilihan Paket Belajar & Kuota
+                                    Otomatis</small>
                             </div>
                             <div class="col-12 col-md-8">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tipe & Paket Belajar <span class="text-danger">*</span></label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Tipe & Paket Belajar
+                                    <span class="text-danger">*</span></label>
                                 <select name="paket_belajar" id="selectPaketBelajar" class="form-select rounded-3"
                                     required>
                                     <optgroup label="Paket Regular — Per Bulan (4x Pertemuan)">
@@ -1219,22 +1379,31 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label class="form-label fw-semibold d-flex justify-content-between align-items-center" style="font-size: 0.85rem;">
+                                <label class="form-label fw-semibold d-flex justify-content-between align-items-center"
+                                    style="font-size: 0.85rem;">
                                     <span>Kuota Sesi</span>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0" style="font-size: 0.68rem;">Otomatis</span>
+                                    <span
+                                        class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0"
+                                        style="font-size: 0.68rem;">Otomatis</span>
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light text-muted border-end-0 rounded-start-3">
                                         <i class="bi bi-clock-history text-primary"></i>
                                     </span>
-                                    <input type="number" name="total_sesi" id="inputTotalSesi" class="form-control bg-light fw-bold text-dark border-start-0 rounded-end-3" value="4" min="1" max="100" readonly style="font-size: 0.9rem;">
+                                    <input type="number" name="total_sesi" id="inputTotalSesi"
+                                        class="form-control bg-light fw-bold text-dark border-start-0 rounded-end-3"
+                                        value="4" min="1" max="100" readonly style="font-size: 0.9rem;">
                                 </div>
                             </div>
                             <div class="col-12 mt-2">
-                                <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
-                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0" style="font-size: 0.92rem;"></i>
-                                    <small id="infoKuotaAdminText" class="text-success fw-medium" style="font-size: 0.78rem;">
-                                        Kuota dialokasikan otomatis: <strong>4 sesi</strong> (Paket Bulanan). Sesuai aturan paket belajar.
+                                <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2"
+                                    style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                        style="font-size: 0.92rem;"></i>
+                                    <small id="infoKuotaAdminText" class="text-success fw-medium"
+                                        style="font-size: 0.78rem;">
+                                        Kuota dialokasikan otomatis: <strong>4 sesi</strong> (Paket Bulanan). Sesuai
+                                        aturan paket belajar.
                                     </small>
                                 </div>
                             </div>
@@ -1312,15 +1481,19 @@
                             <div class="col-12 mt-3 pt-3 border-top">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <small class="text-uppercase fw-bold text-muted"
-                                        style="font-size: 0.72rem; letter-spacing: 0.6px;">Secondary Parent (Wali Pendamping - Opsional)</small>
-                                    <span class="badge bg-light text-muted border" style="font-size: 0.7rem;">Maks. 1 per Keluarga</span>
+                                        style="font-size: 0.72rem; letter-spacing: 0.6px;">Secondary Parent (Wali
+                                        Pendamping - Opsional)</small>
+                                    <span class="badge bg-light text-muted border" style="font-size: 0.7rem;">Maks. 1
+                                        per Keluarga</span>
                                 </div>
                                 <p class="text-muted mb-2" style="font-size: 0.78rem;">
-                                    Pasangan atau wali pendamping opsional agar memiliki akses login memantau anak di portal Orang Tua. Kosongkan jika tidak ada.
+                                    Pasangan atau wali pendamping opsional agar memiliki akses login memantau anak di
+                                    portal Orang Tua. Kosongkan jika tidak ada.
                                 </p>
                             </div>
                             <div class="col-12 col-md-5">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Nama Secondary Parent</label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Nama Secondary
+                                    Parent</label>
                                 <input type="text" name="nama_secondary_parent" class="form-control rounded-3"
                                     placeholder="Contoh: Bpk. Arif Wibowo">
                             </div>
@@ -1333,12 +1506,14 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">No. WhatsApp Secondary Parent</label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">No. WhatsApp Secondary
+                                    Parent</label>
                                 <input type="text" name="nomor_whatsapp_secondary_parent" class="form-control rounded-3"
                                     placeholder="081399998888">
                             </div>
                             <div class="col-12 col-md-6">
-                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Username Login <span class="text-muted fw-normal">(Opsional)</span></label>
+                                <label class="form-label fw-semibold" style="font-size: 0.85rem;">Username Login <span
+                                        class="text-muted fw-normal">(Opsional)</span></label>
                                 <input type="text" name="username_secondary_parent" class="form-control rounded-3"
                                     placeholder="ayah.andi (Otomatis)">
                             </div>
@@ -1421,6 +1596,192 @@
         </div>
     </div>
 
+    <!-- Modal Tambah / Edit Pengumuman Lembaga (B-23) -->
+    <div class="modal fade" id="modalPengumumanAdmin" tabindex="-1" aria-labelledby="modalPengumumanAdminLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-3 shadow-lg">
+                <div class="modal-header border-0 pb-1">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0" id="modalPengumumanAdminLabel">Buat Pengumuman Lembaga</h5>
+                        <small class="text-muted">Atur isi, target audiens, tanggal tayang, dan status publikasi</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formPengumumanAdmin" action="{{ route('admin.pengumuman.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="_method" id="pengumumanMethodInput" value="POST">
+                    <div class="modal-body pt-2" style="font-size: 0.86rem;">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Judul Pengumuman <span class="text-danger">*</span></label>
+                            <input type="text" name="judul" id="pengumumanJudulInput" class="form-control" maxlength="150" required
+                                placeholder="Contoh: Libur Nasional & Penyesuaian Jadwal">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Kategori</label>
+                                <input type="text" name="kategori" id="pengumumanKategoriInput" class="form-control" maxlength="50" value="Umum"
+                                    placeholder="Umum / Akademik / PENTING">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Tanggal Tayang <span class="text-danger">*</span></label>
+                                <input type="date" name="tanggal_tayang" id="pengumumanTanggalInput" class="form-control"
+                                    value="{{ now()->format('Y-m-d') }}" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Target Audiens <span class="text-danger">*</span></label>
+                                <select name="target_audiens" id="pengumumanAudiensInput" class="form-select" required>
+                                    <option value="Semua">Semua</option>
+                                    <option value="Orang_Tua">Orang Tua</option>
+                                    <option value="Tutor">Tutor</option>
+                                    <option value="Siswa">Siswa</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Status <span class="text-danger">*</span></label>
+                                <select name="status" id="pengumumanStatusInput" class="form-select" required>
+                                    <option value="Publikasi">Publikasi</option>
+                                    <option value="Draft">Draft</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Isi Pengumuman <span class="text-danger">*</span></label>
+                            <textarea name="konten" id="pengumumanKontenInput" rows="4" class="form-control" maxlength="5000" required
+                                placeholder="Tuliskan informasi pengumuman secara jelas..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Gambar / Poster (Opsional)</label>
+                            <input type="file" name="gambar" id="pengumumanGambarInput" class="form-control"
+                                accept="image/jpeg,image/png,image/webp">
+                            <small class="text-muted" style="font-size: 0.72rem;">Format JPG, PNG, atau WebP, maksimal 2 MB.</small>
+                            <div id="pengumumanGambarPreviewWrap" class="mt-2 d-none">
+                                <img id="pengumumanGambarPreview" src="" alt="Preview gambar pengumuman"
+                                    class="rounded-3 border w-100" style="max-height: 150px; object-fit: cover;">
+                            </div>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_penting" value="1" id="pengumumanPentingInput">
+                            <label class="form-check-label text-dark fw-medium" for="pengumumanPentingInput">
+                                Sematkan sebagai pengumuman penting (prioritas atas)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">Simpan Pengumuman</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Reschedule Kelas Pengganti (B-39) -->
+    <div class="modal fade" id="modalRescheduleJadwal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg p-2">
+                <div class="modal-header border-0 pb-1">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Reschedule Kelas Pengganti</h5>
+                        <small class="text-muted" id="rescheduleJadwalSubtitle">Pindahkan jadwal tanpa memotong kuota ganda</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formRescheduleJadwal" action="#">
+                    @csrf
+                    <div class="modal-body pt-2" style="font-size: 0.85rem;">
+                        <div id="alertBentrokRescheduleLive" class="alert alert-warning py-2 px-3 rounded-3 mb-3 d-none align-items-center gap-2" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill text-warning fs-5 flex-shrink-0"></i>
+                            <div id="alertBentrokRescheduleLiveText"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Tanggal Pengganti <span class="text-danger">*</span></label>
+                            <input type="date" name="tanggal_baru" id="rescheduleTanggalBaru" class="form-control rounded-3" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Jam Mulai Baru <span class="text-danger">*</span></label>
+                                <input type="time" name="jam_mulai_baru" id="rescheduleJamMulaiBaru" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Jam Selesai Baru <span class="text-danger">*</span></label>
+                                <input type="time" name="jam_selesai_baru" id="rescheduleJamSelesaiBaru" class="form-control rounded-3" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label fw-semibold text-dark mb-1">Lokasi / Ruangan Baru</label>
+                                <input type="text" name="lokasi_baru" id="rescheduleLokasiBaru" class="form-control rounded-3">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label fw-semibold text-dark mb-1">Moda</label>
+                                <select name="moda_baru" id="rescheduleModaBaru" class="form-select rounded-3">
+                                    <option value="Offline">Offline</option>
+                                    <option value="Online">Online</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold text-dark mb-1">Alasan Reschedule <span class="text-danger">*</span></label>
+                            <textarea name="alasan" id="rescheduleAlasanInput" rows="3" class="form-control rounded-3" required minlength="5" maxlength="500"
+                                placeholder="Contoh: Tutor berhalangan hadir / permintaan orang tua"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">Simpan Reschedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Koreksi (Override) Status Presensi Admin (B-24) -->
+    <div class="modal fade" id="modalKoreksiPresensiAdmin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg p-2">
+                <div class="modal-header border-0 pb-1">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Koreksi Status Presensi</h5>
+                        <small class="text-muted" id="koreksiPresensiSubtitle">Override status presensi &amp; selaraskan kuota paket otomatis</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="formKoreksiPresensiAdmin" onsubmit="submitKoreksiPresensiAdmin(event)">
+                    <div class="modal-body pt-2" style="font-size: 0.86rem;">
+                        <input type="hidden" id="koreksiJadwalId">
+                        <input type="hidden" id="koreksiSiswaId">
+                        <div id="alertKoreksiPresensi" class="alert py-2 px-3 rounded-3 mb-3 d-none"></div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Status Presensi Saat Ini</label>
+                            <div class="form-control bg-light text-muted" id="koreksiStatusLama">-</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Status Presensi Baru <span class="text-danger">*</span></label>
+                            <select id="koreksiStatusBaru" class="form-select rounded-3" required>
+                                <option value="Hadir">Hadir (Memotong 1 sesi)</option>
+                                <option value="Izin">Izin (Tidak memotong sesi)</option>
+                                <option value="Sakit">Sakit (Tidak memotong sesi)</option>
+                                <option value="Hangus">Hangus (Memotong 1 sesi)</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold text-dark mb-1">Alasan Koreksi (Wajib) <span class="text-danger">*</span></label>
+                            <textarea id="koreksiAlasanInput" rows="3" class="form-control rounded-3" required minlength="5" maxlength="500"
+                                placeholder="Contoh: Salah pencatatan oleh tutor, siswa hadir tepat waktu."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" id="btnSubmitKoreksiPresensi">Simpan Koreksi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -1432,6 +1793,67 @@
             toggleBtn.addEventListener('click', () => {
                 sidebar.classList.toggle('show');
             });
+        }
+
+        function openModalPengumumanAdmin(item = null) {
+            const form = document.getElementById('formPengumumanAdmin');
+            const methodInput = document.getElementById('pengumumanMethodInput');
+            const titleEl = document.getElementById('modalPengumumanAdminLabel');
+            const judulInput = document.getElementById('pengumumanJudulInput');
+            const kategoriInput = document.getElementById('pengumumanKategoriInput');
+            const tanggalInput = document.getElementById('pengumumanTanggalInput');
+            const audiensInput = document.getElementById('pengumumanAudiensInput');
+            const statusInput = document.getElementById('pengumumanStatusInput');
+            const kontenInput = document.getElementById('pengumumanKontenInput');
+            const pentingInput = document.getElementById('pengumumanPentingInput');
+            const gambarInput = document.getElementById('pengumumanGambarInput');
+            const previewWrap = document.getElementById('pengumumanGambarPreviewWrap');
+            const previewImg = document.getElementById('pengumumanGambarPreview');
+
+            if (!form) return;
+            if (gambarInput) gambarInput.value = '';
+
+            if (item && item.id) {
+                form.action = `/admin/pengumuman/${item.id}`;
+                methodInput.value = 'PUT';
+                titleEl.textContent = 'Edit Pengumuman Lembaga';
+                judulInput.value = item.judul || '';
+                kategoriInput.value = item.kategori || 'Umum';
+                tanggalInput.value = item.tanggal_tayang || '{{ now()->format('Y-m-d') }}';
+                audiensInput.value = item.target_audiens || 'Semua';
+                statusInput.value = item.status || 'Publikasi';
+                kontenInput.value = item.konten || '';
+                pentingInput.checked = Boolean(item.is_penting);
+                if (previewWrap && previewImg) {
+                    if (item.gambar) {
+                        previewImg.src = `/storage/${item.gambar}`;
+                        previewWrap.classList.remove('d-none');
+                    } else {
+                        previewImg.src = '';
+                        previewWrap.classList.add('d-none');
+                    }
+                }
+            } else {
+                form.action = '{{ route('admin.pengumuman.store') }}';
+                methodInput.value = 'POST';
+                titleEl.textContent = 'Buat Pengumuman Lembaga';
+                judulInput.value = '';
+                kategoriInput.value = 'Umum';
+                tanggalInput.value = '{{ now()->format('Y-m-d') }}';
+                audiensInput.value = 'Semua';
+                statusInput.value = 'Publikasi';
+                kontenInput.value = '';
+                pentingInput.checked = false;
+                if (previewWrap && previewImg) {
+                    previewImg.src = '';
+                    previewWrap.classList.add('d-none');
+                }
+            }
+
+            const modalEl = document.getElementById('modalPengumumanAdmin');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
         }
 
         // Sinkronisasi otomatis Total Sesi & Kuota berdasarkan dropdown Paket Belajar (Bulanan = 4x, Semester = 12x)
@@ -1557,6 +1979,239 @@
             }
         }
 
+        let activeRescheduleJadwalId = null;
+        let activeRescheduleTutor = '';
+
+        function openModalRescheduleAdmin(id, kelas, tutor, tanggal, jamMulai, jamSelesai, lokasi, moda) {
+            activeRescheduleJadwalId = id;
+            activeRescheduleTutor = tutor || '';
+
+            const form = document.getElementById('formRescheduleJadwal');
+            const sub = document.getElementById('rescheduleJadwalSubtitle');
+            const tgl = document.getElementById('rescheduleTanggalBaru');
+            const mulai = document.getElementById('rescheduleJamMulaiBaru');
+            const selesai = document.getElementById('rescheduleJamSelesaiBaru');
+            const lok = document.getElementById('rescheduleLokasiBaru');
+            const md = document.getElementById('rescheduleModaBaru');
+            const alasan = document.getElementById('rescheduleAlasanInput');
+            const alertLive = document.getElementById('alertBentrokRescheduleLive');
+
+            if (form) form.action = `/jadwal/${id}/reschedule`;
+            if (sub) sub.textContent = `${kelas} • Tutor: ${tutor || '-'} (ID #${id})`;
+            if (tgl) tgl.value = tanggal || '';
+            if (mulai) mulai.value = jamMulai || '09:00';
+            if (selesai) selesai.value = jamSelesai || '10:30';
+            if (lok) lok.value = lokasi || '';
+            if (md) md.value = moda || 'Offline';
+            if (alasan) alasan.value = '';
+            if (alertLive) {
+                alertLive.classList.add('d-none');
+                alertLive.classList.remove('d-flex');
+            }
+
+            const modalEl = document.getElementById('modalRescheduleJadwal');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        // B-39: Live cek bentrok pada modal Reschedule
+        (function initCekBentrokRescheduleLive() {
+            const tgl = document.getElementById('rescheduleTanggalBaru');
+            const mulai = document.getElementById('rescheduleJamMulaiBaru');
+            const selesai = document.getElementById('rescheduleJamSelesaiBaru');
+            const lok = document.getElementById('rescheduleLokasiBaru');
+            const md = document.getElementById('rescheduleModaBaru');
+            const alertLive = document.getElementById('alertBentrokRescheduleLive');
+            const alertText = document.getElementById('alertBentrokRescheduleLiveText');
+
+            if (!tgl || !mulai || !selesai || !alertLive || !alertText) return;
+
+            async function cek() {
+                if (!activeRescheduleJadwalId || !tgl.value || !mulai.value || !selesai.value) return;
+                try {
+                    const res = await fetch('/api/admin/jadwal/cek-bentrok', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                        body: JSON.stringify({
+                            tutor_pengampu: activeRescheduleTutor,
+                            lokasi: lok ? lok.value.trim() : '',
+                            moda: md ? md.value : 'Offline',
+                            tanggal: tgl.value,
+                            jam_mulai: mulai.value,
+                            jam_selesai: selesai.value,
+                            exclude_jadwal_id: activeRescheduleJadwalId,
+                        }),
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.bentrok && Array.isArray(data.warnings) && data.warnings.length > 0) {
+                        alertText.innerHTML = data.warnings.map((w) => escapeHtml(w.message)).join('<br>');
+                        alertLive.classList.remove('d-none');
+                        alertLive.classList.add('d-flex');
+                    } else {
+                        alertLive.classList.add('d-none');
+                        alertLive.classList.remove('d-flex');
+                    }
+                } catch (err) {}
+            }
+
+            [tgl, mulai, selesai, lok, md].forEach((el) => {
+                if (el) el.addEventListener('change', cek);
+            });
+        })();
+
+        // B-12: Deteksi bentrok jadwal Tutor & Ruangan secara live di modal Buat Jadwal
+        (function initCekBentrokJadwalLive() {
+            const modalEl = document.getElementById('modalBuatJadwal');
+            if (!modalEl) return;
+
+            const tutorSel = modalEl.querySelector('[name="tutor_pengampu"]');
+            const lokasiInput = modalEl.querySelector('[name="lokasi"]');
+            const modaSel = modalEl.querySelector('[name="moda"]');
+            const tglInput = modalEl.querySelector('[name="tanggal"]');
+            const mulaiInput = modalEl.querySelector('[name="jam_mulai"]');
+            const selesaiInput = modalEl.querySelector('[name="jam_selesai"]');
+            const alertLive = document.getElementById('alertBentrokJadwalLive');
+            const alertText = document.getElementById('alertBentrokJadwalLiveText');
+
+            if (!tutorSel || !tglInput || !mulaiInput || !selesaiInput || !alertLive || !alertText) return;
+
+            async function cekBentrok() {
+                const tutor = tutorSel.value;
+                const lokasi = lokasiInput ? lokasiInput.value.trim() : '';
+                const moda = modaSel ? modaSel.value : 'Offline';
+                const tanggal = tglInput.value;
+                const jamMulai = mulaiInput.value;
+                const jamSelesai = selesaiInput.value;
+
+                if ((!tutor && !lokasi) || !tanggal || !jamMulai || !jamSelesai) {
+                    alertLive.classList.add('d-none');
+                    alertLive.classList.remove('d-flex');
+                    return;
+                }
+
+                try {
+                    const res = await fetch('/api/admin/jadwal/cek-bentrok', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                        body: JSON.stringify({
+                            tutor_pengampu: tutor,
+                            lokasi: lokasi,
+                            moda: moda,
+                            tanggal: tanggal,
+                            jam_mulai: jamMulai,
+                            jam_selesai: jamSelesai,
+                        }),
+                    });
+
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    if (data.bentrok && Array.isArray(data.warnings) && data.warnings.length > 0) {
+                        alertText.innerHTML = data.warnings.map((w) => escapeHtml(w.message)).join('<br>');
+                        alertLive.classList.remove('d-none');
+                        alertLive.classList.add('d-flex');
+                    } else {
+                        alertLive.classList.add('d-none');
+                        alertLive.classList.remove('d-flex');
+                    }
+                } catch (err) {
+                    // Biarkan validasi server menangani jika request gagal
+                }
+            }
+
+            [tutorSel, lokasiInput, modaSel, tglInput, mulaiInput, selesaiInput].forEach((el) => {
+                if (el) {
+                    el.addEventListener('change', cekBentrok);
+                    if (el.tagName === 'INPUT' && el.type === 'text') {
+                        el.addEventListener('blur', cekBentrok);
+                    }
+                }
+            });
+        })();
+
+        function openModalKoreksiPresensi(jadwalId, idSiswa, namaSiswa, statusLama) {
+            document.getElementById('koreksiJadwalId').value = jadwalId;
+            document.getElementById('koreksiSiswaId').value = idSiswa;
+            document.getElementById('koreksiPresensiSubtitle').textContent = `${namaSiswa} • Jadwal #${jadwalId}`;
+            document.getElementById('koreksiStatusLama').textContent = statusLama || 'Terdaftar';
+            document.getElementById('koreksiAlasanInput').value = '';
+            const alertEl = document.getElementById('alertKoreksiPresensi');
+            if (alertEl) {
+                alertEl.classList.add('d-none');
+                alertEl.textContent = '';
+            }
+            const selectEl = document.getElementById('koreksiStatusBaru');
+            if (selectEl && ['Hadir', 'Izin', 'Sakit', 'Hangus'].includes(statusLama)) {
+                selectEl.value = statusLama;
+            }
+
+            const modalEl = document.getElementById('modalKoreksiPresensiAdmin');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        async function submitKoreksiPresensiAdmin(event) {
+            event.preventDefault();
+            const jadwalId = document.getElementById('koreksiJadwalId').value;
+            const idSiswa = document.getElementById('koreksiSiswaId').value;
+            const statusBaru = document.getElementById('koreksiStatusBaru').value;
+            const alasan = document.getElementById('koreksiAlasanInput').value.trim();
+            const alertEl = document.getElementById('alertKoreksiPresensi');
+            const btn = document.getElementById('btnSubmitKoreksiPresensi');
+
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/admin/jadwal/${jadwalId}/peserta/${idSiswa}/koreksi-presensi`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                    body: JSON.stringify({
+                        status_kehadiran: statusBaru,
+                        alasan: alasan,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alertEl.className = 'alert alert-danger py-2 px-3 rounded-3 mb-3';
+                    alertEl.textContent = data.message || 'Gagal mengoreksi presensi.';
+                    return;
+                }
+
+                const modalEl = document.getElementById('modalKoreksiPresensiAdmin');
+                if (modalEl && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                }
+
+                const mainAlert = document.getElementById('alertPesertaMsgAdmin');
+                if (mainAlert) {
+                    mainAlert.className = 'alert alert-success py-2 px-3 rounded-3 mt-2';
+                    mainAlert.style.display = 'block';
+                    mainAlert.textContent = data.message || 'Status presensi berhasil dikoreksi.';
+                }
+
+                await loadPesertaListAdmin(jadwalId);
+            } catch (err) {
+                alertEl.className = 'alert alert-danger py-2 px-3 rounded-3 mb-3';
+                alertEl.textContent = 'Terjadi kesalahan jaringan saat menyimpan koreksi.';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
         // ================= DETAIL JADWAL & PEMILIHAN PESERTA SISWA (ADMIN) =================
         let activeAdminJadwalId = null;
         let activeAdminProgram = null;
@@ -1652,7 +2307,12 @@
                                 <td>
                                     <span class="badge bg-primary-subtle text-primary">${safeStatus}</span>
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1 me-1"
+                                        onclick="openModalKoreksiPresensi(${jadwalId}, ${p.id_siswa}, '${safeNama.replace(/'/g, "\\'")}', '${safeStatus.replace(/'/g, "\\'")}')"
+                                        title="Koreksi / Override Status Presensi">
+                                        <i class="bi bi-pencil-square me-1"></i>Koreksi
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1" onclick="hapusPesertaAdmin(${jadwalId}, ${p.id_siswa})" title="Hapus dari jadwal">
                                         <i class="bi bi-trash"></i>
                                     </button>

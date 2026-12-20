@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Concerns\Auth;
 use App\Http\Controllers\OrangTuaController;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\JadwalSiswaService;
+use App\Services\KuotaPaketService;
+use App\Services\RubrikRaporService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +30,10 @@ trait RendersAuthPortals
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login');
+        }
+
+        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
+            $this->ensureSampleSiswaExist();
         }
 
         $idPengguna = session('id_pengguna');
@@ -82,6 +89,29 @@ trait RendersAuthPortals
             $activeChildUsername = DB::table('pengguna')->where('id_pengguna', $activeChild->id_pengguna)->value('username');
         }
 
+        // B-53: Siapkan data rapor rubrik kualitatif & catatan ulasan tutor untuk setiap anak dalam keluarga ini
+        $rubrikRaporService = app(RubrikRaporService::class);
+        $raporPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $raporPerAnak[$sid] = $rubrikRaporService->getRaporUntukSiswa((int) $sid);
+            }
+        }
+
+        // B-46: Ambil daftar pengumuman aktif untuk Orang Tua
+        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
+
+        // B-47: Ambil daftar jadwal sesi aktif per anak beserta status jadwal pengganti
+        $rescheduleService = app(\App\Services\RescheduleJadwalService::class);
+        $jadwalPerAnak = [];
+        foreach ($siswaList as $s) {
+            $sid = $s->id_siswa ?? $s->id ?? null;
+            if ($sid) {
+                $jadwalPerAnak[$sid] = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+            }
+        }
+
         return view('portal-orang-tua', compact(
             'user',
             'orangTua',
@@ -92,7 +122,10 @@ trait RendersAuthPortals
             'secondaryParent',
             'siswaList',
             'activeChild',
-            'activeChildUsername'
+            'activeChildUsername',
+            'raporPerAnak',
+            'pengumumanList',
+            'jadwalPerAnak'
         ));
     }
 
@@ -115,6 +148,10 @@ trait RendersAuthPortals
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login');
+        }
+
+        if ($user->username === 'kenzo.robot' && method_exists($this, 'ensureSampleSiswaExist')) {
+            $this->ensureSampleSiswaExist();
         }
 
         $idPengguna = session('id_pengguna');
@@ -163,19 +200,15 @@ trait RendersAuthPortals
             $keluarga = DB::table('akun_keluarga')->where('id_keluarga', $siswa->id_keluarga)->first();
         }
 
-        // Cari jadwal belajar peserta siswa jika tabel tersedia
-        $jadwalList = collect();
-        if ($siswa && Schema::hasTable('peserta_jadwal') && Schema::hasTable('jadwal')) {
-            try {
-                $jadwalList = DB::table('peserta_jadwal')
-                    ->join('jadwal', 'peserta_jadwal.id_jadwal', '=', 'jadwal.id_jadwal')
-                    ->leftJoin('tutor', 'jadwal.id_tutor', '=', 'tutor.id_tutor')
-                    ->where('peserta_jadwal.id_siswa', $siswa->id_siswa)
-                    ->select('jadwal.*', 'tutor.nama_lengkap as nama_tutor')
-                    ->orderBy('jadwal.hari', 'asc')
-                    ->get();
-            } catch (\Throwable $e) {}
-        }
+        // Cari jadwal belajar peserta siswa melalui JadwalSiswaService (B-58, B-59, B-57)
+        $jadwalList = app(JadwalSiswaService::class)->getJadwalUntukSiswa($siswa);
+        $indikatorKuota = app(KuotaPaketService::class)->getIndikatorKuota(
+            (int) $totalSesi,
+            (int) $sesiTerpakai,
+            $siswa?->status_paket
+        );
+        // B-60: Rapor rubrik visual siswa & pesan penyemangat tutor
+        $raporSiswa = app(RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
 
         return view('siswa', compact(
             'user',
@@ -190,7 +223,9 @@ trait RendersAuthPortals
             'sisaSesi',
             'persentase',
             'keluarga',
-            'jadwalList'
+            'jadwalList',
+            'indikatorKuota',
+            'raporSiswa'
         ));
     }
 }

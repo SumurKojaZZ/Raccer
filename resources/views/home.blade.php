@@ -597,6 +597,10 @@
                         aria-label="Slide 3"></button>
                     <button type="button" data-bs-target="#carouselHeroKegiatan" data-bs-slide-to="3"
                         aria-label="Slide 4"></button>
+                    @foreach ($pengumumanList ?? [] as $idx => $pengumuman)
+                        <button type="button" data-bs-target="#carouselHeroKegiatan" data-bs-slide-to="{{ 4 + $idx }}"
+                            aria-label="Pengumuman {{ $idx + 1 }}"></button>
+                    @endforeach
                 </div>
 
                 <div class="carousel-inner">
@@ -735,6 +739,76 @@
                         </div>
                     </div>
 
+                    @foreach ($pengumumanList ?? [] as $idx => $pengumuman)
+                        @php
+                            $hasGambar = ! empty($pengumuman->gambar);
+                            $tglPengumuman = ! empty($pengumuman->tanggal_tayang)
+                                ? \Illuminate\Support\Carbon::parse($pengumuman->tanggal_tayang)->translatedFormat('d M Y')
+                                : ($pengumuman->tanggal ?? '-');
+                        @endphp
+                        <!-- ================= SLIDE PENGUMUMAN {{ $idx + 1 }} ================= -->
+                        <div class="carousel-item position-relative overflow-hidden"
+                            style="background: linear-gradient(125deg, #0b4db8 0%, #1570EF 52%, #00A3FF 100%);">
+                            @if ($hasGambar)
+                                <div class="position-absolute top-0 start-0 w-100 h-100"
+                                    style="background: url('{{ asset('storage/' . $pengumuman->gambar) }}') center/cover no-repeat; filter: blur(16px); transform: scale(1.12); z-index: 0;">
+                                </div>
+                                <div class="position-absolute top-0 start-0 w-100 h-100"
+                                    style="background: linear-gradient(125deg, rgba(11, 45, 110, 0.58) 0%, rgba(21, 112, 239, 0.42) 52%, rgba(0, 163, 255, 0.28) 100%); z-index: 0;">
+                                </div>
+                            @endif
+                            <div class="position-relative h-100 d-flex align-items-center p-4 p-md-5 text-white" style="z-index: 1;">
+                                <div class="row align-items-center g-4 w-100 mx-auto px-md-4">
+                                    <div class="{{ $hasGambar ? 'col-12 col-lg-7' : 'col-12 col-lg-9' }}">
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                            <div class="badge-kegiatan-tag mb-0">
+                                                <i class="bi bi-megaphone-fill text-warning"></i> Pengumuman Lembaga
+                                            </div>
+                                            @if (! empty($pengumuman->is_penting))
+                                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold" style="font-size: 0.78rem;">
+                                                    <i class="bi bi-pin-angle-fill me-1"></i>{{ $pengumuman->kategori ?? 'PENTING' }}
+                                                </span>
+                                            @else
+                                                <span class="badge bg-light text-primary rounded-pill px-3 py-2 fw-semibold" style="font-size: 0.78rem;">
+                                                    {{ $pengumuman->kategori ?? 'Umum' }}
+                                                </span>
+                                            @endif
+                                            <span class="badge rounded-pill px-3 py-2 fw-medium text-white"
+                                                style="background-color: rgba(15, 23, 42, 0.3); font-size: 0.78rem;">
+                                                <i class="bi bi-calendar3 me-1"></i>{{ $tglPengumuman }}
+                                            </span>
+                                        </div>
+                                        <h2 class="hero-headline mb-3">
+                                            {{ $pengumuman->judul }}
+                                        </h2>
+                                        <p class="hero-subtext mb-4">
+                                            {{ \Illuminate\Support\Str::limit($pengumuman->konten ?? '', 200) }}
+                                        </p>
+                                        <div class="d-flex flex-wrap align-items-center gap-3 btn-group-hero">
+                                            <button type="button" class="btn-racer-orange border-0"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalPengumumanBeranda-{{ $pengumuman->id ?? $idx }}">
+                                                <i class="bi bi-info-circle-fill"></i> Baca Selengkapnya
+                                            </button>
+                                            <a href="{{ route('login') }}" class="btn-racer-white">
+                                                <i class="bi bi-box-arrow-in-right"></i> Masuk Akun
+                                            </a>
+                                        </div>
+                                    </div>
+                                    @if ($hasGambar)
+                                        <div class="col-12 col-lg-5 text-center">
+                                            <img src="{{ asset('storage/' . $pengumuman->gambar) }}" alt="{{ $pengumuman->judul }}"
+                                                class="img-fluid rounded-4 shadow border border-white border-opacity-25 bg-dark bg-opacity-25"
+                                                style="max-height: 310px; width: auto; max-width: 100%; object-fit: contain; cursor: pointer;"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalPengumumanBeranda-{{ $pengumuman->id ?? $idx }}">
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+
                 </div>
 
                 <!-- Navigasi Kiri / Kanan -->
@@ -751,6 +825,42 @@
             </div>
         </div>
     </section>
+
+    @foreach ($pengumumanList ?? [] as $idx => $pengumuman)
+        @php
+            $tglModal = ! empty($pengumuman->tanggal_tayang)
+                ? \Illuminate\Support\Carbon::parse($pengumuman->tanggal_tayang)->translatedFormat('d M Y')
+                : ($pengumuman->tanggal ?? '-');
+        @endphp
+        <div class="modal fade" id="modalPengumumanBeranda-{{ $pengumuman->id ?? $idx }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content rounded-4 border-0 shadow-lg p-3">
+                    <div class="modal-header border-0 pb-1">
+                        <div>
+                            <span class="badge {{ ! empty($pengumuman->is_penting) ? 'bg-warning text-dark' : 'bg-primary-subtle text-primary' }} rounded-pill px-3 py-1 mb-2" style="font-size: 0.74rem;">
+                                {{ $pengumuman->kategori ?? 'Umum' }}
+                            </span>
+                            <h5 class="fw-bold text-dark mb-0">{{ $pengumuman->judul }}</h5>
+                            <small class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ $tglModal }}</small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body pt-3">
+                        @if (! empty($pengumuman->gambar))
+                            <div class="text-center mb-3 bg-light rounded-3 p-2 border">
+                                <img src="{{ asset('storage/' . $pengumuman->gambar) }}" alt="{{ $pengumuman->judul }}"
+                                    class="img-fluid rounded-2" style="max-height: 460px; width: auto; max-width: 100%; object-fit: contain;">
+                            </div>
+                        @endif
+                        <p class="text-dark mb-0" style="font-size: 0.94rem; line-height: 1.7; white-space: pre-line;">{{ $pengumuman->konten }}</p>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endforeach
 
     <!-- ================= SECTION COMPANY PROFILE ================= -->
     <section id="tentang" class="py-5" style="background-color: #ffffff;">

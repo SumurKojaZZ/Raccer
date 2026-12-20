@@ -418,9 +418,10 @@
                                     <i class="bi bi-book"></i>
                                     <span>Materi & Modul</span>
                                 </a>
-                                <a href="#" class="nav-link-tutor" data-bs-toggle="modal" data-bs-target="#modalRapor">
+                                <a href="{{ route('tutor', ['tab' => 'rapor']) }}"
+                                    class="nav-link-tutor {{ ($activeTab ?? '') === 'rapor' ? 'active' : '' }}">
                                     <i class="bi bi-file-earmark-text"></i>
-                                    <span>E-Rapor</span>
+                                    <span>Rubrik & E-Rapor</span>
                                 </a>
                                     <a href="{{ route('tutor', ['tab' => 'sandi']) }}"
                                         class="nav-link-tutor mt-3 {{ ($activeTab ?? '') === 'sandi' ? 'active' : '' }}">
@@ -489,6 +490,8 @@
                                 <li class="breadcrumb-item active" aria-current="page">Pengaturan Sandi</li>
                             @elseif (($activeTab ?? 'beranda') === 'jadwal')
                                 <li class="breadcrumb-item active" aria-current="page">Kalender & Jadwal Mengajar Pribadi</li>
+                            @elseif (($activeTab ?? 'beranda') === 'rapor')
+                                <li class="breadcrumb-item active" aria-current="page">Rubrik & E-Rapor Siswa</li>
                             @else
                                 <li class="breadcrumb-item active" aria-current="page">Beranda Tutor</li>
                             @endif
@@ -536,7 +539,275 @@
 
             <!-- Dashboard Body -->
             <main class="p-3 p-lg-4">
-                @if (($activeTab ?? 'beranda') === 'sandi')
+                @include('partials.pengumuman-hero', [
+                    'pengumumanList' => $pengumumanList ?? collect(),
+                    'carouselId' => 'carouselPengumumanTutor',
+                    'wrapperId' => 'pengumumanLembagaTutor',
+                    'showEmptyState' => false,
+                ])
+                @if (($activeTab ?? 'beranda') === 'rapor')
+                    <!-- ================= PANEL RUBRIK & E-RAPOR (B-36, B-37, B-38) ================= -->
+                    <div class="mb-4">
+                        <h4 class="fw-bold text-dark mb-1">Rubrik Capaian & E-Rapor Siswa</h4>
+                        <p class="text-muted mb-0" style="font-size: 0.86rem;">
+                            Kelola kriteria rubrik (B-36), isi evaluasi capaian per sesi (B-37), dan publikasikan rapor akhir paket (B-38).
+                        </p>
+                    </div>
+
+                    @if (session('success'))
+                        <div class="alert alert-success alert-dismissible fade show rounded-3 py-2 px-3 mb-3" style="font-size: 0.86rem;">
+                            <i class="bi bi-check-circle-fill me-1"></i>{{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="alert alert-danger rounded-3 py-2 px-3 mb-3" style="font-size: 0.86rem;">
+                            <ul class="mb-0 ps-3">
+                                @foreach ($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <div class="row g-4">
+                        <!-- B-36: Kelola Kriteria Rubrik -->
+                        <div class="col-12 col-xl-5">
+                            <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                                <h5 class="fw-bold text-dark mb-1" style="font-size: 1rem;">
+                                    <i class="bi bi-sliders text-primary me-1"></i>1. Kriteria Rubrik Capaian (B-36)
+                                </h5>
+                                <p class="text-muted mb-3" style="font-size: 0.8rem;">Tambahkan aspek penilaian dan 4 skala tingkat capaian kualitatif.</p>
+
+                                <form method="POST" action="{{ route('tutor.rubrik.store') }}" class="mb-4">
+                                    @csrf
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-sm-6">
+                                            <label class="form-label small fw-semibold mb-1">Program Kelas</label>
+                                            <input type="text" name="program" class="form-control form-control-sm" value="{{ old('program', 'Junior Robotics') }}" required>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label small fw-semibold mb-1">Nama Aspek Rubrik</label>
+                                            <input type="text" name="nama_aspek" class="form-control form-control-sm" placeholder="Contoh: Logika Pemrograman" value="{{ old('nama_aspek') }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold mb-1">Deskripsi Aspek</label>
+                                        <input type="text" name="deskripsi" class="form-control form-control-sm" placeholder="Penjelasan singkat indikator capaian" value="{{ old('deskripsi') }}">
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold mb-1">Skala 1</label>
+                                            <input type="text" name="skala_1" class="form-control form-control-sm" value="{{ old('skala_1', 'Mulai Berkembang') }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold mb-1">Skala 2</label>
+                                            <input type="text" name="skala_2" class="form-control form-control-sm" value="{{ old('skala_2', 'Berkembang') }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold mb-1">Skala 3</label>
+                                            <input type="text" name="skala_3" class="form-control form-control-sm" value="{{ old('skala_3', 'Cakap') }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold mb-1">Skala 4</label>
+                                            <input type="text" name="skala_4" class="form-control form-control-sm" value="{{ old('skala_4', 'Mahir') }}" required>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+                                        <i class="bi bi-plus-circle me-1"></i>Simpan Kriteria Rubrik
+                                    </button>
+                                </form>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0" style="font-size: 0.8rem;">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Aspek & Program</th>
+                                                <th>Skala (1–4)</th>
+                                                <th class="text-end">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse ($kriteriaRubrikList ?? collect() as $kr)
+                                                <tr>
+                                                    <td>
+                                                        <strong class="d-block text-dark">{{ $kr->nama_aspek }}</strong>
+                                                        <small class="text-muted">{{ $kr->program }}</small>
+                                                    </td>
+                                                    <td>
+                                                        <span class="text-muted">{{ $kr->skala_1 }} → {{ $kr->skala_4 }}</span>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <form method="POST" action="{{ route('tutor.rubrik.destroy', ['id' => $kr->id_kriteria]) }}" class="d-inline">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Hapus kriteria">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="3" class="text-center text-muted py-3">Belum ada kriteria rubrik. Tambahkan kriteria di atas.</td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- B-37: Evaluasi Per Sesi -->
+                        <div class="col-12 col-xl-7">
+                            <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-4">
+                                <h5 class="fw-bold text-dark mb-1" style="font-size: 1rem;">
+                                    <i class="bi bi-clipboard2-check text-success me-1"></i>2. Evaluasi Per Sesi (B-37)
+                                </h5>
+                                <p class="text-muted mb-3" style="font-size: 0.8rem;">Pilih sesi yang Anda ampu dan siswa berstatus <strong>Hadir</strong> untuk mengisi capaian rubrik & catatan ulasan.</p>
+
+                                @php
+                                    $sesiDenganHadir = ($allJadwalTutor ?? collect())->filter(function ($j) {
+                                        return $j->pesertaJadwal->contains(fn ($p) => strcasecmp((string) $p->status_kehadiran, 'Hadir') === 0);
+                                    });
+                                    $kriteriaAktifTutor = ($kriteriaRubrikList ?? collect())->where('is_aktif', true);
+                                @endphp
+
+                                @if ($sesiDenganHadir->isNotEmpty() && $kriteriaAktifTutor->isNotEmpty())
+                                    @php $firstJadwalEval = $sesiDenganHadir->first(); @endphp
+                                    <form method="POST" action="{{ route('tutor.jadwal.evaluasi.store', ['id' => $firstJadwalEval->id]) }}" id="formEvaluasiSesi">
+                                        @csrf
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-semibold mb-1">Sesi Kelas</label>
+                                                <select class="form-select form-select-sm" id="selectJadwalEvaluasi" required
+                                                    onchange="document.getElementById('formEvaluasiSesi').action = this.value;">
+                                                    @foreach ($sesiDenganHadir as $jEv)
+                                                        <option value="{{ route('tutor.jadwal.evaluasi.store', ['id' => $jEv->id]) }}">
+                                                            {{ $jEv->kelas ?? $jEv->program }} ({{ $jEv->tanggal }})
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-semibold mb-1">Siswa (Status Hadir)</label>
+                                                <select name="id_siswa" class="form-select form-select-sm" required>
+                                                    @foreach ($sesiDenganHadir as $jEv)
+                                                        @foreach ($jEv->pesertaJadwal->filter(fn ($p) => strcasecmp((string) $p->status_kehadiran, 'Hadir') === 0) as $pHadir)
+                                                            @if ($pHadir->siswa)
+                                                                <option value="{{ $pHadir->id_siswa }}">
+                                                                    {{ $pHadir->siswa->nama_lengkap }} ({{ $jEv->tanggal }})
+                                                                </option>
+                                                            @endif
+                                                        @endforeach
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row g-2 mb-3">
+                                            @foreach ($kriteriaAktifTutor as $kr)
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-semibold mb-1">{{ $kr->nama_aspek }}</label>
+                                                    <select name="nilai_rubrik[{{ $kr->id_kriteria }}]" class="form-select form-select-sm" required>
+                                                        <option value="1">1 - {{ $kr->skala_1 }}</option>
+                                                        <option value="2">2 - {{ $kr->skala_2 }}</option>
+                                                        <option value="3" selected>3 - {{ $kr->skala_3 }}</option>
+                                                        <option value="4">4 - {{ $kr->skala_4 }}</option>
+                                                    </select>
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-semibold mb-1">Catatan Ulasan Perkembangan</label>
+                                            <textarea name="catatan_ulasan" rows="2" class="form-control form-control-sm" placeholder="Tulis ulasan perkembangan siswa pada sesi ini..." required></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold mb-1">Pesan Penyemangat untuk Siswa (Opsional)</label>
+                                            <input type="text" name="pesan_penyemangat" class="form-control form-control-sm" placeholder="Contoh: Hebat! Rakitan sensornya sangat rapi hari ini!">
+                                        </div>
+                                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold">
+                                            <i class="bi bi-save me-1"></i>Simpan Evaluasi Sesi
+                                        </button>
+                                    </form>
+                                @else
+                                    <div class="alert alert-light border rounded-3 mb-0 text-muted" style="font-size: 0.82rem;">
+                                        <i class="bi bi-info-circle me-1"></i>Pastikan sudah ada minimal 1 kriteria rubrik aktif dan siswa berstatus <strong>Hadir</strong> pada sesi yang Anda ampu.
+                                    </div>
+                                @endif
+                            </div>
+
+                            <!-- B-38: Rapor Akhir Paket -->
+                            <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4">
+                                <h5 class="fw-bold text-dark mb-1" style="font-size: 1rem;">
+                                    <i class="bi bi-award text-warning me-1"></i>3. Rapor Akhir Paket & Publikasi (B-38)
+                                </h5>
+                                <p class="text-muted mb-3" style="font-size: 0.8rem;">Rangkuman capaian rubrik dihitung otomatis dari seluruh evaluasi sesi. Publikasikan agar tampil di portal Orang Tua (B-53) & Siswa (B-60).</p>
+
+                                @php
+                                    $siswaSiapRapor = ($siswaTutorList ?? collect())->filter(fn ($row) => !empty($row['rangkuman']));
+                                @endphp
+
+                                @if ($siswaSiapRapor->isNotEmpty())
+                                    <form method="POST" action="{{ route('tutor.rapor-akhir.store') }}" class="mb-3">
+                                        @csrf
+                                        <input type="hidden" name="publikasikan" value="1">
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-semibold mb-1">Pilih Siswa</label>
+                                            <select name="id_siswa" class="form-select form-select-sm" required>
+                                                @foreach ($siswaSiapRapor as $row)
+                                                    <option value="{{ $row['siswa']->id_siswa }}">
+                                                        {{ $row['siswa']->nama_lengkap }} ({{ count($row['rangkuman']) }} aspek terevaluasi)
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-semibold mb-1">Kesimpulan Ulasan Akhir Paket</label>
+                                            <textarea name="kesimpulan_ulasan" rows="2" class="form-control form-control-sm" placeholder="Rangkum perkembangan belajar siswa selama satu paket..." required></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold mb-1">Pesan Penyemangat Rapor Visual Siswa (B-60)</label>
+                                            <input type="text" name="pesan_penyemangat" class="form-control form-control-sm" placeholder="Contoh: Selamat menyelesaikan paket! Terus berkarya dengan robotmu!">
+                                        </div>
+                                        <button type="submit" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold text-dark">
+                                            <i class="bi bi-send-check me-1"></i>Publikasikan Rapor Akhir Paket
+                                        </button>
+                                    </form>
+                                @else
+                                    <div class="alert alert-light border rounded-3 mb-3 text-muted" style="font-size: 0.82rem;">
+                                        <i class="bi bi-info-circle me-1"></i>Belum ada siswa yang memiliki evaluasi sesi. Isi evaluasi per sesi terlebih dahulu.
+                                    </div>
+                                @endif
+
+                                @if (($raporAkhirList ?? collect())->isNotEmpty())
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0" style="font-size: 0.8rem;">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Siswa</th>
+                                                    <th>Status</th>
+                                                    <th>Kesimpulan</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($raporAkhirList as $ra)
+                                                    <tr>
+                                                        <td class="fw-semibold">{{ $ra->siswa?->nama_lengkap ?? ('Siswa #' . $ra->id_siswa) }}</td>
+                                                        <td><span class="badge bg-success-subtle text-success rounded-pill">{{ $ra->status_rapor }}</span></td>
+                                                        <td class="text-muted">{{ \Illuminate\Support\Str::limit($ra->kesimpulan_ulasan, 70) }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @elseif (($activeTab ?? 'beranda') === 'sandi')
                     <!-- ================= PANEL 4: UBAH KATA SANDI AKUN ================= -->
                     <div class="d-flex justify-content-center py-4">
                         <div class="card border-0 rounded-4 shadow-sm p-4 p-md-5"
@@ -1220,8 +1491,13 @@
                                                     <span class="badge px-2 py-1 rounded-pill bg-light text-secondary border"
                                                         style="font-size: 0.74rem;">Terjadwal</span>
                                                 @endif
-                                                <button class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium"
-                                                    style="font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#modalPresensi">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium btn-buka-presensi"
+                                                    style="font-size: 0.8rem;"
+                                                    data-jadwal-id="{{ $jadwal->id }}"
+                                                    data-jadwal-title="{{ $jadwal->program ?? $jadwal->kelas ?? 'Kelas Robotika' }}"
+                                                    data-jadwal-meta="{{ $jadwal->formatted_tanggal ?? '' }} · {{ $jadwal->jam_mulai ?? $jadwal->waktu_mulai ?? '09:00' }}"
+                                                    onclick="openPresensiModal(this)"
+                                                    data-bs-toggle="modal" data-bs-target="#modalPresensi">
                                                     Presensi
                                                 </button>
                                             </div>
@@ -1368,43 +1644,86 @@
     </div>
 
     <!-- ================= MODALS ================= -->
-    <!-- Modal Input Presensi -->
+    <!-- Modal Input Presensi (B-30, B-31, B-32, B-02) -->
     <div class="modal fade" id="modalPresensi" tabindex="-1" aria-labelledby="modalPresensiLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 p-3">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <form method="POST" id="formPresensiTutor" action="#" class="modal-content rounded-4 border-0 p-3">
+                @csrf
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="fw-bold text-dark mb-0" id="modalPresensiLabel">Input Presensi Siswa</h5>
+                    <h5 class="fw-bold text-dark mb-0" id="modalPresensiLabel">Input & Konfirmasi Presensi Siswa</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="p-2 mb-3 bg-light rounded-3">
-                        <small class="text-muted d-block">Kelas: <strong>Controller & AI (L3-A)</strong></small>
-                        <small class="text-muted d-block">Sesi 05 - Sensor ultrasonik & logika kontrol (10
-                            Siswa)</small>
+                    <div class="p-3 mb-3 bg-light rounded-3">
+                        <div class="fw-bold text-dark" id="presensiModalTitle">Pilih Jadwal Kelas</div>
+                        <small class="text-muted" id="presensiModalMeta">Klik tombol Presensi pada jadwal untuk memuat daftar siswa.</small>
                     </div>
-                    <div class="list-group list-group-flush" style="font-size: 0.88rem;">
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>1. Andi Santoso</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>2. Alya Putri</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
-                        <label class="list-group-item d-flex align-items-center justify-content-between py-2 border-0">
-                            <span>3. Bima Aditya</span>
-                            <span class="badge bg-success-subtle text-success">Hadir</span>
-                        </label>
+                    <div id="presensiPesertaContainer" style="font-size: 0.88rem;">
+                        <p class="text-muted mb-0">Memuat daftar peserta...</p>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
-                    <button type="button" class="btn btn-primary rounded-3 px-4"
-                        style="background-color: var(--primary-blue);" data-bs-dismiss="modal">Simpan Presensi</button>
+                    <button type="submit" id="btnSimpanPresensiTutor" class="btn btn-primary rounded-3 px-4"
+                        style="background-color: var(--primary-blue);">Simpan & Konfirmasi Presensi</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
+    <script>
+        async function openPresensiModal(btn) {
+            const jadwalId = btn.getAttribute('data-jadwal-id');
+            const title = btn.getAttribute('data-jadwal-title') || 'Kelas Robotika';
+            const meta = btn.getAttribute('data-jadwal-meta') || '';
+            const form = document.getElementById('formPresensiTutor');
+            const container = document.getElementById('presensiPesertaContainer');
+            document.getElementById('presensiModalTitle').textContent = title;
+            document.getElementById('presensiModalMeta').textContent = meta;
+            form.action = `/tutor/jadwal/${jadwalId}/presensi`;
+            container.innerHTML = '<p class="text-muted mb-0">Memuat daftar peserta...</p>';
+
+            try {
+                const res = await fetch(`/tutor/jadwal/${jadwalId}/peserta`, { headers: { 'Accept': 'application/json' } });
+                const json = await res.json();
+                const list = json.peserta || json.data || [];
+                if (!list.length) {
+                    container.innerHTML = '<p class="text-muted mb-0">Belum ada siswa terdaftar di sesi ini.</p>';
+                    return;
+                }
+                container.innerHTML = list.map((p, idx) => {
+                    const current = p.status_kehadiran || 'Terdaftar';
+                    const isSelfCheckIn = current.toLowerCase() === 'menunggu konfirmasi';
+                    const selected = ['Hadir', 'Izin', 'Sakit', 'Hangus'].includes(current) ? current : 'Hadir';
+                    const sisaBadge = p.sisa_sesi !== null && p.sisa_sesi <= 2
+                        ? `<span class="badge bg-warning-subtle text-warning ms-1">Sisa ${p.sisa_sesi} sesi</span>`
+                        : '';
+                    const checkInBadge = isSelfCheckIn
+                        ? `<span class="badge bg-info-subtle text-info ms-1">Siswa klik "Aku Hadir!"</span>`
+                        : '';
+                    return `
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+                            <div>
+                                <input type="hidden" name="peserta[${idx}][id_siswa]" value="${p.id_siswa}">
+                                <strong>${idx + 1}. ${p.nama_lengkap || p.nama_panggilan}</strong>
+                                ${checkInBadge}${sisaBadge}
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <select name="peserta[${idx}][status_kehadiran]" class="form-select form-select-sm" style="width: 130px;">
+                                    <option value="Hadir" ${selected === 'Hadir' ? 'selected' : ''}>Hadir (-1)</option>
+                                    <option value="Izin" ${selected === 'Izin' ? 'selected' : ''}>Izin (0)</option>
+                                    <option value="Sakit" ${selected === 'Sakit' ? 'selected' : ''}>Sakit (0)</option>
+                                    <option value="Hangus" ${selected === 'Hangus' ? 'selected' : ''}>Hangus (-1)</option>
+                                </select>
+                                <input type="text" name="peserta[${idx}][catatan]" value="${p.catatan || ''}" placeholder="Catatan opsional" class="form-control form-control-sm" style="width: 150px;">
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = '<p class="text-danger mb-0">Gagal memuat daftar peserta.</p>';
+            }
+        }
+    </script>
 
     <!-- Modal Buka Kelas -->
     <div class="modal fade" id="modalBukaKelas" tabindex="-1" aria-labelledby="modalBukaKelasLabel" aria-hidden="true">
@@ -1521,87 +1840,60 @@
                                 </div>
                             </div>
 
-                            <!-- Box & Form Input / Edit Tautan Kelas Online (Validasi HTTPS & Kepemilikan Tutor) -->
-                            <div class="card border rounded-3 mb-3 bg-white shadow-sm overflow-hidden">
-                                <div class="card-header bg-light d-flex align-items-center justify-content-between py-2 px-3 border-bottom">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-camera-video-fill text-primary fs-6"></i>
-                                        <span class="fw-bold text-dark" style="font-size: 0.85rem;">Tautan Kelas Online (Google Meet / Zoom)</span>
-                                    </div>
-                                    <span class="badge {{ $modalJadwal->moda === 'Online' ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-2 py-1" style="font-size: 0.72rem;">
-                                        Moda: {{ $modalJadwal->moda ?? 'Offline' }}
-                                    </span>
-                                </div>
-                                <div class="card-body p-3">
-                                    @if (strcasecmp((string)($modalJadwal->moda ?? 'Offline'), 'Online') !== 0)
-                                        <div class="d-flex align-items-center gap-3 p-3 rounded-3 bg-light text-secondary border">
-                                            <div class="rounded-circle bg-white p-2 border shadow-sm text-primary d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
-                                                <i class="bi bi-geo-alt-fill fs-5"></i>
-                                            </div>
+                            {{-- Backlog B-29: Menautkan dan memperbarui link kelas online --}}
+                            @php
+                                $isOnline = strcasecmp((string)($modalJadwal->moda ?? 'Offline'), 'Online') === 0;
+                            @endphp
+                            @if ($isOnline)
+                                <div class="card border border-primary-subtle bg-primary-subtle bg-opacity-10 rounded-3 p-3 mb-3 section-link-online" id="sectionLinkOnline{{ $modalJadwal->id }}">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <i class="bi bi-camera-video-fill text-primary fs-5"></i>
                                             <div>
-                                                <div class="fw-bold text-dark" style="font-size: 0.85rem;">Kelas Tatap Muka (Moda Offline)</div>
-                                                <div class="text-muted" style="font-size: 0.78rem;">
-                                                    Sesi ini berlangsung secara langsung di ruang <strong>{{ $modalJadwal->lokasi ?? 'Lab Robotika' }}</strong>. Pengaturan tautan meeting online hanya berlaku untuk sesi bermoda <strong>Online</strong>.
-                                                </div>
+                                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.88rem;">Tautan Kelas Online (Google Meet / Zoom)</h6>
+                                                <small class="text-muted" style="font-size: 0.74rem;">Tutor pengampu dapat menautkan & memperbarui link ruang rapat</small>
                                             </div>
                                         </div>
-                                    @else
-                                        <!-- Container Feedback Status Realtime -->
-                                        <div id="feedbackLink{{ $modalJadwal->id }}"></div>
-
-                                        @if (!empty($modalJadwal->link_kelas))
-                                            <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-success-subtle border border-success-subtle mb-3 flex-wrap gap-2" id="previewContainer{{ $modalJadwal->id }}">
-                                                <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 80%;">
-                                                    <i class="bi bi-shield-check text-success fs-5"></i>
-                                                    <div>
-                                                        <div class="text-success fw-bold" style="font-size: 0.72rem;">TAUTAN HTTPS AKTIF</div>
-                                                        <a href="{{ $modalJadwal->link_kelas }}" id="previewLink{{ $modalJadwal->id }}" target="_blank" rel="noopener noreferrer" class="text-dark fw-semibold text-truncate d-inline-block text-decoration-underline" style="font-size: 0.82rem; max-width: 100%;">
-                                                            {{ $modalJadwal->link_kelas }}
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 py-1 px-2 btn-copy-link" style="font-size: 0.74rem;" onclick="copyToClipboard('{{ $modalJadwal->link_kelas }}', this)" title="Salin Tautan">
-                                                        <i class="bi bi-clipboard"></i> Salin
-                                                    </button>
-                                                    <a href="{{ $modalJadwal->link_kelas }}" id="previewBtnBuka{{ $modalJadwal->id }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success rounded-3 py-1 px-2" style="font-size: 0.74rem;">
-                                                        <i class="bi bi-box-arrow-up-right me-1"></i> Buka
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        @else
-                                            <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-3" id="previewContainer{{ $modalJadwal->id }}" style="font-size: 0.8rem;">
-                                                <i class="bi bi-info-circle-fill"></i>
-                                                <span>Tautan kelas online belum diatur. Masukkan URL meeting di bawah ini sebelum sesi dimulai.</span>
-                                            </div>
+                                        @if(!empty($modalJadwal->link_kelas))
+                                            <a href="{{ $modalJadwal->link_kelas }}" target="_blank" rel="noopener noreferrer"
+                                               class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 btn-buka-ruang-rapat"
+                                               style="font-size: 0.78rem;" id="btnBukaLink{{ $modalJadwal->id }}">
+                                                <i class="bi bi-box-arrow-up-right"></i> Buka Ruang Rapat
+                                            </a>
                                         @endif
+                                    </div>
 
-                                        <form action="{{ route('tutor.jadwal.update-link', $modalJadwal->id) }}" method="POST" class="form-update-link-kelas" data-jadwal-id="{{ $modalJadwal->id }}">
-                                            @csrf
-                                            <label class="form-label text-muted fw-semibold mb-1" style="font-size: 0.78rem;">
-                                                Input / Edit Tautan Kelas Online:
-                                            </label>
-                                            <div class="input-group mb-1">
-                                                <span class="input-group-text bg-white text-primary border-end-0 rounded-start-3" style="font-size: 0.85rem;">
-                                                    <i class="bi bi-link-45deg"></i> https://
-                                                </span>
-                                                <input type="url" name="link_kelas" id="inputLinkKelas{{ $modalJadwal->id }}" 
-                                                       class="form-control rounded-end-3" 
-                                                       placeholder="https://meet.google.com/xxx-yyyy-zzz atau https://zoom.us/j/..." 
-                                                       value="{{ old('link_kelas', $modalJadwal->link_kelas ?? ($modalJadwal->moda === 'Online' ? $modalJadwal->lokasi : '')) }}" 
-                                                       required pattern="https://.*" style="font-size: 0.85rem;">
-                                                <button type="submit" class="btn btn-primary rounded-3 px-3 ms-2 text-nowrap d-flex align-items-center gap-1" style="background-color: var(--primary-blue);">
-                                                    <i class="bi bi-floppy"></i> <span>Simpan Tautan</span>
-                                                </button>
-                                            </div>
-                                            <div class="d-flex align-items-center justify-content-between mt-1 text-muted flex-wrap gap-1" style="font-size: 0.73rem;">
-                                                <span><i class="bi bi-shield-lock-fill text-success me-1"></i>Format wajib diawali dengan <code>https://</code></span>
-                                                <span>Contoh: Google Meet, Zoom, MS Teams</span>
-                                            </div>
-                                        </form>
-                                    @endif
+                                    <form action="{{ route('tutor.jadwal.link.store', $modalJadwal->id) }}" method="POST" class="form-link-online" data-jadwal-id="{{ $modalJadwal->id }}" id="formLinkOnline{{ $modalJadwal->id }}">
+                                        @csrf
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text bg-white border-end-0">
+                                                <i class="bi bi-link-45deg text-primary fs-6"></i>
+                                            </span>
+                                            <input type="url" name="link_kelas" class="form-control border-start-0 input-link-kelas"
+                                                   placeholder="https://meet.google.com/... atau https://zoom.us/..."
+                                                   value="{{ $modalJadwal->link_kelas ?? '' }}"
+                                                   required
+                                                   pattern="https://.*"
+                                                   title="Tautan harus diawali dengan https://"
+                                                   id="inputLinkKelas{{ $modalJadwal->id }}">
+                                            <button type="submit" class="btn btn-primary px-3 fw-semibold btn-simpan-link" style="background-color: var(--primary-blue);" id="btnSimpanLink{{ $modalJadwal->id }}">
+                                                <i class="bi bi-check2 me-1"></i> Simpan Tautan
+                                            </button>
+                                        </div>
+                                        <div class="form-text text-muted mt-1" style="font-size: 0.72rem;">
+                                            <i class="bi bi-shield-check text-success me-1"></i> Format URL wajib sah berprotokol aman (diawali <code>https://</code>).
+                                        </div>
+                                    </form>
                                 </div>
-                            </div>
+                            @else
+                                <div class="p-2 px-3 bg-light rounded-3 mb-3 border d-flex align-items-center justify-content-between text-muted section-link-offline" id="sectionLinkOffline{{ $modalJadwal->id }}" style="font-size: 0.8rem;">
+                                    <div>
+                                        <i class="bi bi-building me-1 text-secondary"></i>
+                                        <span>Moda Kelas: <strong>Offline (Tatap Muka di Lokasi)</strong></span>
+                                    </div>
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.72rem;">Tautan Online Tidak Tersedia</span>
+                                </div>
+                            @endif
 
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem;">

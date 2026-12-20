@@ -14,9 +14,25 @@ class Pengumuman extends Model
     protected $fillable = [
         'judul',
         'konten',
+        'gambar',
         'kategori',
         'is_penting',
         'tanggal',
+        'tanggal_tayang',
+        'target_audiens',
+        'status',
+        'dibuat_oleh',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_penting' => 'boolean',
+            'tanggal_tayang' => 'date',
+        ];
+    }
 }
 
