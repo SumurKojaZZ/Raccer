@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Racer Robotic - Robotic & Drone Coding Academy</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -498,14 +499,7 @@
         <div class="container-fluid px-lg-5 d-flex align-items-center justify-content-between">
             <!-- Brand Logo -->
             <a href="{{ route('home') }}" class="racer-logo-badge">
-                <div class="bg-primary text-white rounded-3 p-2 d-flex align-items-center justify-content-center"
-                    style="width: 42px; height: 42px; background: linear-gradient(135deg, #00A3FF, #0077cc) !important;">
-                    <i class="bi bi-robot fs-4"></i>
-                </div>
-                <div>
-                    <h1 class="racer-logo-title"><span>RACER</span> ROBOTIC</h1>
-                    <span class="racer-logo-subtitle">ROBOTIC & DRONE CODING ACADEMY</span>
-                </div>
+                <img src="{{ asset('images/racer-logo-full.png') }}" alt="RACER Robotic & Coding Academy" style="height: 44px; width: auto; object-fit: contain;">
             </a>
 
             <!-- Navigation Links -->
@@ -931,14 +925,7 @@
                 <!-- Kolom 1: Profil Brand & Visi -->
                 <div class="col-12 col-lg-5">
                     <a href="{{ route('home') }}" class="racer-logo-badge mb-3">
-                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px; background: linear-gradient(135deg, #00A3FF, #0077cc) !important; color: white;">
-                            <i class="bi bi-robot fs-4"></i>
-                        </div>
-                        <div>
-                            <h5 class="racer-logo-title mb-0"><span>RACER</span> ROBOTIC</h5>
-                            <span class="racer-logo-subtitle">ROBOTIC & DRONE CODING ACADEMY</span>
-                        </div>
+                        <img src="{{ asset('images/racer-logo-full.png') }}" alt="RACER Robotic & Coding Academy" style="height: 46px; width: auto; object-fit: contain;">
                     </a>
                     <p class="text-muted mt-3" style="font-size: 0.92rem; line-height: 1.6; max-width: 420px;">
                         Lembaga edukasi teknologi dan STEM terdepan untuk ananda jenjang TK, SD, hingga SMP. Mendidik

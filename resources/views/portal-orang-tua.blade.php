@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Orang Tua - RACER ROBOTIC</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,11 +20,12 @@
     <style>
         :root {
             --bs-body-font-family: 'Plus Jakarta Sans', sans-serif;
-            --primary-blue: #1570EF;
-            --primary-hover: #0d5bbd;
+            --primary-blue: #4c5fa8;
+            --primary-hover: #3b4b8a;
+            --navy-brand: #3b4b7c;
             --indigo-accent: #6366f1;
-            --bg-canvas: #f8fafc;
-            --card-border: #eef2f6;
+            --bg-canvas: #f6f7fb;
+            --card-border: rgba(226, 232, 240, 0.85);
             --text-dark: #0f172a;
             --text-muted: #64748b;
         }
@@ -35,35 +37,37 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow-x: clip;
         }
 
         /* Topbar */
         .portal-header {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 0.85rem 1.75rem;
+            background-color: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            padding: 0.8rem 1.5rem;
             position: sticky;
             top: 0;
             z-index: 1020;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
         }
 
         .portal-card {
             background: #ffffff;
             border: 1px solid var(--card-border);
-            border-radius: 16px;
-            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(30, 41, 59, 0.04);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
         .portal-card:hover {
-            box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.07);
+            box-shadow: 0 10px 26px rgba(30, 41, 59, 0.07);
         }
 
         .badge-role-primary {
-            background-color: #eff6ff;
-            color: #1d4ed8;
-            border: 1px solid #bfdbfe;
+            background-color: #eef2ff;
+            color: #3b4b7c;
+            border: 1px solid #c7d2fe;
         }
 
         .badge-role-secondary {
@@ -73,7 +77,7 @@
         }
 
         .progress-bar-racer {
-            background: linear-gradient(90deg, #1570EF, #00A3FF);
+            background: linear-gradient(90deg, #4c5fa8, #8f9fe0);
             border-radius: 10px;
         }
     </style>
@@ -81,18 +85,14 @@
 
 <body>
     <!-- Topbar Header -->
-    <header class="portal-header d-flex align-items-center justify-content-between">
+    <header class="portal-header d-flex align-items-center justify-content-between gap-2">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ route('home') }}" class="d-flex align-items-center gap-2 text-decoration-none">
-                <div class="rounded-3 p-2 d-flex align-items-center justify-content-center text-white"
-                    style="width: 38px; height: 38px; background: linear-gradient(135deg, #1570EF, #00A3FF);">
-                    <i class="bi bi-robot fs-5"></i>
-                </div>
-                <div>
-                    <span class="fw-bold fs-5 mb-0 d-block" style="color: #1570EF; line-height: 1.1;">RACER <span class="text-danger">ROBOTIC</span></span>
-                    <small class="text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: 0.8px;">PORTAL ORANG TUA</small>
-                </div>
+            <a href="{{ route('home') }}" class="d-inline-flex align-items-center text-decoration-none">
+                <img src="{{ asset('images/racer-logo-full.png') }}" alt="RACER Robotic & Coding Academy" style="height: 38px; width: auto; object-fit: contain;">
             </a>
+            <span class="badge rounded-pill px-2.5 py-1 fw-bold d-none d-sm-inline-flex align-items-center" style="background: #eef2ff; color: #3b4b7c; font-size: 0.72rem; letter-spacing: 0.4px;">
+                Portal Orang Tua
+            </span>
         </div>
 
         <div class="d-flex align-items-center gap-3">
@@ -173,8 +173,9 @@
         @endif
 
         <!-- Banner Selamat Datang -->
-        <div class="portal-card p-4 mb-4 text-white position-relative overflow-hidden"
-            style="background: linear-gradient(135deg, #1570EF 0%, #008be3 60%, #00A3FF 100%);">
+        <div class="portal-card p-4 p-md-4 mb-4 text-white position-relative overflow-hidden border-0"
+            style="background: linear-gradient(135deg, #3b4b7c 0%, #5d6fb8 58%, #8e9ee0 100%); box-shadow: 0 12px 28px rgba(59, 75, 124, 0.16);">
+            <div style="position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,0.08); pointer-events: none;"></div>
             <div class="position-relative z-1">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="badge bg-white text-primary rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.75rem;">

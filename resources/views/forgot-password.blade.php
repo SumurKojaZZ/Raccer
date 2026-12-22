@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lupa Password - Racer Robotic</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font: Poppins & Fredoka -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,8 +150,9 @@
 
     <div class="forgot-wrapper">
         <div class="text-center text-white mb-4">
+            <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white p-1 shadow-sm mb-2" style="width: 68px; height: 68px; object-fit: cover;">
             <h1 class="brand-title h2 mb-1">RACER ROBOTIC</h1>
-            <p class="mb-0 text-white-50" style="font-size: 0.9rem;">Platform Edukasi STEM, AI &amp; Robotika</p>
+            <p class="mb-0 text-white-50" style="font-size: 0.9rem;">Robotic &amp; Coding Academy</p>
         </div>
 
         <div class="forgot-card">

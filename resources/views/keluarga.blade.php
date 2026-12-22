@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Akun Keluarga & Siswa - RACER ROBOTIC Administrasi Akademik</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -443,9 +444,7 @@
             <div>
                 <!-- Brand Header -->
                 <div class="d-flex align-items-center gap-2 mb-4 px-1">
-                    <div class="brand-logo">
-                        <i class="bi bi-robot"></i>
-                    </div>
+                    <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white border" style="width: 42px; height: 42px; object-fit: cover; flex-shrink: 0;">
                     <div>
                         <h6 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.2px;">RACER ROBOTIC</h6>
                         <small class="text-muted" style="font-size: 0.74rem;">Administrasi Akademik</small>

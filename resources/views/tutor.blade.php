@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Tutor - RACER ROBOTIC Administrasi Akademik</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,11 +19,12 @@
     <style>
         :root {
             --bs-body-font-family: 'Plus Jakarta Sans', sans-serif;
-            --sidebar-width: 260px;
-            --primary-blue: #1d68f0;
-            --primary-hover: #1555c7;
-            --bg-canvas: #f4f7fc;
-            --card-border: #e8eef7;
+            --sidebar-width: 256px;
+            --primary-blue: #4c5fa8;
+            --primary-hover: #3b4b8a;
+            --navy-sidebar: #3b4b7c;
+            --bg-canvas: #f6f7fb;
+            --card-border: rgba(226, 232, 240, 0.7);
         }
 
         body {
@@ -36,8 +38,8 @@
         .sidebar {
             width: var(--sidebar-width);
             min-height: 100vh;
-            background: #ffffff;
-            border-right: 1px solid #e2e8f0;
+            background: var(--navy-sidebar);
+            color: #e2e8f0;
             display: flex;
             flex-direction: column;
             position: fixed;
@@ -47,6 +49,7 @@
             z-index: 1020;
             padding: 1.5rem 1rem;
             overflow-y: auto;
+            box-shadow: 4px 0 24px rgba(30, 41, 59, 0.08);
         }
 
         .main-wrapper {
@@ -88,11 +91,11 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            padding: 0.65rem 0.9rem;
-            color: #64748b;
+            padding: 0.65rem 0.95rem;
+            color: rgba(255, 255, 255, 0.78);
             font-weight: 500;
-            font-size: 0.88rem;
-            border-radius: 10px;
+            font-size: 0.87rem;
+            border-radius: 12px;
             text-decoration: none;
             transition: all 0.2s ease;
             margin-bottom: 0.25rem;
@@ -100,25 +103,19 @@
         }
 
         .nav-link-custom:hover {
-            color: var(--primary-blue);
-            background-color: #f1f5fd;
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.12);
         }
 
         .nav-link-custom.active {
-            color: var(--primary-blue);
-            background-color: #ebf3ff;
-            font-weight: 600;
+            color: var(--navy-sidebar);
+            background-color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
         }
 
         .nav-link-custom.active::before {
-            content: '';
-            position: absolute;
-            left: -1rem;
-            top: 4px;
-            bottom: 4px;
-            width: 4px;
-            background-color: var(--primary-blue);
-            border-radius: 0 4px 4px 0;
+            display: none;
         }
 
         .nav-link-custom i {
@@ -170,10 +167,23 @@
 
         /* Support Box */
         .support-card {
-            background-color: #f0f6ff;
-            border-radius: 14px;
-            padding: 1rem;
-            border: 1px dashed #bfdbfe;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 0.95rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .support-card h6 {
+            color: #ffffff !important;
+        }
+
+        .support-card p {
+            color: rgba(255, 255, 255, 0.75) !important;
+        }
+
+        .support-card a {
+            color: #dbeafe !important;
         }
 
         /* Top Bar */
@@ -230,8 +240,8 @@
         .dash-card {
             background: #ffffff;
             border: 1px solid var(--card-border);
-            border-radius: 16px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(59, 75, 124, 0.05);
             padding: 1.35rem;
             height: 100%;
         }
@@ -370,18 +380,16 @@
             <div>
                 <!-- Brand Header -->
                 <div class="d-flex align-items-center gap-2 mb-4 px-1">
-                    <div class="brand-logo">
-                        <i class="bi bi-robot"></i>
-                    </div>
+                    <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white p-1" style="width: 42px; height: 42px; object-fit: cover; flex-shrink: 0;">
                     <div>
-                        <h6 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.2px;">RACER ROBOTIC</h6>
-                        <small class="text-muted" style="font-size: 0.74rem;">Administrasi Akademik</small>
+                        <h6 class="fw-bold mb-0 text-white" style="letter-spacing: -0.2px;">RACER ROBOTIC</h6>
+                        <small class="text-white-50" style="font-size: 0.74rem;">Administrasi Akademik</small>
                     </div>
                 </div>
 
                 <!-- Navigation Links -->
                 <div class="mb-3">
-                    <small class="text-uppercase text-muted fw-bold px-2 mb-2 d-block"
+                    <small class="text-uppercase text-white-50 fw-bold px-2 mb-2 d-block"
                         style="font-size: 0.68rem; letter-spacing: 0.8px;">Menu Utama</small>
                     <nav class="nav flex-column">
                         <a href="{{ route('admin') }}" class="nav-link-custom">
@@ -440,18 +448,18 @@
                 </div>
 
                 <!-- User profile info -->
-                <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                <div class="pt-3 border-top border-light border-opacity-25 d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2">
-                        <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=fee2e2&color=dc2626&bold=true"
+                        <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=ffffff&color=3b4b7c&bold=true"
                             alt="Avatar" class="rounded-circle" width="36" height="36">
                         <div style="line-height: 1.2;">
-                            <div class="fw-bold text-dark text-truncate" style="max-width: 120px; font-size: 0.82rem;">
+                            <div class="fw-bold text-white text-truncate" style="max-width: 120px; font-size: 0.82rem;">
                                 {{ Auth::user()->name ?? 'Admin Operasional' }}
                             </div>
-                            <small class="text-muted" style="font-size: 0.7rem;">{{ Auth::user()->email ?? 'admin@racer-robotic.id' }}</small>
+                            <small class="text-white-50" style="font-size: 0.7rem;">{{ Auth::user()->email ?? 'admin@racer-robotic.id' }}</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-logout-sidebar" title="Logout" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiLogout">
+                    <button type="button" class="btn-logout-sidebar text-white-50" title="Logout" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiLogout">
                         <i class="bi bi-box-arrow-right fs-5"></i>
                     </button>
                 </div>

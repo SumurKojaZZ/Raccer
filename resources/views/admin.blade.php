@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RACER ROBOTIC - Administrasi Akademik</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,11 +19,14 @@
     <style>
         :root {
             --bs-body-font-family: 'Plus Jakarta Sans', sans-serif;
-            --sidebar-width: 260px;
-            --primary-blue: #1d68f0;
-            --primary-hover: #1555c7;
-            --bg-canvas: #f4f7fc;
-            --card-border: #e8eef7;
+            --sidebar-width: 256px;
+            --primary-blue: #4c5fa8;
+            --primary-hover: #3b4b8a;
+            --navy-sidebar: #3b4b7c;
+            --periwinkle-start: #3b4b8a;
+            --periwinkle-end: #405193ff;
+            --bg-canvas: #f6f7fb;
+            --card-border: rgba(226, 232, 240, 0.7);
         }
 
         html {
@@ -44,22 +48,67 @@
             position: sticky;
             top: var(--topbar-height, 66px);
             z-index: 1010;
-            background: rgba(244, 247, 252, 0.96);
+            background: rgba(246, 247, 251, 0.94);
             backdrop-filter: blur(8px);
-            padding: 0.65rem 0.5rem 0.8rem 0.5rem;
-            margin: 0 -0.5rem 1.15rem -0.5rem;
-            border-bottom: 1px solid #e2e8f0;
-            box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.18);
+            padding: 0.55rem 0.25rem 0.85rem 0.25rem;
+            margin: 0 -0.25rem 1.25rem -0.25rem;
         }
 
-        .kpi-sticky-bar .dash-card {
-            padding: 0.95rem 1.15rem;
-            height: 100%;
+        .kpi-hero-banner {
+            background: linear-gradient(135deg, var(--periwinkle-start) 0%, var(--periwinkle-end) 100%);
+            border-radius: 22px;
+            padding: 1.25rem 1.5rem;
+            color: #ffffff;
+            box-shadow: 0 14px 30px -12px rgba(76, 95, 168, 0.45);
         }
 
-        .kpi-sticky-bar .stat-value {
-            font-size: 1.75rem;
-            line-height: 1.15;
+        .kpi-hero-item {
+            position: relative;
+            padding: 0.25rem 0.75rem;
+        }
+
+        @media (min-width: 1200px) {
+            .kpi-hero-item:not(:last-child)::after {
+                content: '';
+                position: absolute;
+                right: 0;
+                top: 12%;
+                height: 76%;
+                width: 1px;
+                background: rgba(255, 255, 255, 0.28);
+            }
+        }
+
+        .kpi-hero-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.92);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .kpi-hero-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.1;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+        }
+
+        .kpi-hero-unit {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.82);
+            margin-left: 0.3rem;
+        }
+
+        .kpi-hero-sub {
+            font-size: 0.74rem;
+            color: rgba(255, 255, 255, 0.85);
+            margin-top: 0.35rem;
+            display: block;
         }
 
         @media (max-width: 991.98px) {
@@ -117,12 +166,12 @@
             background: linear-gradient(90deg, #f59e0b, #ef4444);
         }
 
-        /* Sidebar Styling */
+        /* Sidebar Styling (Inspired by Clean Slate-Navy Sidebar) */
         .sidebar {
             width: var(--sidebar-width);
             min-height: 100vh;
-            background: #ffffff;
-            border-right: 1px solid #e2e8f0;
+            background: var(--navy-sidebar);
+            color: #e2e8f0;
             display: flex;
             flex-direction: column;
             position: fixed;
@@ -132,6 +181,19 @@
             z-index: 1020;
             padding: 1.5rem 1rem;
             overflow-y: auto;
+            box-shadow: 4px 0 24px rgba(30, 41, 59, 0.08);
+        }
+
+        .sidebar .sidebar-brand-title {
+            color: #ffffff !important;
+        }
+
+        .sidebar .sidebar-brand-sub {
+            color: rgba(255, 255, 255, 0.68) !important;
+        }
+
+        .sidebar .sidebar-section-label {
+            color: rgba(255, 255, 255, 0.55) !important;
         }
 
         .main-wrapper {
@@ -173,25 +235,26 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            padding: 0.65rem 0.9rem;
-            color: #64748b;
+            padding: 0.65rem 0.95rem;
+            color: rgba(255, 255, 255, 0.78);
             font-weight: 500;
-            font-size: 0.88rem;
-            border-radius: 10px;
+            font-size: 0.87rem;
+            border-radius: 12px;
             text-decoration: none;
             transition: all 0.2s ease;
             margin-bottom: 0.25rem;
         }
 
         .nav-link-custom:hover {
-            color: var(--primary-blue);
-            background-color: #f1f5fd;
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.12);
         }
 
         .nav-link-custom.active {
-            color: var(--primary-blue);
-            background-color: #ebf3ff;
-            font-weight: 600;
+            color: var(--navy-sidebar);
+            background-color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
         }
 
         .nav-link-custom i {
@@ -243,10 +306,23 @@
 
         /* Support Box */
         .support-card {
-            background-color: #f0f6ff;
-            border-radius: 14px;
-            padding: 1rem;
-            border: 1px dashed #bfdbfe;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 0.95rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .support-card h6 {
+            color: #ffffff !important;
+        }
+
+        .support-card p {
+            color: rgba(255, 255, 255, 0.75) !important;
+        }
+
+        .support-card a {
+            color: #dbeafe !important;
         }
 
         /* Top Bar — Fixed/Sticky saat di-scroll */
@@ -254,10 +330,10 @@
             position: sticky;
             top: 0;
             z-index: 1015;
-            background: rgba(244, 247, 252, 0.97);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid #e2e8f0;
-            padding: 0.75rem 1.5rem;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.65);
+            padding: 0.8rem 1.75rem;
         }
 
         .search-container {
@@ -446,9 +522,9 @@
         .dash-card {
             background: #ffffff;
             border: 1px solid var(--card-border);
-            border-radius: 16px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-            padding: 1.35rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(59, 75, 124, 0.05);
+            padding: 1.4rem;
         }
 
         .stat-value {
@@ -465,11 +541,12 @@
             margin-left: 0.35rem;
         }
 
-        /* Featured Dashed Card (Jadwal) */
+        /* Featured Schedule Card (Clean Soft-Shadow Surface) */
         .featured-schedule-card {
-            border: 2px dashed #60a5fa !important;
-            border-radius: 16px;
+            border: 1px solid rgba(147, 162, 223, 0.35) !important;
+            border-radius: 20px;
             background: #ffffff;
+            box-shadow: 0 10px 28px rgba(59, 75, 124, 0.07);
         }
 
         /* Badges */
@@ -564,18 +641,16 @@
             <div>
                 <!-- Brand Header -->
                 <div class="d-flex align-items-center gap-2 mb-4 px-1">
-                    <div class="brand-logo">
-                        <i class="bi bi-robot"></i>
-                    </div>
+                    <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white p-1" style="width: 42px; height: 42px; object-fit: cover; flex-shrink: 0;">
                     <div>
-                        <h6 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.2px;">RACER ROBOTIC</h6>
-                        <small class="text-muted" style="font-size: 0.74rem;">Administrasi Akademik</small>
+                        <h6 class="fw-bold mb-0 sidebar-brand-title" style="letter-spacing: -0.2px;">RACER ROBOTIC</h6>
+                        <small class="sidebar-brand-sub" style="font-size: 0.74rem;">Administrasi Akademik</small>
                     </div>
                 </div>
 
                 <!-- Navigation Links -->
                 <div class="mb-3">
-                    <small class="text-uppercase text-muted fw-bold px-2 mb-2 d-block"
+                    <small class="text-uppercase sidebar-section-label fw-bold px-2 mb-2 d-block"
                         style="font-size: 0.68rem; letter-spacing: 0.8px;">Menu Utama</small>
                     <nav class="nav flex-column" id="adminSidebarNav">
                         <a href="#sectionBeranda" class="nav-link-custom active" data-section="sectionBeranda">
@@ -630,19 +705,19 @@
                 </div>
 
                 <!-- User profile info -->
-                <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                <div class="pt-3 border-top border-light border-opacity-25 d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2">
-                        <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=fee2e2&color=dc2626&bold=true"
+                        <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Admin Operasional') }}&background=ffffff&color=3b4b7c&bold=true"
                             alt="Avatar" class="rounded-circle" width="36" height="36">
                         <div style="line-height: 1.2;">
-                            <div class="fw-bold text-dark text-truncate" style="max-width: 120px; font-size: 0.82rem;">
+                            <div class="fw-bold text-white text-truncate" style="max-width: 120px; font-size: 0.82rem;">
                                 {{ Auth::user()->name ?? 'Admin Operasional' }}
                             </div>
-                            <small class="text-muted" style="font-size: 0.7rem;">{{ Auth::user()->email ??
+                            <small class="text-white-50" style="font-size: 0.7rem;">{{ Auth::user()->email ??
                                 'admin@racer-robotic.id' }}</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-logout-sidebar" title="Logout" data-bs-toggle="modal"
+                    <button type="button" class="btn-logout-sidebar text-white-50" title="Logout" data-bs-toggle="modal"
                         data-bs-target="#modalKonfirmasiLogout">
                         <i class="bi bi-box-arrow-right fs-5"></i>
                     </button>
@@ -759,69 +834,63 @@
                 </div>
                 </div> <!-- /#sectionBeranda greeting anchor -->
 
-                <!-- 4 Top Metric Cards — Fixed/Sticky saat di-scroll -->
+                <!-- 4 Top Metric Summary Banner — Inspired by Soft Periwinkle Card -->
                 <div class="kpi-sticky-bar">
-                <div class="row g-3">
-                    <!-- Stat 1 -->
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="dash-card">
-                            <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Siswa
-                                Aktif</span>
-                            <div class="d-flex align-items-baseline mb-2">
-                                <span class="stat-value">{{ $siswaAktifCount }}</span>
-                                <span class="stat-unit">siswa</span>
-                            </div>
-                            <small class="text-muted" style="font-size: 0.76rem;">Total siswa aktif di database</small>
-                        </div>
-                    </div>
-
-                    <!-- Stat 2 -->
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="dash-card">
-                            <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Kelas Hari
-                                Ini</span>
-                            <div class="d-flex align-items-baseline mb-2">
-                                <span class="stat-value">{{ $kelasHariIniCount }}</span>
-                                <span class="stat-unit">kelas</span>
-                            </div>
-                            <small class="text-muted" style="font-size: 0.76rem;">{{ $kelasSelesai }} selesai ·
-                                {{ $kelasBerlangsung }} berlangsung · {{ $kelasBerikutnya }}
-                                berikutnya</small>
-                        </div>
-                    </div>
-
-                    <!-- Stat 3 -->
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="dash-card">
-                            <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Tutor
-                                Aktif</span>
-                            <div class="d-flex align-items-baseline mb-2">
-                                <span class="stat-value">{{ $tutorAktifCount }}</span>
-                                <span class="stat-unit">tutor</span>
-                            </div>
-                            <small class="text-muted" style="font-size: 0.76rem;">{{ $tutorMengajarCount }} tutor
-                                mengajar hari ini</small>
-                        </div>
-                    </div>
-
-                    <!-- Stat 4 -->
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <a href="#widgetPaketHampirHabis" class="text-decoration-none d-block h-100">
-                            <div class="dash-card">
-                                <span class="text-muted fw-medium d-block mb-2" style="font-size: 0.85rem;">Paket Hampir
-                                    Habis</span>
-                                <div class="d-flex align-items-baseline mb-2">
-                                    <span class="stat-value">{{ $paketHampirHabisCount }}</span>
-                                    <span class="stat-unit">siswa</span>
+                    <div class="kpi-hero-banner">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-6 col-xl-3 kpi-hero-item">
+                                <div class="kpi-hero-label">
+                                    <i class="bi bi-people-fill"></i>
+                                    <span>Siswa Aktif</span>
                                 </div>
-                                <small class="text-warning fw-semibold"
-                                    style="font-size: 0.76rem; color: #b45309 !important;">
-                                    {{ $paketHampirHabisCount }} paket perlu perhatian
-                                </small>
+                                <div class="d-flex align-items-baseline">
+                                    <span class="kpi-hero-value">{{ $siswaAktifCount }}</span>
+                                    <span class="kpi-hero-unit">siswa</span>
+                                </div>
+                                <span class="kpi-hero-sub">Terdaftar aktif di sistem</span>
                             </div>
-                        </a>
+
+                            <div class="col-6 col-xl-3 kpi-hero-item">
+                                <div class="kpi-hero-label">
+                                    <i class="bi bi-calendar-check"></i>
+                                    <span>Kelas Hari Ini</span>
+                                </div>
+                                <div class="d-flex align-items-baseline">
+                                    <span class="kpi-hero-value">{{ $kelasHariIniCount }}</span>
+                                    <span class="kpi-hero-unit">kelas</span>
+                                </div>
+                                <span class="kpi-hero-sub">{{ $kelasSelesai }} selesai · {{ $kelasBerlangsung }} berlangsung · {{ $kelasBerikutnya }} berikutnya</span>
+                            </div>
+
+                            <div class="col-6 col-xl-3 kpi-hero-item">
+                                <div class="kpi-hero-label">
+                                    <i class="bi bi-person-badge"></i>
+                                    <span>Tutor Aktif</span>
+                                </div>
+                                <div class="d-flex align-items-baseline">
+                                    <span class="kpi-hero-value">{{ $tutorAktifCount }}</span>
+                                    <span class="kpi-hero-unit">tutor</span>
+                                </div>
+                                <span class="kpi-hero-sub">{{ $tutorMengajarCount }} tutor mengajar hari ini</span>
+                            </div>
+
+                            <div class="col-6 col-xl-3 kpi-hero-item">
+                                <a href="#widgetPaketHampirHabis" class="text-decoration-none d-block text-white">
+                                    <div class="kpi-hero-label">
+                                        <i class="bi bi-exclamation-circle"></i>
+                                        <span>Paket Hampir Habis</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <span class="kpi-hero-value">{{ $paketHampirHabisCount }}</span>
+                                        <span class="kpi-hero-unit">siswa</span>
+                                    </div>
+                                    <span class="kpi-hero-sub text-warning-emphasis bg-white bg-opacity-75 rounded-pill px-2 py-0 d-inline-block mt-1 fw-semibold">
+                                        {{ $paketHampirHabisCount }} paket perlu perhatian
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
-                </div>
                 </div> <!-- /.kpi-sticky-bar -->
 
                 <!-- Main Content Split: Left (8 cols) and Right (4 cols) -->
