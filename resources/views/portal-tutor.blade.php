@@ -1414,7 +1414,7 @@
                                             @endif
                                         </h6>
                                         <span class="badge bg-light text-secondary border rounded-pill px-2 py-1"
-                                            style="font-size: 0.72rem;">{{ $jadwalHariIni->count() }} sesi</span>
+                                            style="font-size: 0.72rem;">{{ $filteredJadwal->count() }} sesi</span>
                                     </div>
                                     <!-- Filter Pills: Hari Ini vs Minggu Ini vs Semua -->
                                     <div class="btn-group btn-group-sm" role="group" aria-label="Filter Jadwal">
@@ -1438,7 +1438,7 @@
 
                                 <!-- Schedule Items List -->
                                 <div>
-                                    @forelse ($jadwalHariIni as $j)
+                                    @forelse ($filteredJadwal as $j)
                                         @php
                                             $jamMulai = $j->jam_mulai ?? $j->waktu_mulai ?? '09.00';
                                             $jamSelesai = $j->jam_selesai ?? $j->waktu_selesai ?? '10.30';
@@ -1506,9 +1506,9 @@
                                                 @endif
                                                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium btn-buka-presensi"
                                                     style="font-size: 0.8rem;"
-                                                    data-jadwal-id="{{ $jadwal->id }}"
-                                                    data-jadwal-title="{{ $jadwal->program ?? $jadwal->kelas ?? 'Kelas Robotika' }}"
-                                                    data-jadwal-meta="{{ $jadwal->formatted_tanggal ?? '' }} · {{ $jadwal->jam_mulai ?? $jadwal->waktu_mulai ?? '09:00' }}"
+                                                    data-jadwal-id="{{ $j->id }}"
+                                                    data-jadwal-title="{{ $j->program ?? $j->kelas ?? 'Kelas Robotika' }}"
+                                                    data-jadwal-meta="{{ $j->formatted_tanggal ?? '' }} · {{ $j->jam_mulai ?? $j->waktu_mulai ?? '09:00' }}"
                                                     onclick="openPresensiModal(this)"
                                                     data-bs-toggle="modal" data-bs-target="#modalPresensi">
                                                     Presensi
