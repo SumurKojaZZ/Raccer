@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AkunKeluarga;
 use App\Models\EvaluasiSesi;
 use App\Models\Jadwal;
 use App\Models\KriteriaRubrik;
 use App\Models\RaporAkhirPaket;
 use App\Models\Siswa;
+use App\Models\User;
 use App\Services\RubrikRaporService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -30,8 +35,7 @@ class RubrikRaporController extends Controller
 {
     public function __construct(
         private readonly RubrikRaporService $rubrikRaporService,
-    ) {
-    }
+    ) {}
 
     // =========================================================================
     // B-36: KELOLA KRITERIA RUBRIK CAPAIAN (Tutor & Admin)
@@ -40,7 +44,7 @@ class RubrikRaporController extends Controller
     public function indexRubrik(Request $request): JsonResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Tutor atau Admin yang dapat mengakses kriteria rubrik.'], 403);
         }
 
@@ -58,7 +62,7 @@ class RubrikRaporController extends Controller
     public function storeRubrik(Request $request): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return $this->forbiddenResponse($request, 'Hanya Tutor atau Admin yang dapat mengelola kriteria rubrik.');
         }
 
@@ -113,21 +117,22 @@ class RubrikRaporController extends Controller
             ], 201);
         }
 
-        return redirect()->route('tutor', ['tab' => 'rapor'])->with('success', 'Kriteria rubrik "' . $kriteria->nama_aspek . '" berhasil ditambahkan.');
+        return redirect()->route('tutor', ['tab' => 'rapor'])->with('success', 'Kriteria rubrik "'.$kriteria->nama_aspek.'" berhasil ditambahkan.');
     }
 
     public function updateRubrik(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return $this->forbiddenResponse($request, 'Hanya Tutor atau Admin yang dapat mengubah kriteria rubrik.');
         }
 
         $kriteria = KriteriaRubrik::find($id);
-        if (!$kriteria) {
+        if (! $kriteria) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Kriteria rubrik tidak ditemukan.'], 404);
             }
+
             return back()->withErrors(['rubrik' => 'Kriteria rubrik tidak ditemukan.']);
         }
 
@@ -177,15 +182,16 @@ class RubrikRaporController extends Controller
     public function destroyRubrik(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return $this->forbiddenResponse($request, 'Hanya Tutor atau Admin yang dapat menghapus kriteria rubrik.');
         }
 
         $kriteria = KriteriaRubrik::find($id);
-        if (!$kriteria) {
+        if (! $kriteria) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Kriteria rubrik tidak ditemukan.'], 404);
             }
+
             return back()->withErrors(['rubrik' => 'Kriteria rubrik tidak ditemukan.']);
         }
 
@@ -206,11 +212,11 @@ class RubrikRaporController extends Controller
     {
         $user = Auth::user();
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             return response()->json(['success' => false, 'message' => 'Jadwal kelas tidak ditemukan.'], 404);
         }
 
-        if (!$user || !$this->rubrikRaporService->canTutorAccessJadwal($user, $jadwal)) {
+        if (! $user || ! $this->rubrikRaporService->canTutorAccessJadwal($user, $jadwal)) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak. Sesi kelas bukan milik Anda.'], 403);
         }
 
@@ -225,15 +231,16 @@ class RubrikRaporController extends Controller
     public function storeEvaluasiSesi(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return $this->forbiddenResponse($request, 'Hanya Tutor atau Admin yang dapat mengisi evaluasi sesi.');
         }
 
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Jadwal kelas tidak ditemukan.'], 404);
             }
+
             return back()->withErrors(['evaluasi' => 'Jadwal kelas tidak ditemukan.']);
         }
 
@@ -263,6 +270,7 @@ class RubrikRaporController extends Controller
                     'errors' => $e->errors(),
                 ], 422);
             }
+
             return back()->withErrors($e->errors())->withInput();
         }
 
@@ -284,7 +292,7 @@ class RubrikRaporController extends Controller
     public function storeRaporAkhir(Request $request): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isTutor() && !$user->isAdmin())) {
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
             return $this->forbiddenResponse($request, 'Hanya Tutor atau Admin yang dapat mempublikasikan rapor akhir paket.');
         }
 
@@ -319,6 +327,7 @@ class RubrikRaporController extends Controller
                     'errors' => $e->errors(),
                 ], 422);
             }
+
             return back()->withErrors($e->errors())->withInput();
         }
 
@@ -340,18 +349,18 @@ class RubrikRaporController extends Controller
     public function raporAnakOrangTua(Request $request, int $id): JsonResponse
     {
         $user = Auth::user();
-        if (!$user || (!$user->isOrangTua() && !$user->isAdmin())) {
+        if (! $user || (! $user->isOrangTua() && ! $user->isAdmin())) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
 
         $siswa = Siswa::find($id);
-        if (!$siswa) {
+        if (! $siswa) {
             return response()->json(['success' => false, 'message' => 'Data anak tidak ditemukan.'], 404);
         }
 
         if ($user->isOrangTua()) {
             $idKeluargaUser = OrangTuaController::resolveKeluargaIdFromUser($user);
-            if (!$idKeluargaUser || (int) $siswa->id_keluarga !== (int) $idKeluargaUser) {
+            if (! $idKeluargaUser || (int) $siswa->id_keluarga !== (int) $idKeluargaUser) {
                 return response()->json(['success' => false, 'message' => 'Akses ditolak. Anda hanya dapat melihat rapor anak dalam Akun Keluarga Anda sendiri.'], 403);
             }
         }
@@ -371,18 +380,94 @@ class RubrikRaporController extends Controller
     }
 
     // =========================================================================
+    // B-55: UNDUH E-RAPOR AKHIR PAKET PDF A4 (DomPDF, Ter-escape & Anti-IDOR)
+    // =========================================================================
+
+    public function downloadRaporPdf(Request $request, int $id): Response
+    {
+        $user = Auth::user();
+        if (! $user || (! $user->isOrangTua() && ! $user->isAdmin())) {
+            abort(403, 'Akses ditolak. Khusus Orang Tua atau Admin.');
+        }
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            abort(404, 'Data anak tidak ditemukan.');
+        }
+
+        if ($user->isOrangTua()) {
+            $idKeluargaUser = OrangTuaController::resolveKeluargaIdFromUser($user);
+            if (! $idKeluargaUser || (int) $siswa->id_keluarga !== (int) $idKeluargaUser) {
+                abort(403, 'Akses ditolak. Anda hanya dapat mengunduh e-rapor anak dalam Akun Keluarga Anda sendiri.');
+            }
+        }
+
+        $raporData = $this->rubrikRaporService->getRaporUntukSiswa($siswa->id_siswa);
+
+        $rapor = null;
+        if ($request->filled('id_rapor')) {
+            $requestedRaporId = (int) $request->input('id_rapor');
+            $rapor = RaporAkhirPaket::where('id_rapor', $requestedRaporId)
+                ->where('id_siswa', $siswa->id_siswa)
+                ->where('status_rapor', 'Dipublikasikan')
+                ->first();
+        } else {
+            $rapor = $raporData['rapor_akhir'] ?? null;
+        }
+
+        if (! $rapor) {
+            abort(404, 'Rapor akhir paket belum dipublikasikan untuk anak ini.');
+        }
+
+        $keluarga = $siswa->id_keluarga ? AkunKeluarga::find($siswa->id_keluarga) : null;
+        $evaluasiSesi = $raporData['evaluasi_sesi'] ?? collect();
+
+        $logoDataUri = null;
+        $logoPath = public_path('images/racer-logo-full.png');
+        if (is_file($logoPath)) {
+            $logoBytes = file_get_contents($logoPath);
+            if ($logoBytes !== false) {
+                $logoDataUri = 'data:image/png;base64,'.base64_encode($logoBytes);
+            }
+        }
+
+        $pdf = Pdf::loadView('pdf.rapor-akhir-anak', [
+            'siswa' => $siswa,
+            'keluarga' => $keluarga,
+            'rapor' => $rapor,
+            'evaluasiSesi' => $evaluasiSesi,
+            'logoDataUri' => $logoDataUri,
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOption('isRemoteEnabled', false)
+            ->setOption('isPhpEnabled', false);
+
+        $slugNama = Str::slug($siswa->nama_panggilan ?: $siswa->nama_lengkap ?: 'siswa');
+        if ($slugNama === '') {
+            $slugNama = 'siswa';
+        }
+        $filename = 'e-rapor-'.$slugNama.'-'.$rapor->id_rapor.'.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    // =========================================================================
     // B-60: RAPOR RUBRIK VISUAL SISWA (Baca-Saja, Anti-IDOR siswa_id)
     // =========================================================================
 
     public function raporSiswa(Request $request, ?int $id = null): JsonResponse
     {
         $user = Auth::user();
-        if (!$user || !$user->isSiswa()) {
+        if (! $user || ! $user->isSiswa()) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus akun Siswa.'], 403);
         }
 
         $siswa = $this->resolveLoggedInSiswa($user);
-        if (!$siswa) {
+        if (! $siswa) {
             return response()->json(['success' => false, 'message' => 'Profil siswa tidak ditemukan.'], 404);
         }
 
@@ -403,13 +488,13 @@ class RubrikRaporController extends Controller
         ]);
     }
 
-    private function resolveLoggedInSiswa(\App\Models\User $user): ?Siswa
+    private function resolveLoggedInSiswa(User $user): ?Siswa
     {
-        if (!Schema::hasTable('siswa')) {
+        if (! Schema::hasTable('siswa')) {
             return null;
         }
         $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
+        if (! $idPengguna && Schema::hasTable('pengguna')) {
             $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
         }
         if ($idPengguna) {
@@ -424,6 +509,7 @@ class RubrikRaporController extends Controller
                 return $siswa;
             }
         }
+
         return Siswa::where('nama_lengkap', $user->name)
             ->orWhere('nama_panggilan', $user->name)
             ->first();

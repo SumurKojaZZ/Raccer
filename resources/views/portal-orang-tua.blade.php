@@ -706,9 +706,17 @@
                                             <strong class="text-dark" style="font-size: 0.9rem;">Perkembangan Belajar {{ $s->nama_panggilan ?? $s->nama_lengkap }}</strong>
                                         </div>
                                         @if ($raporAkhirAnak)
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">
-                                                <i class="bi bi-patch-check-fill me-1"></i>Rapor Akhir Dipublikasikan
-                                            </span>
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                    <i class="bi bi-patch-check-fill me-1"></i>Rapor Akhir Dipublikasikan
+                                                </span>
+                                                <a href="{{ route('orang-tua.anak.rapor.pdf', ['id' => $s->id_siswa, 'id_rapor' => $raporAkhirAnak->id_rapor]) }}"
+                                                   class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                                                   style="font-size: 0.75rem;">
+                                                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                                                    <span>Unduh E-Rapor PDF</span>
+                                                </a>
+                                            </div>
                                         @endif
                                     </div>
 

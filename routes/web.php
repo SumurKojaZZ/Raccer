@@ -316,6 +316,7 @@ Route::middleware(['auth', 'orang_tua', CheckIdleTimeout::class])->group(functio
     Route::match(['put', 'patch', 'post'], '/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('orang-tua.secondary-parent.update');
     Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
     Route::post('/orang-tua/anak/{id}/bukti-pembayaran', [OrangTuaController::class, 'uploadBuktiPembayaran'])->name('orang-tua.anak.bukti-pembayaran');
+    Route::get('/orang-tua/anak/{id}/rapor/pdf', [RubrikRaporController::class, 'downloadRaporPdf'])->whereNumber('id')->name('orang-tua.anak.rapor.pdf');
 
     // B-46: Daftar Pengumuman Lembaga untuk Orang Tua (Baca-saja)
     Route::get('/api/orang-tua/pengumuman', [PengumumanController::class, 'indexOrangTua'])->name('api.orang-tua.pengumuman.index');
