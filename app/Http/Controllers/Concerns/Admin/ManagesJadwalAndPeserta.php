@@ -2,26 +2,18 @@
 
 namespace App\Http\Controllers\Concerns\Admin;
 
-use App\Models\AkunKeluarga;
-use App\Models\AturanPaketBelajar;
+use App\Http\Controllers\TutorController;
 use App\Models\Jadwal;
-use App\Models\OrangTua;
 use App\Models\PaketSiswa;
 use App\Models\PesertaJadwal;
-use App\Models\Pengumuman;
-use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
-use App\Rules\ValidasiSesiPaket;
-use Illuminate\Database\Schema\Blueprint;
+use App\Services\BentrokJadwalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 trait ManagesJadwalAndPeserta
@@ -40,22 +32,22 @@ trait ManagesJadwalAndPeserta
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('program', 'like', "%{$search}%")
-                  ->orWhere('kelas', 'like', "%{$search}%")
-                  ->orWhere('tutor', 'like', "%{$search}%")
-                  ->orWhere('tutor_pengampu', 'like', "%{$search}%")
-                  ->orWhere('lokasi', 'like', "%{$search}%");
+                    ->orWhere('kelas', 'like', "%{$search}%")
+                    ->orWhere('tutor', 'like', "%{$search}%")
+                    ->orWhere('tutor_pengampu', 'like', "%{$search}%")
+                    ->orWhere('lokasi', 'like', "%{$search}%");
             });
         }
 
-        if (!empty($status) && $status !== 'Semua Status') {
+        if (! empty($status) && $status !== 'Semua Status') {
             $query->where('status', $status);
         }
 
-        if (!empty($moda) && $moda !== 'Semua Moda') {
+        if (! empty($moda) && $moda !== 'Semua Moda') {
             $query->where('moda', $moda);
         }
 
-        if (!empty($tanggal)) {
+        if (! empty($tanggal)) {
             $query->whereDate('tanggal', $tanggal);
         }
 
@@ -112,10 +104,10 @@ trait ManagesJadwalAndPeserta
             $search = trim($request->input('q') ?? $request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('program', 'like', "%{$search}%")
-                  ->orWhere('kelas', 'like', "%{$search}%")
-                  ->orWhere('tutor', 'like', "%{$search}%")
-                  ->orWhere('tutor_pengampu', 'like', "%{$search}%")
-                  ->orWhere('lokasi', 'like', "%{$search}%");
+                    ->orWhere('kelas', 'like', "%{$search}%")
+                    ->orWhere('tutor', 'like', "%{$search}%")
+                    ->orWhere('tutor_pengampu', 'like', "%{$search}%")
+                    ->orWhere('lokasi', 'like', "%{$search}%");
             });
         }
 
@@ -137,7 +129,7 @@ trait ManagesJadwalAndPeserta
     {
         // Proteksi otorisasi khusus Admin
         $user = Auth::user();
-        if ($user && method_exists($user, 'isAdmin') && !$user->isAdmin()) {
+        if ($user && method_exists($user, 'isAdmin') && ! $user->isAdmin()) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -176,14 +168,14 @@ trait ManagesJadwalAndPeserta
         $status = $request->input('status') ?? 'Terjadwal';
         $tipeKelas = $request->input('tipe_kelas');
         if (empty($tipeKelas)) {
-            $tipeKelas = (stripos((string)$program, 'Privat') !== false || stripos((string)$program, 'Private') !== false) ? 'Privat' : 'Reguler';
+            $tipeKelas = (stripos((string) $program, 'Privat') !== false || stripos((string) $program, 'Private') !== false) ? 'Privat' : 'Reguler';
         }
 
         // 1. Validasi: jam selesai harus lebih besar dari jam mulai (jam_selesai > jam_mulai)
         $startMinutes = $this->parseTimeToMinutes((string) $jamMulai);
         $endMinutes = $this->parseTimeToMinutes((string) $jamSelesai);
         if ($startMinutes !== null && $endMinutes !== null && $endMinutes <= $startMinutes) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'jam_selesai' => ['Jam selesai harus lebih besar dari jam mulai.'],
             ]);
         }
@@ -191,7 +183,7 @@ trait ManagesJadwalAndPeserta
         // 2. Validasi: Tutor berstatus Aktif
         $tutorRecord = Tutor::where(function ($q) use ($tutor) {
             $q->where('nama_lengkap', $tutor)
-              ->orWhere('nama_panggilan', $tutor);
+                ->orWhere('nama_panggilan', $tutor);
 
             if (is_numeric($tutor)) {
                 $q->orWhere('id_tutor', (int) $tutor);
@@ -199,13 +191,13 @@ trait ManagesJadwalAndPeserta
         })->first();
 
         if ($tutorRecord && strcasecmp((string) $tutorRecord->status, 'Aktif') !== 0) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'tutor_pengampu' => ['Tutor yang dipilih harus berstatus Aktif.'],
             ]);
         }
 
         // 3. B-12: Deteksi bentrok jadwal Tutor (mengecualikan status Dibatalkan/Diganti)
-        $bentrokService = app(\App\Services\BentrokJadwalService::class);
+        $bentrokService = app(BentrokJadwalService::class);
         $bentrokTutor = $bentrokService->cekBentrokTutor(
             (string) $tutor,
             (string) $tanggal,
@@ -216,7 +208,7 @@ trait ManagesJadwalAndPeserta
         if ($bentrokTutor !== null) {
             $pesanBentrok = $bentrokService->formatPesanBentrokTutor((string) $tutor, $bentrokTutor);
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'jadwal_bentrok' => [$pesanBentrok],
                 'tutor_pengampu' => [$pesanBentrok],
             ]);
@@ -234,7 +226,7 @@ trait ManagesJadwalAndPeserta
         if ($bentrokLokasi !== null) {
             $pesanBentrok = $bentrokService->formatPesanBentrokLokasi((string) $lokasi, $bentrokLokasi);
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'jadwal_bentrok' => [$pesanBentrok],
                 'lokasi' => [$pesanBentrok],
             ]);
@@ -285,7 +277,7 @@ trait ManagesJadwalAndPeserta
             'exclude_jadwal_id' => ['nullable', 'integer'],
         ]);
 
-        $bentrokService = app(\App\Services\BentrokJadwalService::class);
+        $bentrokService = app(BentrokJadwalService::class);
         $tutor = trim((string) ($validated['tutor_pengampu'] ?? $validated['tutor'] ?? ''));
         $excludeId = isset($validated['exclude_jadwal_id']) ? (int) $validated['exclude_jadwal_id'] : null;
 
@@ -380,7 +372,6 @@ trait ManagesJadwalAndPeserta
     /**
      * Tampilkan halaman Akun Keluarga & Siswa (Panel Admin).
      */
-
     public function updateStatusJadwal(Request $request, int $id): RedirectResponse
     {
         $this->ensureTablesExist();
@@ -388,6 +379,7 @@ trait ManagesJadwalAndPeserta
         $jadwal = Jadwal::find($id);
         if ($jadwal) {
             $jadwal->update(['status' => $request->input('status', 'Selesai')]);
+
             return redirect()->route('admin')->with('success', 'Status jadwal kelas berhasil diperbarui!');
         }
 
@@ -409,7 +401,7 @@ trait ManagesJadwalAndPeserta
         }
 
         $program = $request->input('program');
-        if (empty($program) && $jadwal && !empty($jadwal->program)) {
+        if (empty($program) && $jadwal && ! empty($jadwal->program)) {
             $program = $jadwal->program;
         }
 
@@ -424,15 +416,15 @@ trait ManagesJadwalAndPeserta
         }
 
         $query = Siswa::query()->with(['activePaket'])->where(function ($q) {
-            $q->whereNull('status_siswa')->orWhere('status_siswa', '!=', 'Non_Aktif_Alumni');
+            $q->whereNull('status_siswa')->orWhereNotIn('status_siswa', ['Non-Aktif', 'Alumni', 'Non_Aktif_Alumni']);
         });
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
-                  ->orWhere('nama_lengkap', 'like', "%{$search}%")
-                  ->orWhere('nisn', 'like', "%{$search}%")
-                  ->orWhere('nama_wali', 'like', "%{$search}%");
+                    ->orWhere('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('nisn', 'like', "%{$search}%")
+                    ->orWhere('nama_wali', 'like', "%{$search}%");
             });
         }
 
@@ -449,16 +441,16 @@ trait ManagesJadwalAndPeserta
             $sisaSesi = max(0, $totalSesi - $sesiTerpakai);
 
             // Filter status paket (default: Aktif)
-            if ($statusPaketFilter && strcasecmp((string)$siswaStatusPaket, (string)$statusPaketFilter) !== 0) {
+            if ($statusPaketFilter && strcasecmp((string) $siswaStatusPaket, (string) $statusPaketFilter) !== 0) {
                 return false;
             }
 
             // Filter program jika dispesifikasikan
-            if (!empty($program)) {
-                $matchProgram = (strcasecmp(trim((string)$siswaProgram), trim((string)$program)) === 0)
-                    || (strcasecmp(trim((string)$siswa->program), trim((string)$program)) === 0)
-                    || (stripos((string)($siswa->paket_belajar ?? ''), (string)$program) !== false);
-                if (!$matchProgram) {
+            if (! empty($program)) {
+                $matchProgram = (strcasecmp(trim((string) $siswaProgram), trim((string) $program)) === 0)
+                    || (strcasecmp(trim((string) $siswa->program), trim((string) $program)) === 0)
+                    || (stripos((string) ($siswa->paket_belajar ?? ''), (string) $program) !== false);
+                if (! $matchProgram) {
                     return false;
                 }
             }
@@ -490,7 +482,7 @@ trait ManagesJadwalAndPeserta
                 'status_paket' => $activePkg?->status_paket ?: $siswa->status_paket,
                 'status_pembayaran' => $activePkg?->status_pembayaran ?: $siswa->status_pembayaran,
                 'id_paket_siswa' => $activePkg?->id_paket_siswa,
-                'sudah_terdaftar' => in_array((int)$siswa->id_siswa, $terdaftarIds, true),
+                'sudah_terdaftar' => in_array((int) $siswa->id_siswa, $terdaftarIds, true),
             ];
         })->values();
 
@@ -517,13 +509,14 @@ trait ManagesJadwalAndPeserta
         $this->ensureTablesExist();
 
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => "Jadwal dengan ID {$id} tidak ditemukan.",
                 ], 404);
             }
+
             return back()->with('error', "Jadwal dengan ID {$id} tidak ditemukan.");
         }
 
@@ -545,7 +538,7 @@ trait ManagesJadwalAndPeserta
 
         // Validasi Batas Kuota Peserta: Privat (1) dan Reguler (maks. 8)
         $tipeKelas = $jadwal->tipe_kelas;
-        $isPrivat = (strcasecmp((string)$tipeKelas, 'Privat') === 0 || strcasecmp((string)$tipeKelas, 'Private') === 0);
+        $isPrivat = (strcasecmp((string) $tipeKelas, 'Privat') === 0 || strcasecmp((string) $tipeKelas, 'Private') === 0);
         $maxKapasitas = $isPrivat ? 1 : 8;
         $namaTipe = $isPrivat ? 'Privat' : 'Reguler';
 
@@ -553,10 +546,10 @@ trait ManagesJadwalAndPeserta
 
         if ($currentCount >= $maxKapasitas) {
             $pesan = $isPrivat
-                ? "Kelas Privat telah penuh (maksimal 1 peserta)."
-                : "Kelas Reguler telah mencapai batas kuota (maksimal 8 peserta).";
+                ? 'Kelas Privat telah penuh (maksimal 1 peserta).'
+                : 'Kelas Reguler telah mencapai batas kuota (maksimal 8 peserta).';
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'id_siswa' => [$pesan],
             ]);
         }
@@ -564,10 +557,10 @@ trait ManagesJadwalAndPeserta
         if ($currentCount + count($siswaIds) > $maxKapasitas) {
             $sisaSlot = max(0, $maxKapasitas - $currentCount);
             $pesan = $isPrivat
-                ? "Kelas Privat hanya dapat menampung maksimal 1 peserta."
+                ? 'Kelas Privat hanya dapat menampung maksimal 1 peserta.'
                 : "Kapasitas kelas Reguler tidak mencukupi (Maksimal 8 peserta, tersisa {$sisaSlot} slot).";
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'id_siswa' => [$pesan],
             ]);
         }
@@ -576,9 +569,20 @@ trait ManagesJadwalAndPeserta
 
         foreach ($siswaIds as $sid) {
             $siswa = Siswa::with('activePaket')->find($sid);
-            if (!$siswa) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+            if (! $siswa) {
+                throw ValidationException::withMessages([
                     'id_siswa' => ["Siswa dengan ID {$sid} tidak ditemukan."],
+                ]);
+            }
+
+            // 0. B-19: Blokir siswa berstatus Non-Aktif atau Alumni dari penjadwalan kelas baru
+            $statusSiswa = trim((string) ($siswa->status_siswa ?? 'Aktif'));
+            if (in_array($statusSiswa, ['Non-Aktif', 'Alumni', 'Non_Aktif_Alumni'], true)) {
+                $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
+                throw ValidationException::withMessages([
+                    'id_siswa' => [
+                        "Siswa {$namaTampil} berstatus {$statusSiswa} sehingga tidak dapat didaftarkan ke jadwal kelas baru.",
+                    ],
                 ]);
             }
 
@@ -586,16 +590,16 @@ trait ManagesJadwalAndPeserta
             $activePkg = $siswa->activePaket;
             $siswaProgram = $activePkg?->program ?: $siswa->program;
 
-            if (!empty($jadwal->program) && !empty($siswaProgram)) {
-                $isMatch = (strcasecmp(trim((string)$siswaProgram), trim((string)$jadwal->program)) === 0)
-                    || (strcasecmp(trim((string)$siswa->program), trim((string)$jadwal->program)) === 0)
-                    || (stripos((string)($siswa->paket_belajar ?? ''), (string)$jadwal->program) !== false);
+            if (! empty($jadwal->program) && ! empty($siswaProgram)) {
+                $isMatch = (strcasecmp(trim((string) $siswaProgram), trim((string) $jadwal->program)) === 0)
+                    || (strcasecmp(trim((string) $siswa->program), trim((string) $jadwal->program)) === 0)
+                    || (stripos((string) ($siswa->paket_belajar ?? ''), (string) $jadwal->program) !== false);
 
-                if (!$isMatch) {
+                if (! $isMatch) {
                     $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'id_siswa' => [
-                            "Program siswa {$namaTampil} ({$siswaProgram}) tidak sesuai dengan program jadwal kelas ({$jadwal->program})."
+                            "Program siswa {$namaTampil} ({$siswaProgram}) tidak sesuai dengan program jadwal kelas ({$jadwal->program}).",
                         ],
                     ]);
                 }
@@ -621,17 +625,17 @@ trait ManagesJadwalAndPeserta
             }
             $sisaSesi = max(0, $totalSesi - $sesiTerpakai);
 
-            if (strcasecmp((string)$statusPaket, 'Aktif') !== 0 || $sisaSesi <= 0) {
+            if (strcasecmp((string) $statusPaket, 'Aktif') !== 0 || $sisaSesi <= 0) {
                 $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'id_siswa' => [
-                        "Siswa {$namaTampil} tidak memiliki paket aktif atau sisa kuota sesi telah habis (Sisa sesi: {$sisaSesi})."
+                        "Siswa {$namaTampil} tidak memiliki paket aktif atau sisa kuota sesi telah habis (Sisa sesi: {$sisaSesi}).",
                     ],
                 ]);
             }
 
             // 3. B-12: Deteksi bentrok jadwal Siswa (mengecualikan jadwal dibatalkan/diganti)
-            $bentrokService = app(\App\Services\BentrokJadwalService::class);
+            $bentrokService = app(BentrokJadwalService::class);
             $jamMulaiJadwal = (string) ($jadwal->jam_mulai ?: $jadwal->waktu_mulai);
             $jamSelesaiJadwal = (string) ($jadwal->jam_selesai ?: $jadwal->waktu_selesai);
             if (! empty($jadwal->tanggal) && $jamMulaiJadwal !== '' && $jamSelesaiJadwal !== '') {
@@ -647,7 +651,7 @@ trait ManagesJadwalAndPeserta
                     $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
                     $pesanBentrok = $bentrokService->formatPesanBentrokSiswa($namaTampil, $bentrokSiswa);
 
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'id_siswa' => [$pesanBentrok],
                         'jadwal_bentrok' => [$pesanBentrok],
                     ]);
@@ -661,9 +665,9 @@ trait ManagesJadwalAndPeserta
 
             if ($exists) {
                 $namaTampil = $siswa->nama_lengkap ?: $siswa->nama;
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'id_siswa' => [
-                        "Siswa {$namaTampil} sudah terdaftar pada jadwal kelas ini."
+                        "Siswa {$namaTampil} sudah terdaftar pada jadwal kelas ini.",
                     ],
                 ]);
             }
@@ -686,7 +690,7 @@ trait ManagesJadwalAndPeserta
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
-                'message' => count($createdPeserta) . ' peserta berhasil ditambahkan ke jadwal kelas.',
+                'message' => count($createdPeserta).' peserta berhasil ditambahkan ke jadwal kelas.',
                 'jadwal' => [
                     'id' => $jadwal->id,
                     'program' => $jadwal->program,
@@ -697,7 +701,7 @@ trait ManagesJadwalAndPeserta
             ], 201);
         }
 
-        return back()->with('success', count($createdPeserta) . ' peserta berhasil didaftarkan ke kelas!');
+        return back()->with('success', count($createdPeserta).' peserta berhasil didaftarkan ke kelas!');
     }
 
     /**
@@ -709,7 +713,7 @@ trait ManagesJadwalAndPeserta
         $this->ensureTablesExist();
 
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             return response()->json([
                 'success' => false,
                 'message' => "Jadwal dengan ID {$id} tidak ditemukan.",
@@ -722,16 +726,16 @@ trait ManagesJadwalAndPeserta
             $isAdmin = method_exists($user, 'isAdmin') ? $user->isAdmin() : (strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0);
             $isTutor = method_exists($user, 'isTutor') ? $user->isTutor() : (strcasecmp((string) (session('role') ?? $user->role), 'Tutor') === 0);
 
-            if (!$isAdmin && !$isTutor) {
+            if (! $isAdmin && ! $isTutor) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized. Akses ini khusus untuk Admin dan Tutor pengampu.',
                 ], 403);
             }
 
-            if ($isTutor && !$isAdmin) {
-                $tutorController = new \App\Http\Controllers\TutorController();
-                if (!$tutorController->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+            if ($isTutor && ! $isAdmin) {
+                $tutorController = new TutorController;
+                if (! $tutorController->authorizeJadwalBelongsToTutor($jadwal, $user)) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk melihat jadwal Tutor lain.',
@@ -774,13 +778,14 @@ trait ManagesJadwalAndPeserta
             ->where('id_siswa', $id_siswa)
             ->first();
 
-        if (!$peserta) {
+        if (! $peserta) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Peserta tidak ditemukan pada jadwal ini.',
                 ], 404);
             }
+
             return back()->with('error', 'Peserta tidak ditemukan pada jadwal ini.');
         }
 
@@ -795,5 +800,4 @@ trait ManagesJadwalAndPeserta
 
         return back()->with('success', 'Peserta berhasil dihapus dari jadwal kelas.');
     }
-
 }

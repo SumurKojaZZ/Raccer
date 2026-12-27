@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -312,6 +313,63 @@ trait ManagesSiswa
     }
 
     /**
+     * B-19: Ubah status keaktifan siswa menjadi Aktif / Non-Aktif / Alumni (histori utuh, diblokir dari jadwal baru).
+     */
+    public function updateStatusSiswa(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isAdmin()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Admin.'], 403);
+            }
+            abort(403, 'Akses ditolak. Khusus Admin.');
+        }
+
+        $this->ensureTablesExist();
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Data siswa tidak ditemukan.'], 404);
+            }
+
+            return back()->with('error', 'Data siswa tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'status_siswa' => ['required', 'in:Aktif,Non-Aktif,Alumni'],
+        ], [
+            'status_siswa.required' => 'Status siswa wajib dipilih.',
+            'status_siswa.in' => 'Status siswa harus berupa Aktif, Non-Aktif, atau Alumni.',
+        ]);
+
+        $statusBaru = (string) $validated['status_siswa'];
+        $siswa->update(['status_siswa' => $statusBaru]);
+
+        if ($siswa->id_pengguna && Schema::hasTable('pengguna')) {
+            DB::table('pengguna')
+                ->where('id_pengguna', $siswa->id_pengguna)
+                ->update(['status_aktif' => $statusBaru === 'Aktif' ? 1 : 0]);
+        }
+
+        $namaTampil = $siswa->nama_lengkap ?: ($siswa->nama ?: 'Siswa');
+        $msg = "Status keaktifan {$namaTampil} berhasil diubah menjadi {$statusBaru}.";
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => [
+                    'id_siswa' => $siswa->id_siswa,
+                    'status_siswa' => $statusBaru,
+                ],
+            ]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
      * B-16: Direktori Data Induk Siswa dengan filter (jenjang, program, status paket) & pencarian nama/keluarga.
      * GET /admin/siswa | GET /admin/direktori-siswa | GET /api/admin/siswa | GET /api/admin/siswa/direktori
      */
@@ -321,18 +379,21 @@ trait ManagesSiswa
         $filterJenjang = trim((string) $request->input('jenjang', ''));
         $filterProgram = trim((string) $request->input('program', ''));
         $filterStatusPaket = trim((string) $request->input('status_paket', ''));
+        $filterStatusSiswa = trim((string) $request->input('status_siswa', ''));
 
         $dataset = $this->getFilteredDirektoriSiswaData(
             $search,
             $filterJenjang,
             $filterProgram,
-            $filterStatusPaket
+            $filterStatusPaket,
+            $filterStatusSiswa
         );
 
         $siswaList = $dataset['siswaList'];
         $daftarJenjang = $dataset['daftarJenjang'];
         $daftarProgram = $dataset['daftarProgram'];
         $daftarStatusPaket = $dataset['daftarStatusPaket'];
+        $daftarStatusSiswa = $dataset['daftarStatusSiswa'];
 
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
@@ -343,6 +404,7 @@ trait ManagesSiswa
                     'jenjang' => $filterJenjang,
                     'program' => $filterProgram,
                     'status_paket' => $filterStatusPaket,
+                    'status_siswa' => $filterStatusSiswa,
                 ],
                 'data' => $siswaList->values(),
             ]);
@@ -354,9 +416,11 @@ trait ManagesSiswa
             'filterJenjang',
             'filterProgram',
             'filterStatusPaket',
+            'filterStatusSiswa',
             'daftarJenjang',
             'daftarProgram',
-            'daftarStatusPaket'
+            'daftarStatusPaket',
+            'daftarStatusSiswa'
         ));
     }
 
@@ -374,7 +438,8 @@ trait ManagesSiswa
         string $search = '',
         string $filterJenjang = '',
         string $filterProgram = '',
-        string $filterStatusPaket = ''
+        string $filterStatusPaket = '',
+        string $filterStatusSiswa = ''
     ): array {
         if (! Schema::hasTable('siswa')) {
             $this->ensureTablesExist();
@@ -419,6 +484,10 @@ trait ManagesSiswa
 
         if ($filterStatusPaket !== '') {
             $query->where('status_paket', $filterStatusPaket);
+        }
+
+        if ($filterStatusSiswa !== '') {
+            $query->where('status_siswa', $filterStatusSiswa);
         }
 
         $siswaModels = $query->get();
@@ -478,12 +547,14 @@ trait ManagesSiswa
         $daftarStatusPaket = collect(['Aktif', 'Menunggu Aktivasi', 'Selesai', 'Belum Bayar', 'Belum Aktif'])
             ->merge($allSiswa->pluck('status_paket')->filter())
             ->unique()->values();
+        $daftarStatusSiswa = collect(['Aktif', 'Non-Aktif', 'Alumni']);
 
         return [
             'siswaList' => $siswaList,
             'daftarJenjang' => $daftarJenjang,
             'daftarProgram' => $daftarProgram,
             'daftarStatusPaket' => $daftarStatusPaket,
+            'daftarStatusSiswa' => $daftarStatusSiswa,
         ];
     }
 }

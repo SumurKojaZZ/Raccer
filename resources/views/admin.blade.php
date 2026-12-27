@@ -1402,9 +1402,17 @@
                                     <small class="text-muted">Pencarian dan filter langsung seluruh siswa, kontak wali, program, dan sisa kuota (B-16).</small>
                                 </div>
                             </div>
-                            <span class="badge-soft-primary px-3 py-1 rounded-pill" id="direktoriCountBadge" style="font-size: 0.76rem;">
-                                {{ $direktoriSiswaSafe->count() }} siswa
-                            </span>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <a href="{{ route('admin.export.students') }}" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1">
+                                    <i class="bi bi-file-earmark-spreadsheet-fill"></i> Ekspor CSV
+                                </a>
+                                <a href="{{ route('admin.siswa.direktori') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                                    Kelola Status &amp; Filter
+                                </a>
+                                <span class="badge-soft-primary px-3 py-1 rounded-pill" id="direktoriCountBadge" style="font-size: 0.76rem;">
+                                    {{ $direktoriSiswaSafe->count() }} siswa
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Live Filter Bar (Zero Reload) -->

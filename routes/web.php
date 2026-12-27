@@ -174,6 +174,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/api/admin/siswa', [AdminController::class, 'storeSiswa'])->name('api.admin.siswa.store');
     Route::post('/api/siswa', [AdminController::class, 'storeSiswa'])->name('api.siswa.store');
     Route::post('/api/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('api.admin.siswa.toggle-status');
+    Route::match(['put', 'patch', 'post'], '/admin/siswa/{id}/status', [AdminController::class, 'updateStatusSiswa'])->whereNumber('id')->name('admin.siswa.status.update');
+    Route::match(['put', 'patch', 'post'], '/api/admin/siswa/{id}/status', [AdminController::class, 'updateStatusSiswa'])->whereNumber('id')->name('api.admin.siswa.status.update');
 
     // API Update Kontak WhatsApp Wali & Domisili Akun Keluarga Beserta Pencatatan Log (Backlog B-42 - Arta Maruf Rifaa Ulwan)
     Route::get('/api/admin/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.admin.keluarga.show');

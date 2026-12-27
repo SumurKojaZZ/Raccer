@@ -53,17 +53,43 @@
                     <small class="text-muted">Pencarian dan filter seluruh siswa, kontak wali, program, dan sisa kuota (B-16)</small>
                 </div>
             </div>
-            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-semibold">
-                <i class="bi bi-people-fill me-1"></i>{{ $siswaList->count() }} Siswa
-            </span>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('admin.export.students', array_filter([
+                    'q' => $search ?? '',
+                    'jenjang' => $filterJenjang ?? '',
+                    'program' => $filterProgram ?? '',
+                    'status_paket' => $filterStatusPaket ?? '',
+                    'status_siswa' => $filterStatusSiswa ?? '',
+                ], fn ($v) => $v !== '')) }}"
+                    class="btn btn-success btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                    <span>Ekspor CSV</span>
+                </a>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-semibold">
+                    <i class="bi bi-people-fill me-1"></i>{{ $siswaList->count() }} Siswa
+                </span>
+            </div>
         </div>
     </header>
 
     <main class="container-fluid px-3 px-md-5 py-4" style="max-width: 1400px;">
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
         <!-- Search & Filter Bar -->
         <div class="dir-card p-3 p-md-4 mb-4">
             <form method="GET" action="{{ route('admin.siswa.direktori') }}" class="row g-2 g-md-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-3">
                     <label for="inputSearchSiswa" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Cari Nama Siswa / Keluarga / Wali</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
@@ -89,12 +115,21 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-2">
+                <div class="col-6 col-md-2">
                     <label for="selectStatusPaket" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Status Paket</label>
                     <select id="selectStatusPaket" name="status_paket" class="form-select form-select-sm rounded-3">
                         <option value="">Semua Status</option>
                         @foreach ($daftarStatusPaket as $st)
                             <option value="{{ $st }}" {{ $filterStatusPaket === $st ? 'selected' : '' }}>{{ $st }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-1">
+                    <label for="selectStatusSiswa" class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Keaktifan</label>
+                    <select id="selectStatusSiswa" name="status_siswa" class="form-select form-select-sm rounded-3">
+                        <option value="">Semua</option>
+                        @foreach ($daftarStatusSiswa ?? ['Aktif', 'Non-Aktif', 'Alumni'] as $ss)
+                            <option value="{{ $ss }}" {{ ($filterStatusSiswa ?? '') === $ss ? 'selected' : '' }}>{{ $ss }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -121,6 +156,7 @@
                             <th>Program Aktif</th>
                             <th>Sisa Kuota</th>
                             <th>Status Paket</th>
+                            <th>Status Siswa</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -186,14 +222,27 @@
                                         @if ($statusBayarLower === 'belum bayar')
                                             Belum Bayar
                                         @else
-                                            Siswa: {{ $s->status_siswa }}
+                                            {{ $s->status_pembayaran }}
                                         @endif
                                     </div>
+                                </td>
+                                <td>
+                                    <form method="POST" action="{{ route('admin.siswa.status.update', $s->id_siswa) }}" class="m-0">
+                                        @csrf
+                                        @method('PUT')
+                                        <select name="status_siswa" class="form-select form-select-sm rounded-3" style="min-width: 118px; font-size: 0.78rem;" onchange="this.form.submit()">
+                                            @foreach (['Aktif', 'Non-Aktif', 'Alumni'] as $optStatus)
+                                                <option value="{{ $optStatus }}" {{ ($s->status_siswa ?? 'Aktif') === $optStatus ? 'selected' : '' }}>
+                                                    {{ $optStatus }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </form>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center py-5 text-muted">
+                                <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="bi bi-search fs-2 d-block mb-2 opacity-50"></i>
                                     <div class="fw-semibold text-dark mb-1">Tidak ada siswa yang cocok</div>
                                     <small>Coba ubah kata kunci pencarian atau reset kombinasi filter di atas.</small>

@@ -31,12 +31,14 @@ class ExportImportSiswaController extends Controller
         $filterJenjang = trim((string) $request->input('jenjang', ''));
         $filterProgram = trim((string) $request->input('program', ''));
         $filterStatusPaket = trim((string) $request->input('status_paket', ''));
+        $filterStatusSiswa = trim((string) $request->input('status_siswa', ''));
 
         $dataset = $adminController->getFilteredDirektoriSiswaData(
             $search,
             $filterJenjang,
             $filterProgram,
-            $filterStatusPaket
+            $filterStatusPaket,
+            $filterStatusSiswa
         );
 
         $headers = [
@@ -91,6 +93,7 @@ class ExportImportSiswaController extends Controller
             'jenjang' => $filterJenjang,
             'program' => $filterProgram,
             'status_paket' => $filterStatusPaket,
+            'status_siswa' => $filterStatusSiswa,
         ], fn (string $val): bool => $val !== '');
 
         $this->recordExportAuditLog($request, 'data_induk_siswa', $downloadName, count($rows), $activeFilters);
