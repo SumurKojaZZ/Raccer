@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ExportImportSiswaController;
 use App\Http\Controllers\KoreksiPresensiController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OrangTuaController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\RubrikRaporController;
 use App\Http\Controllers\SiswaPresensiController;
 use App\Http\Controllers\TutorController;
 use App\Http\Middleware\CheckIdleTimeout;
+use App\Http\Middleware\EnsureAdminStrict;
 use App\Services\PengumumanService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
@@ -100,6 +102,18 @@ Route::middleware(['auth', CheckIdleTimeout::class, 'admin'])->group(function ()
 
     // B-24: Koreksi (Override) Presensi Admin
     Route::post('/admin/jadwal/{jadwal}/peserta/{id_siswa}/koreksi-presensi', [KoreksiPresensiController::class, 'override'])->name('admin.presensi.koreksi');
+});
+
+// ── S-03: Ekspor Data Induk Siswa & Validasi Impor CSV (RBAC Ketat HTTP 403) ──
+Route::middleware([CheckIdleTimeout::class, EnsureAdminStrict::class])->group(function () {
+    Route::get('/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('admin.export.students');
+    Route::post('/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('admin.import.students.validate');
+});
+
+Route::middleware([EnsureAdminStrict::class])->group(function () {
+    Route::get('/api/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('api.admin.export.students');
+    Route::post('/api/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('api.admin.import.students.validate');
+    Route::get('/api/admin/audit/ekspor', [ExportImportSiswaController::class, 'indexAuditLogs'])->name('api.admin.audit.ekspor');
 });
 
 // ── API Admin Endpoint ──────────────────────────────────
