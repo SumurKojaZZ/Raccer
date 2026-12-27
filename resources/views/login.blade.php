@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Racer Robotic</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font: Poppins & Fredoka -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -442,8 +443,9 @@
 
         <!-- Header Besar di Atas Card -->
         <div class="text-center text-white mb-3">
+            <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white p-1 shadow-sm mb-2" style="width: 72px; height: 72px; object-fit: cover;">
             <h1 class="login-brand-title mb-1">RACER ROBOTIC</h1>
-            <p class="login-brand-sub mb-0">Platform Edukasi STEM, AI & Robotika</p>
+            <p class="login-brand-sub mb-0">Robotic &amp; Coding Academy</p>
         </div>
 
         <!-- Card Login Multi-Mode -->

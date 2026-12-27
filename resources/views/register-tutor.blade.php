@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrasi Tutor - RACER ROBOTIC</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -135,9 +136,7 @@
     <!-- Top Navbar -->
     <header class="navbar-custom d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-2">
-            <div class="logo-box">
-                <i class="bi bi-robot"></i>
-            </div>
+            <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white border" style="width: 40px; height: 40px; object-fit: cover; flex-shrink: 0;">
             <div>
                 <span class="fw-bold d-block text-dark" style="font-size: 0.95rem; letter-spacing: -0.2px;">RACER ROBOTIC</span>
                 <small class="text-muted" style="font-size: 0.72rem;">Registrasi Tutor</small>

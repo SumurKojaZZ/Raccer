@@ -45,3 +45,7 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /Tugas/
+*.docx
+*.pdf
+*.xlsx
+/.agents/

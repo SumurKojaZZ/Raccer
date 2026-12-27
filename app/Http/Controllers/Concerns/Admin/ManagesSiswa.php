@@ -3,24 +3,13 @@
 namespace App\Http\Controllers\Concerns\Admin;
 
 use App\Models\AkunKeluarga;
-use App\Models\AturanPaketBelajar;
-use App\Models\Jadwal;
-use App\Models\OrangTua;
-use App\Models\PaketSiswa;
-use App\Models\PesertaJadwal;
-use App\Models\Pengumuman;
-use App\Models\Reschedule;
 use App\Models\Siswa;
-use App\Models\Tutor;
-use App\Rules\ValidasiSesiPaket;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -43,13 +32,14 @@ trait ManagesSiswa
         // 1. Tentukan ID Keluarga dari URL parameter atau request body
         $idKeluarga = $id ?? (int) $request->input('id_keluarga');
 
-        if (!$idKeluarga) {
+        if (! $idKeluarga) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'ID Akun Keluarga wajib disertakan.',
                 ], 422);
             }
+
             return back()->withInput()->withErrors(['id_keluarga' => 'ID Akun Keluarga wajib disertakan.']);
         }
 
@@ -57,7 +47,7 @@ trait ManagesSiswa
         $keluarga = null;
         if (Schema::hasTable('akun_keluarga')) {
             $keluarga = AkunKeluarga::find($idKeluarga);
-            if (!$keluarga) {
+            if (! $keluarga) {
                 $kRow = DB::table('akun_keluarga')->where('id_keluarga', $idKeluarga)->first();
                 if ($kRow) {
                     $keluarga = (object) (array) $kRow;
@@ -65,13 +55,14 @@ trait ManagesSiswa
             }
         }
 
-        if (!$keluarga) {
+        if (! $keluarga) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => "Akun Keluarga dengan ID {$idKeluarga} tidak ditemukan.",
                 ], 404);
             }
+
             return back()->with('error', "Akun Keluarga dengan ID {$idKeluarga} tidak ditemukan.");
         }
 
@@ -127,8 +118,8 @@ trait ManagesSiswa
         $namaPanggilan = substr(trim((string) ($validated['nama_panggilan'] ?? $firstWord)), 0, 50);
         $jenjang = $validated['jenjang'];
         $kelas = substr(trim((string) ($validated['kelas'] ?? ($jenjang === 'TK' ? 'TK A' : '1'))), 0, 20);
-        $tanggalLahir = !empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : '2018-01-01';
-        $nisn = !empty($validated['nisn']) ? trim((string) $validated['nisn']) : null;
+        $tanggalLahir = ! empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : '2018-01-01';
+        $nisn = ! empty($validated['nisn']) ? trim((string) $validated['nisn']) : null;
         $usernameSiswa = strtolower(ltrim(trim((string) $validated['username']), '@'));
         $pin = (string) $validated['pin'];
         $hashedPin = Hash::make($pin);
@@ -140,11 +131,11 @@ trait ManagesSiswa
                 ->where('id_keluarga', $idKeluarga)
                 ->orderBy('jenis_wali', 'asc')
                 ->first();
-            if ($ortu && !empty($ortu->nama_lengkap)) {
-                $namaWali = 'Wali: ' . $ortu->nama_lengkap;
+            if ($ortu && ! empty($ortu->nama_lengkap)) {
+                $namaWali = 'Wali: '.$ortu->nama_lengkap;
             }
         } elseif (isset($keluarga->nama_keluarga)) {
-            $namaWali = 'Wali: ' . $keluarga->nama_keluarga;
+            $namaWali = 'Wali: '.$keluarga->nama_keluarga;
         }
 
         $paketBelajar = $validated['paket_belajar'] ?? 'Regular - Gold (1 Orang) Ã‚Â· Per Bulan (4x Pertemuan)';
@@ -224,7 +215,8 @@ trait ManagesSiswa
                         'updated_at' => now(),
                     ]);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             return $siswa;
         });
@@ -272,6 +264,7 @@ trait ManagesSiswa
                     $u = DB::table('pengguna')->where('id_pengguna', $s->id_pengguna)->first();
                     $username = $u->username ?? null;
                 }
+
                 return [
                     'id_siswa' => $s->id_siswa,
                     'id_keluarga' => $s->id_keluarga,
@@ -288,7 +281,6 @@ trait ManagesSiswa
             }),
         ]);
     }
-
 
     public function toggleStatusSiswa(int $id): JsonResponse|RedirectResponse
     {
@@ -308,12 +300,14 @@ trait ManagesSiswa
                     'status_aktif' => $newStatus,
                 ]);
             }
+
             return back()->with('success', "Akun siswa {$siswa->nama_lengkap} berhasil {$labelStatus}.");
         }
 
         if (request()->expectsJson() || request()->is('api/*')) {
             return response()->json(['success' => false, 'message' => 'Siswa tidak ditemukan.'], 404);
         }
+
         return back()->with('error', 'Siswa tidak ditemukan.');
     }
 
@@ -321,16 +315,70 @@ trait ManagesSiswa
      * B-16: Direktori Data Induk Siswa dengan filter (jenjang, program, status paket) & pencarian nama/keluarga.
      * GET /admin/siswa | GET /admin/direktori-siswa | GET /api/admin/siswa | GET /api/admin/siswa/direktori
      */
-    public function direktoriSiswa(Request $request): \Illuminate\View\View|JsonResponse
+    public function direktoriSiswa(Request $request): View|JsonResponse
     {
-        if (!Schema::hasTable('siswa')) {
-            $this->ensureTablesExist();
-        }
-
         $search = trim((string) $request->input('q', ''));
         $filterJenjang = trim((string) $request->input('jenjang', ''));
         $filterProgram = trim((string) $request->input('program', ''));
         $filterStatusPaket = trim((string) $request->input('status_paket', ''));
+
+        $dataset = $this->getFilteredDirektoriSiswaData(
+            $search,
+            $filterJenjang,
+            $filterProgram,
+            $filterStatusPaket
+        );
+
+        $siswaList = $dataset['siswaList'];
+        $daftarJenjang = $dataset['daftarJenjang'];
+        $daftarProgram = $dataset['daftarProgram'];
+        $daftarStatusPaket = $dataset['daftarStatusPaket'];
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'total' => $siswaList->count(),
+                'filters' => [
+                    'q' => $search,
+                    'jenjang' => $filterJenjang,
+                    'program' => $filterProgram,
+                    'status_paket' => $filterStatusPaket,
+                ],
+                'data' => $siswaList->values(),
+            ]);
+        }
+
+        return view('admin-direktori-siswa', compact(
+            'siswaList',
+            'search',
+            'filterJenjang',
+            'filterProgram',
+            'filterStatusPaket',
+            'daftarJenjang',
+            'daftarProgram',
+            'daftarStatusPaket'
+        ));
+    }
+
+    /**
+     * Ambil dataset direktori data induk siswa beserta opsi dropdown filter untuk tampilan dan ekspor (B-16, S-03).
+     *
+     * @return array{
+     *     siswaList: Collection<int, object>,
+     *     daftarJenjang: Collection<int, string>,
+     *     daftarProgram: Collection<int, string>,
+     *     daftarStatusPaket: Collection<int, string>
+     * }
+     */
+    public function getFilteredDirektoriSiswaData(
+        string $search = '',
+        string $filterJenjang = '',
+        string $filterProgram = '',
+        string $filterStatusPaket = ''
+    ): array {
+        if (! Schema::hasTable('siswa')) {
+            $this->ensureTablesExist();
+        }
 
         $query = Siswa::query()->orderBy('id_siswa', 'desc');
 
@@ -338,13 +386,13 @@ trait ManagesSiswa
         $matchingKeluargaIds = [];
         if ($search !== '' && $hasKeluargaTable) {
             $matchingKeluargaIds = DB::table('akun_keluarga')
-                ->where('nama_keluarga', 'like', '%' . $search . '%')
+                ->where('nama_keluarga', 'like', '%'.$search.'%')
                 ->pluck('id_keluarga')
                 ->all();
         }
 
         if ($search !== '') {
-            $like = '%' . $search . '%';
+            $like = '%'.$search.'%';
             $query->where(function ($q) use ($like, $matchingKeluargaIds) {
                 $q->where('nama_lengkap', 'like', $like)
                     ->orWhere('nama_panggilan', 'like', $like)
@@ -352,7 +400,7 @@ trait ManagesSiswa
                     ->orWhere('nisn', 'like', $like)
                     ->orWhere('nama_wali', 'like', $like);
 
-                if (!empty($matchingKeluargaIds)) {
+                if (! empty($matchingKeluargaIds)) {
                     $q->orWhereIn('id_keluarga', $matchingKeluargaIds);
                 }
             });
@@ -365,7 +413,7 @@ trait ManagesSiswa
         if ($filterProgram !== '') {
             $query->where(function ($q) use ($filterProgram) {
                 $q->where('program', $filterProgram)
-                    ->orWhere('paket_belajar', 'like', '%' . $filterProgram . '%');
+                    ->orWhere('paket_belajar', 'like', '%'.$filterProgram.'%');
             });
         }
 
@@ -377,11 +425,11 @@ trait ManagesSiswa
 
         // Batch fetch keluarga & wali (Primary Parent) untuk menghindari N+1
         $keluargaIds = $siswaModels->pluck('id_keluarga')->filter()->unique()->values()->all();
-        $keluargaMap = ($hasKeluargaTable && !empty($keluargaIds))
+        $keluargaMap = ($hasKeluargaTable && ! empty($keluargaIds))
             ? DB::table('akun_keluarga')->whereIn('id_keluarga', $keluargaIds)->get()->keyBy('id_keluarga')
             : collect();
 
-        $waliMap = (Schema::hasTable('orang_tua') && !empty($keluargaIds))
+        $waliMap = (Schema::hasTable('orang_tua') && ! empty($keluargaIds))
             ? DB::table('orang_tua')
                 ->whereIn('id_keluarga', $keluargaIds)
                 ->orderByRaw("CASE WHEN jenis_wali = 'Primary_Parent' THEN 0 ELSE 1 END")
@@ -431,30 +479,11 @@ trait ManagesSiswa
             ->merge($allSiswa->pluck('status_paket')->filter())
             ->unique()->values();
 
-        if ($request->expectsJson() || $request->is('api/*')) {
-            return response()->json([
-                'success' => true,
-                'total' => $siswaList->count(),
-                'filters' => [
-                    'q' => $search,
-                    'jenjang' => $filterJenjang,
-                    'program' => $filterProgram,
-                    'status_paket' => $filterStatusPaket,
-                ],
-                'data' => $siswaList->values(),
-            ]);
-        }
-
-        return view('admin-direktori-siswa', compact(
-            'siswaList',
-            'search',
-            'filterJenjang',
-            'filterProgram',
-            'filterStatusPaket',
-            'daftarJenjang',
-            'daftarProgram',
-            'daftarStatusPaket'
-        ));
+        return [
+            'siswaList' => $siswaList,
+            'daftarJenjang' => $daftarJenjang,
+            'daftarProgram' => $daftarProgram,
+            'daftarStatusPaket' => $daftarStatusPaket,
+        ];
     }
-
 }

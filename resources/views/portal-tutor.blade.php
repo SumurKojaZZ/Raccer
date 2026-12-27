@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Tutor - RACER ROBOTIC Administrasi Akademik</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,11 +19,12 @@
     <style>
         :root {
             --bs-body-font-family: 'Plus Jakarta Sans', sans-serif;
-            --sidebar-width: 255px;
-            --primary-blue: #1e5ee6;
-            --primary-hover: #164ec4;
-            --bg-canvas: #f4f6fa;
-            --card-border: #e6ebf3;
+            --sidebar-width: 256px;
+            --primary-blue: #4c5fa8;
+            --primary-hover: #3b4b8a;
+            --navy-sidebar: #3b4b7c;
+            --bg-canvas: #f6f7fb;
+            --card-border: rgba(226, 232, 240, 0.7);
             --text-dark: #0f172a;
             --text-muted: #64748b;
         }
@@ -39,8 +41,8 @@
         .sidebar {
             width: var(--sidebar-width);
             min-height: 100vh;
-            background: #ffffff;
-            border-right: 1px solid #e2e8f0;
+            background: var(--navy-sidebar);
+            color: #e2e8f0;
             display: flex;
             flex-direction: column;
             position: fixed;
@@ -48,9 +50,10 @@
             left: 0;
             bottom: 0;
             z-index: 1030;
-            padding: 1.25rem 1rem 1rem 1rem;
+            padding: 1.35rem 1rem 1rem 1rem;
             overflow-y: auto;
             transition: all 0.3s ease;
+            box-shadow: 4px 0 24px rgba(30, 41, 59, 0.08);
         }
 
         .main-wrapper {
@@ -93,7 +96,7 @@
             font-size: 0.68rem;
             font-weight: 700;
             letter-spacing: 0.8px;
-            color: #94a3b8;
+            color: rgba(255, 255, 255, 0.55);
             text-transform: uppercase;
             padding: 0 0.75rem;
             margin-top: 1.2rem;
@@ -106,25 +109,26 @@
             display: flex;
             align-items: center;
             gap: 0.8rem;
-            padding: 0.6rem 0.85rem;
-            color: #64748b;
+            padding: 0.65rem 0.9rem;
+            color: rgba(255, 255, 255, 0.78);
             font-weight: 500;
-            font-size: 0.88rem;
-            border-radius: 10px;
+            font-size: 0.87rem;
+            border-radius: 12px;
             text-decoration: none;
             transition: all 0.2s ease;
-            margin-bottom: 0.2rem;
+            margin-bottom: 0.22rem;
         }
 
         .nav-link-tutor:hover {
-            color: var(--primary-blue);
-            background-color: #f1f5fd;
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.12);
         }
 
         .nav-link-tutor.active {
-            color: var(--primary-blue);
-            background-color: #eaf0fd;
-            font-weight: 600;
+            color: var(--navy-sidebar);
+            background-color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
         }
 
         .nav-link-tutor i {
@@ -133,17 +137,27 @@
 
         /* Support Box */
         .support-card {
-            background-color: #ffffff;
-            border-radius: 12px;
-            padding: 0.9rem;
-            border: 1px solid #e5e9f2;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 0.95rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .support-card span,
+        .support-card p {
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+
+        .support-card a {
+            color: #dbeafe !important;
         }
 
         /* Top Bar */
         .top-navbar {
-            background: #ffffff;
-            border-bottom: 1px solid #eef2f6;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.65);
             padding: 0.85rem 2rem;
         }
 
@@ -177,9 +191,9 @@
         .stat-card {
             background: #ffffff;
             border: 1px solid var(--card-border);
-            border-radius: 14px;
-            padding: 1.2rem;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            border-radius: 20px;
+            padding: 1.25rem;
+            box-shadow: 0 8px 24px rgba(59, 75, 124, 0.05);
             height: 100%;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
@@ -254,9 +268,9 @@
         .info-akademik-card {
             background: #ffffff;
             border: 1px solid var(--card-border);
-            border-radius: 14px;
+            border-radius: 20px;
             padding: 1.35rem;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            box-shadow: 0 8px 24px rgba(59, 75, 124, 0.05);
             height: 100%;
             display: flex;
             flex-direction: column;
@@ -386,13 +400,11 @@
             <div class="flex-grow-1">
                 <!-- Brand Header -->
                 <div class="d-flex align-items-center gap-2 mb-3 px-1">
-                    <div class="brand-logo">
-                        <i class="bi bi-robot"></i>
-                    </div>
+                    <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white p-1" style="width: 40px; height: 40px; object-fit: cover; flex-shrink: 0;">
                     <div>
-                        <h6 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.2px; font-size: 0.95rem;">RACER
+                        <h6 class="fw-bold mb-0 text-white" style="letter-spacing: -0.2px; font-size: 0.95rem;">RACER
                             ROBOTIC</h6>
-                        <small class="text-muted" style="font-size: 0.72rem;">Administrasi Akademik</small>
+                        <small class="text-white-50" style="font-size: 0.72rem;">Portal Pengajar</small>
                     </div>
                 </div>
 
@@ -452,21 +464,22 @@
 
                 <!-- Tutor Profile Card -->
                 <div
-                    class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border border-light-subtle">
+                    class="d-flex align-items-center justify-content-between p-2 rounded-3"
+                    style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.16);">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="avatar-initials">
+                        <div class="avatar-initials bg-white text-dark">
                             {{ strtoupper(substr(Auth::user()->name ?? 'Ahmad Fauzi', 0, 2)) }}
                         </div>
                         <div style="line-height: 1.2;">
-                            <span class="fw-bold d-block text-dark text-truncate"
+                            <span class="fw-bold d-block text-white text-truncate"
                                 style="max-width: 120px; font-size: 0.82rem;">
                                 {{ $tutorProfile->nama_lengkap ?? Auth::user()->name ?? 'Ahmad Fauzi, S.T.' }}
                             </span>
-                            <small class="text-muted"
+                            <small class="text-white-50"
                                 style="font-size: 0.7rem;">{{ $tutorProfile->jenjang_modul ?? 'Tutor • Level 3' }}</small>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-link text-muted p-1 text-decoration-none" title="Keluar" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiLogout">
+                    <button type="button" class="btn btn-link text-white-50 p-1 text-decoration-none" title="Keluar" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiLogout">
                         <i class="bi bi-box-arrow-right fs-5"></i>
                     </button>
                 </div>

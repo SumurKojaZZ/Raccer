@@ -39,6 +39,7 @@ class Siswa extends Model
         'sesi_terpakai',
         'status_paket',
         'status_pembayaran',
+        'bukti_pembayaran',
     ];
 
     protected $hidden = [
@@ -52,8 +53,8 @@ class Siswa extends Model
     {
         static::creating(function ($siswa): void {
             if (Schema::hasTable('akun_keluarga')) {
-                $hasFam = !empty($siswa->id_keluarga) && DB::table('akun_keluarga')->where('id_keluarga', $siswa->id_keluarga)->exists();
-                if (!$hasFam) {
+                $hasFam = ! empty($siswa->id_keluarga) && DB::table('akun_keluarga')->where('id_keluarga', $siswa->id_keluarga)->exists();
+                if (! $hasFam) {
                     try {
                         $famId = $siswa->id_keluarga ?: 1;
                         DB::table('akun_keluarga')->insert([
@@ -66,12 +67,13 @@ class Siswa extends Model
                             'dibuat_pada' => now(),
                         ]);
                         $siswa->id_keluarga = $famId;
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
 
             if (empty($siswa->id_pengguna) && Schema::hasTable('pengguna')) {
-                $randomUser = 'siswa.' . Str::lower(Str::random(8));
+                $randomUser = 'siswa.'.Str::lower(Str::random(8));
                 try {
                     $idPengguna = DB::table('pengguna')->insertGetId([
                         'username' => $randomUser,
@@ -82,7 +84,8 @@ class Siswa extends Model
                         'dibuat_pada' => now(),
                     ]);
                     $siswa->id_pengguna = $idPengguna;
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
 
             if (empty($siswa->nama_panggilan)) {
@@ -106,7 +109,7 @@ class Siswa extends Model
      */
     public function getStatusPembayaranAttribute(?string $value): string
     {
-        return !empty($value) ? $value : 'Lunas';
+        return ! empty($value) ? $value : 'Lunas';
     }
 
     /**
@@ -114,7 +117,7 @@ class Siswa extends Model
      */
     public function getProgramAttribute(?string $value): string
     {
-        if (!empty($value)) {
+        if (! empty($value)) {
             return $value;
         }
 
@@ -146,7 +149,7 @@ class Siswa extends Model
      */
     public function getJenisPaketAttribute(?string $value): string
     {
-        if (!empty($value)) {
+        if (! empty($value)) {
             return $value;
         }
 
@@ -175,7 +178,7 @@ class Siswa extends Model
      */
     public function getNamaAttribute(?string $value): string
     {
-        if (!empty($value)) {
+        if (! empty($value)) {
             return $value;
         }
 
@@ -187,7 +190,7 @@ class Siswa extends Model
      */
     public function getNamaWaliAttribute(?string $value): string
     {
-        if (!empty($value)) {
+        if (! empty($value)) {
             return $value;
         }
 
@@ -199,16 +202,16 @@ class Siswa extends Model
                         ->where('id_keluarga', $idKeluarga)
                         ->orderBy('jenis_wali', 'asc')
                         ->first();
-                    if ($ortu && !empty($ortu->nama_lengkap)) {
-                        return 'Wali: ' . $ortu->nama_lengkap;
+                    if ($ortu && ! empty($ortu->nama_lengkap)) {
+                        return 'Wali: '.$ortu->nama_lengkap;
                     }
                 }
                 if (Schema::hasTable('akun_keluarga')) {
                     $keluarga = DB::table('akun_keluarga')
                         ->where('id_keluarga', $idKeluarga)
                         ->first();
-                    if ($keluarga && !empty($keluarga->nama_keluarga)) {
-                        return 'Wali: ' . $keluarga->nama_keluarga;
+                    if ($keluarga && ! empty($keluarga->nama_keluarga)) {
+                        return 'Wali: '.$keluarga->nama_keluarga;
                     }
                 }
             } catch (\Throwable $e) {
@@ -224,11 +227,11 @@ class Siswa extends Model
      */
     public function getPaketBelajarAttribute(?string $value): string
     {
-        if (!empty($value)) {
+        if (! empty($value)) {
             return $value;
         }
 
-        return 'Gold · ' . $this->total_sesi . ' sesi';
+        return 'Gold · '.$this->total_sesi.' sesi';
     }
 
     /**

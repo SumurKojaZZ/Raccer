@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Kontak & Secondary Parent - Portal Orang Tua | RACER ROBOTIC</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/racer-logo.webp') }}">
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,10 +75,7 @@
     <header class="portal-header d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ route('portal.orang-tua') }}" class="d-flex align-items-center gap-2 text-decoration-none">
-                <div class="rounded-3 p-2 d-flex align-items-center justify-content-center text-white"
-                    style="width: 38px; height: 38px; background: linear-gradient(135deg, #1570EF, #00A3FF);">
-                    <i class="bi bi-robot fs-5"></i>
-                </div>
+                <img src="{{ asset('images/racer-logo.webp') }}" alt="Logo Racer Robotic" class="rounded-circle bg-white border" style="width: 40px; height: 40px; object-fit: cover; flex-shrink: 0;">
                 <div>
                     <span class="fw-bold fs-5 mb-0 d-block" style="color: #1570EF; line-height: 1.1;">RACER <span class="text-danger">ROBOTIC</span></span>
                     <small class="text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: 0.8px;">PORTAL ORANG TUA</small>

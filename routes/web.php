@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ExportImportSiswaController;
 use App\Http\Controllers\KoreksiPresensiController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OrangTuaController;
@@ -9,13 +10,15 @@ use App\Http\Controllers\RescheduleController;
 use App\Http\Controllers\RubrikRaporController;
 use App\Http\Controllers\SiswaPresensiController;
 use App\Http\Controllers\TutorController;
+use App\Http\Middleware\CheckIdleTimeout;
+use App\Http\Middleware\EnsureAdminStrict;
 use App\Services\PengumumanService;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 Route::get('/', function () {
@@ -24,7 +27,7 @@ Route::get('/', function () {
         if (Schema::hasTable('pengumuman')) {
             $pengumumanList = app(PengumumanService::class)->listPublikUntukAudiens('Semua', 5);
         }
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
     }
 
     return view('home', compact('pengumumanList'));
@@ -44,7 +47,7 @@ Route::get('/register-tutor', [TutorController::class, 'showRegister'])->name('t
 Route::post('/register-tutor', [TutorController::class, 'processRegister'])->name('tutor.register.store');
 
 // ── Admin Protected Routes (Khusus Admin) ──────────────
-Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class, 'admin'])->group(function () {
+Route::middleware(['auth', CheckIdleTimeout::class, 'admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/admin/penjadwalan', [AdminController::class, 'penjadwalan'])->name('admin.penjadwalan');
@@ -99,6 +102,18 @@ Route::middleware(['auth', \App\Http\Middleware\CheckIdleTimeout::class, 'admin'
 
     // B-24: Koreksi (Override) Presensi Admin
     Route::post('/admin/jadwal/{jadwal}/peserta/{id_siswa}/koreksi-presensi', [KoreksiPresensiController::class, 'override'])->name('admin.presensi.koreksi');
+});
+
+// ── S-03: Ekspor Data Induk Siswa & Validasi Impor CSV (RBAC Ketat HTTP 403) ──
+Route::middleware([CheckIdleTimeout::class, EnsureAdminStrict::class])->group(function () {
+    Route::get('/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('admin.export.students');
+    Route::post('/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('admin.import.students.validate');
+});
+
+Route::middleware([EnsureAdminStrict::class])->group(function () {
+    Route::get('/api/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('api.admin.export.students');
+    Route::post('/api/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('api.admin.import.students.validate');
+    Route::get('/api/admin/audit/ekspor', [ExportImportSiswaController::class, 'indexAuditLogs'])->name('api.admin.audit.ekspor');
 });
 
 // ── API Admin Endpoint ──────────────────────────────────
@@ -212,10 +227,11 @@ Route::middleware(['auth'])->group(function () {
     Route::match(['put', 'patch', 'post'], '/api/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('api.orang-tua.secondary-parent.update');
     Route::delete('/api/keluarga/{id}/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('api.keluarga.secondary-parent.destroy');
     Route::delete('/api/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('api.orang-tua.secondary-parent.destroy');
+    Route::get('/pembayaran/bukti/{id}', [OrangTuaController::class, 'showBuktiPembayaran'])->name('pembayaran.bukti');
 });
 
 // ── Tutor Protected Routes (Khusus Portal Tutor) ───────
-Route::middleware(['auth', 'tutor', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
+Route::middleware(['auth', 'tutor', CheckIdleTimeout::class])->group(function () {
     Route::get('/tutor', [TutorController::class, 'index'])->name('tutor');
     Route::post('/tutor/password', [TutorController::class, 'updatePassword'])->name('tutor.password.update');
     Route::get('/tutor/jadwal', [TutorController::class, 'jadwalPribadi'])->name('tutor.jadwal');
@@ -277,7 +293,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // ── Orang Tua Protected Routes (Khusus Portal Orang Tua / Wali) ───────
-Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
+Route::middleware(['auth', 'orang_tua', CheckIdleTimeout::class])->group(function () {
     Route::get('/orang-tua', [LoginController::class, 'portalOrangTua'])->name('orang-tua');
     Route::get('/portal-orang-tua', [LoginController::class, 'portalOrangTua'])->name('portal.orang-tua');
     Route::get('/orang-tua/anak/{id}', [LoginController::class, 'getProfilAnak'])->name('orang-tua.anak');
@@ -286,13 +302,14 @@ Route::middleware(['auth', 'orang_tua', \App\Http\Middleware\CheckIdleTimeout::c
     Route::match(['put', 'patch', 'post'], '/orang-tua/profil', [OrangTuaController::class, 'updateProfilDanKeluarga'])->name('orang-tua.profil.update');
     Route::match(['put', 'patch', 'post'], '/orang-tua/secondary-parent', [OrangTuaController::class, 'updateSecondaryParentOrangTua'])->name('orang-tua.secondary-parent.update');
     Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
+    Route::post('/orang-tua/anak/{id}/bukti-pembayaran', [OrangTuaController::class, 'uploadBuktiPembayaran'])->name('orang-tua.anak.bukti-pembayaran');
 
     // B-46: Daftar Pengumuman Lembaga untuk Orang Tua (Baca-saja)
     Route::get('/api/orang-tua/pengumuman', [PengumumanController::class, 'indexOrangTua'])->name('api.orang-tua.pengumuman.index');
 });
 
 // ── Siswa Protected Routes (Khusus Beranda Siswa - Backlog B-56, B-57, B-58, B-59) ───────
-Route::middleware(['auth', 'siswa', \App\Http\Middleware\CheckIdleTimeout::class])->group(function () {
+Route::middleware(['auth', 'siswa', CheckIdleTimeout::class])->group(function () {
     Route::get('/siswa', [LoginController::class, 'berandaSiswa'])->name('siswa.beranda');
     Route::get('/beranda-siswa', [LoginController::class, 'berandaSiswa'])->name('portal.siswa');
     Route::post('/siswa/jadwal/{id}/hadir', [SiswaPresensiController::class, 'tandaiHadir'])->name('siswa.jadwal.hadir');
@@ -351,6 +368,5 @@ Route::post('/reset-password', function (Request $request) {
 
 // ── Route Simulasi Error untuk Pengujian Keamanan (Bukti 2) ──
 Route::get('/simulasi-error', function () {
-    throw new \RuntimeException('Database SQL connection failed: username=db_admin password=SuperSecretDbPassword123');
+    throw new RuntimeException('Database SQL connection failed: username=db_admin password=SuperSecretDbPassword123');
 })->name('simulasi.error');
-
