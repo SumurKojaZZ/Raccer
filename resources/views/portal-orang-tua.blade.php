@@ -634,6 +634,65 @@
                                     @endif
                                 </div>
 
+                                {{-- B-54: Daftar Topik Materi & Unduh Modul Belajar (Portal Orang Tua) --}}
+                                @php
+                                    $materiAnak = ($materiPerAnak ?? [])[$s->id_siswa] ?? collect();
+                                @endphp
+                                <div class="mt-3 p-3 rounded-3 border bg-white">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">MATERI &amp; MODUL BELAJAR</div>
+                                            <strong class="text-dark" style="font-size: 0.9rem;">Topik Kelas {{ $s->nama_panggilan ?? $s->nama_lengkap }}</strong>
+                                        </div>
+                                        <span class="badge bg-info-subtle text-info-emphasis border rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                            {{ $materiAnak->count() }} Materi
+                                        </span>
+                                    </div>
+
+                                    @if ($materiAnak->isNotEmpty())
+                                        <div class="d-flex flex-column gap-2">
+                                            @foreach ($materiAnak as $mt)
+                                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 p-2 px-3 rounded-3 border bg-light bg-opacity-50" style="font-size: 0.82rem;">
+                                                    <div class="min-w-0">
+                                                        <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-2">
+                                                            <span>{{ $mt->judul_topik }}</span>
+                                                            <span class="badge {{ $mt->is_tuntas ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} rounded-pill px-2 py-0" style="font-size: 0.68rem;">
+                                                                {{ $mt->is_tuntas ? 'Tuntas' : 'Berlangsung' }}
+                                                            </span>
+                                                        </div>
+                                                        @if (! empty($mt->deskripsi))
+                                                            <div class="text-muted mt-1" style="font-size: 0.76rem;">{{ $mt->deskripsi }}</div>
+                                                        @endif
+                                                        <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                                                            <i class="bi bi-calendar3 me-1"></i>{{ $mt->jadwal?->formatted_tanggal ?? '-' }}
+                                                            @if ($mt->jadwal)
+                                                                &bull; {{ $mt->jadwal->program ?: $mt->jadwal->kelas }}
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                    @if ($mt->hasModul())
+                                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                            <a href="{{ route('materi.preview', $mt->id) }}" target="_blank"
+                                                                class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2" style="font-size: 0.74rem;">
+                                                                <i class="bi bi-eye me-1"></i>Lihat
+                                                            </a>
+                                                            <a href="{{ route('materi.download', $mt->id) }}"
+                                                                class="btn btn-sm btn-primary rounded-pill py-1 px-3 fw-semibold" style="font-size: 0.74rem;">
+                                                                <i class="bi bi-download me-1"></i>Unduh Modul
+                                                            </a>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
+                                            <i class="bi bi-journal-x d-block fs-4 mb-1 opacity-50"></i>
+                                            Belum ada topik materi atau modul belajar yang dibagikan Tutor.
+                                        </div>
+                                    @endif
+                                </div>
+
                                 {{-- B-53: Rapor Rubrik Kualitatif & Catatan Ulasan Tutor (Portal Orang Tua) --}}
                                 @php
                                     $raporAnak = ($raporPerAnak ?? [])[$s->id_siswa] ?? ['evaluasi_sesi' => collect(), 'rapor_akhir' => null, 'has_data' => false];

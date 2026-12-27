@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ExportImportSiswaController;
 use App\Http\Controllers\KoreksiPresensiController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\MateriModulController;
 use App\Http\Controllers\OrangTuaController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\RescheduleController;
@@ -286,6 +287,18 @@ Route::middleware(['auth'])->group(function () {
 
     // B-47: Daftar Jadwal Sesi Anak & Status Jadwal Pengganti (Orang Tua, anti-IDOR keluarga_id)
     Route::get('/api/orang-tua/anak/{id}/jadwal', [RescheduleController::class, 'jadwalAnakOrangTua'])->name('api.orang-tua.anak.jadwal');
+
+    // Sprint 5: Materi & Modul Belajar (B-34, B-35, B-54, B-61) — storage non-public + anti-IDOR
+    Route::post('/tutor/jadwal/{jadwal}/materi', [MateriModulController::class, 'store'])->name('tutor.jadwal.materi.store');
+    Route::post('/api/tutor/jadwal/{jadwal}/materi', [MateriModulController::class, 'store'])->name('api.tutor.jadwal.materi.store');
+    Route::patch('/tutor/materi/{materi}/tuntas', [MateriModulController::class, 'toggleTuntas'])->name('tutor.materi.tuntas');
+    Route::patch('/api/tutor/materi/{materi}/tuntas', [MateriModulController::class, 'toggleTuntas'])->name('api.tutor.materi.tuntas');
+    Route::delete('/tutor/materi/{materi}', [MateriModulController::class, 'destroy'])->name('tutor.materi.destroy');
+    Route::delete('/api/tutor/materi/{materi}', [MateriModulController::class, 'destroy'])->name('api.tutor.materi.destroy');
+    Route::get('/materi/{materi}/preview', [MateriModulController::class, 'preview'])->name('materi.preview');
+    Route::get('/materi/{materi}/download', [MateriModulController::class, 'download'])->name('materi.download');
+    Route::get('/api/orang-tua/anak/{id}/materi', [MateriModulController::class, 'materiAnakOrangTua'])->name('api.orang-tua.anak.materi');
+    Route::get('/api/siswa/materi', [MateriModulController::class, 'materiSiswa'])->name('api.siswa.materi');
 
     // B-60: Rapor Visual Siswa (baca-saja, anti-IDOR siswa_id)
     Route::get('/api/siswa/rapor', [RubrikRaporController::class, 'raporSiswa'])->name('api.siswa.rapor');

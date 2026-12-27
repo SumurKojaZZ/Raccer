@@ -2,14 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\Auth\RendersAuthPortals;
+use App\Http\Controllers\Concerns\Auth\SeedsSampleAuthAccounts;
 use App\Models\Siswa;
 use App\Models\User;
 use App\Services\JadwalSiswaService;
 use App\Services\KuotaPaketService;
+use App\Services\MateriModulService;
+use App\Services\PengumumanService;
+use App\Services\RescheduleJadwalService;
+use App\Services\RubrikRaporService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,8 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use App\Http\Controllers\Concerns\Auth\RendersAuthPortals;
-use App\Http\Controllers\Concerns\Auth\SeedsSampleAuthAccounts;
+use Symfony\Component\HttpFoundation\Response;
 
 class LoginController extends Controller
 {
@@ -39,14 +45,18 @@ class LoginController extends Controller
     /**
      * Tampilkan halaman login.
      */
-    public function show(): \Symfony\Component\HttpFoundation\Response|View
+    public function show(): Response|View
     {
         if (Auth::check()) {
             $role = session('role');
-            if (!$role && Auth::user()) {
-                if (Auth::user()->isAdmin()) $role = 'Admin';
-                elseif (Auth::user()->isOrangTua()) $role = 'Orang_Tua';
-                else $role = 'Tutor';
+            if (! $role && Auth::user()) {
+                if (Auth::user()->isAdmin()) {
+                    $role = 'Admin';
+                } elseif (Auth::user()->isOrangTua()) {
+                    $role = 'Orang_Tua';
+                } else {
+                    $role = 'Tutor';
+                }
             }
 
             if ($role === 'Tutor') {
@@ -58,6 +68,7 @@ class LoginController extends Controller
             if ($role === 'Siswa') {
                 return redirect()->route('siswa.beranda');
             }
+
             return redirect()->route('admin');
         }
 
@@ -92,10 +103,10 @@ class LoginController extends Controller
     /**
      * Proses autentikasi login dengan proteksi rate limiting dan pencatatan log tanpa password.
      */
-    public function authenticate(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function authenticate(Request $request): RedirectResponse|JsonResponse
     {
         // Kompatibilitas input PIN angka dari layar login Siswa
-        if (!$request->filled('password') && $request->filled('pin')) {
+        if (! $request->filled('password') && $request->filled('pin')) {
             $request->merge(['password' => (string) $request->input('pin')]);
         }
 
@@ -111,7 +122,7 @@ class LoginController extends Controller
         // Periksa apakah pengguna telah melebihi batas 5 kali percobaan login gagal (RateLimiter)
         if (RateLimiter::tooManyAttempts($throttleKey, $this->maxAttempts)) {
             $seconds = RateLimiter::availableIn($throttleKey);
-            $durasiTungguText = $seconds > 60 ? ceil($seconds / 60) . ' menit' : ($seconds > 0 ? $seconds . ' detik' : '60 detik');
+            $durasiTungguText = $seconds > 60 ? ceil($seconds / 60).' menit' : ($seconds > 0 ? $seconds.' detik' : '60 detik');
 
             Log::warning('Percobaan login ditolak: melebihi batas 5 kali percobaan gagal', [
                 'username' => $loginInput,
@@ -145,7 +156,7 @@ class LoginController extends Controller
         }
         // Pastikan kolom 'username' dan 'role' ada di tabel users secara otomatis untuk kompatibilitas
         if (Schema::hasTable('users')) {
-            if (!Schema::hasColumn('users', 'username')) {
+            if (! Schema::hasColumn('users', 'username')) {
                 try {
                     Schema::table('users', function (Blueprint $table): void {
                         $table->string('username')->nullable()->unique()->after('name');
@@ -155,7 +166,7 @@ class LoginController extends Controller
                 }
             }
 
-            if (!Schema::hasColumn('users', 'role')) {
+            if (! Schema::hasColumn('users', 'role')) {
                 try {
                     Schema::table('users', function (Blueprint $table): void {
                         $table->string('role', 50)->nullable()->after('password');
@@ -168,7 +179,7 @@ class LoginController extends Controller
 
         // Jika belum ada user admin di tabel users, otomatis buatkan
         $hasAdmin = User::where('username', 'admin')->orWhere('email', 'admin@raccer.com')->exists();
-        if (!$hasAdmin) {
+        if (! $hasAdmin) {
             User::create([
                 'name' => 'Admin',
                 'username' => 'admin',
@@ -198,12 +209,12 @@ class LoginController extends Controller
             if (Schema::hasTable('tutor') && Schema::hasColumn('tutor', 'username')) {
                 $tutors = DB::table('tutor')
                     ->where('username', $loginInput)
-                    ->orWhere('username', '@' . $cleanUsername)
+                    ->orWhere('username', '@'.$cleanUsername)
                     ->orderByDesc('id_tutor')
                     ->get();
 
                 foreach ($tutors as $tc) {
-                    if (!empty($tc->id_pengguna)) {
+                    if (! empty($tc->id_pengguna)) {
                         $candidatePenggunaIds->push($tc->id_pengguna);
                     }
                 }
@@ -227,17 +238,17 @@ class LoginController extends Controller
             }
 
             // Jika tidak ada password yang cocok, ambil kandidat pertama untuk proses failed attempts / lockout
-            if (!$pengguna && $candidatePenggunaIds->isNotEmpty()) {
+            if (! $pengguna && $candidatePenggunaIds->isNotEmpty()) {
                 $pengguna = DB::table('pengguna')->where('id_pengguna', $candidatePenggunaIds->first())->first();
             }
         }
 
         // Periksa status terkunci pada database untuk pengguna (batas 5 kali gagal)
-        if ($pengguna && !empty($pengguna->terkunci_sampai)) {
-            $lockUntil = \Illuminate\Support\Carbon::parse($pengguna->terkunci_sampai);
+        if ($pengguna && ! empty($pengguna->terkunci_sampai)) {
+            $lockUntil = Carbon::parse($pengguna->terkunci_sampai);
             if (now()->lessThan($lockUntil)) {
                 $secondsLeft = now()->diffInSeconds($lockUntil, false);
-                $durasiSisaText = $secondsLeft > 60 ? ceil($secondsLeft / 60) . ' menit' : ($secondsLeft > 0 ? $secondsLeft . ' detik' : '60 detik');
+                $durasiSisaText = $secondsLeft > 60 ? ceil($secondsLeft / 60).' menit' : ($secondsLeft > 0 ? $secondsLeft.' detik' : '60 detik');
 
                 Log::warning('Percobaan login ditolak: akun sedang terkunci', [
                     'username' => $pengguna->username,
@@ -252,10 +263,12 @@ class LoginController extends Controller
                     if ($request->expectsJson() || $request->is('api/*')) {
                         return response()->json(['success' => false, 'message' => $pesanLockSiswa], 429);
                     }
+
                     return back()->withErrors(['username' => $pesanLockSiswa])->withInput($request->except(['password', 'pin']));
                 }
 
                 $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : 'Akun';
+
                 return back()->withErrors([
                     'username' => "{$label} Anda sedang dikunci sementara karena telah 5 kali salah memasukkan password. Silakan coba lagi dalam {$durasiSisaText}.",
                 ])->withInput($request->except(['password', 'pin']));
@@ -279,12 +292,12 @@ class LoginController extends Controller
 
             // A. Verifikasi PIN Angka Siswa berbasis hash
             $isPinValid = Hash::check($password, $pengguna->password_hash);
-            if (!$isPinValid && $siswaRecord && !empty($siswaRecord->pin_hash)) {
+            if (! $isPinValid && $siswaRecord && ! empty($siswaRecord->pin_hash)) {
                 $isPinValid = Hash::check($password, $siswaRecord->pin_hash);
             }
 
             // Jika PIN salah, jangan bocorkan status akun; catat gagal dan kunci setelah 5 kali salah
-            if (!$isPinValid) {
+            if (! $isPinValid) {
                 RateLimiter::hit($throttleKey, $this->decaySeconds);
                 $newGagal = (int) ($pengguna->jumlah_gagal_login ?? 0) + 1;
                 $updateData = ['jumlah_gagal_login' => $newGagal];
@@ -303,10 +316,11 @@ class LoginController extends Controller
 
                     DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
-                    $pesanLock = "Yah, kamu sudah 5 kali salah memasukkan PIN. Akunmu dikunci sementara selama 60 detik ya. Jangan cemas, istirahat dulu atau minta bantuan Ayah/Bunda!";
+                    $pesanLock = 'Yah, kamu sudah 5 kali salah memasukkan PIN. Akunmu dikunci sementara selama 60 detik ya. Jangan cemas, istirahat dulu atau minta bantuan Ayah/Bunda!';
                     if ($request->expectsJson() || $request->is('api/*')) {
                         return response()->json(['success' => false, 'message' => $pesanLock], 429);
                     }
+
                     return back()->withErrors(['username' => $pesanLock])->withInput($request->except(['password', 'pin']));
                 }
 
@@ -325,6 +339,7 @@ class LoginController extends Controller
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json(['success' => false, 'message' => $pesanSalah], 422);
                 }
+
                 return back()->withErrors(['username' => $pesanSalah])->withInput($request->except(['password', 'pin']));
             }
 
@@ -341,15 +356,17 @@ class LoginController extends Controller
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json(['success' => false, 'message' => $pesanAlumni], 403);
                 }
+
                 return back()->withErrors(['username' => $pesanAlumni])->withInput($request->except(['password', 'pin']));
             }
 
             // Tolak jika status pengguna atau siswa tidak aktif
-            if (!$pengguna->status_aktif || ($siswaRecord && $siswaRecord->status_siswa !== 'Aktif')) {
+            if (! $pengguna->status_aktif || ($siswaRecord && $siswaRecord->status_siswa !== 'Aktif')) {
                 $pesanNonAktif = 'Akun siswa kamu sedang tidak aktif. Silakan hubungi guru atau admin Raccer ya!';
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json(['success' => false, 'message' => $pesanNonAktif], 403);
                 }
+
                 return back()->withErrors(['username' => $pesanNonAktif])->withInput($request->except(['password', 'pin']));
             }
 
@@ -365,7 +382,7 @@ class LoginController extends Controller
                 ['username' => $pengguna->username],
                 [
                     'name' => $displayName,
-                    'email' => $pengguna->username . '@siswa.raccer.com',
+                    'email' => $pengguna->username.'@siswa.raccer.com',
                     'password' => $pengguna->password_hash,
                     'role' => 'Siswa',
                 ]
@@ -420,7 +437,7 @@ class LoginController extends Controller
 
         if ($pengguna && $isPasswordValid) {
             // Cek status keaktifan akun
-            if (!$pengguna->status_aktif) {
+            if (! $pengguna->status_aktif) {
                 return back()->withErrors([
                     'username' => 'Akun Anda sedang dinonaktifkan atau menunggu persetujuan admin.',
                 ])->withInput($request->except(['password', 'pin']));
@@ -455,7 +472,7 @@ class LoginController extends Controller
                 ['username' => $pengguna->username],
                 [
                     'name' => $displayName ?? ucfirst($pengguna->username),
-                    'email' => $pengguna->username . '@raccer.com',
+                    'email' => $pengguna->username.'@raccer.com',
                     'password' => $pengguna->password_hash,
                 ]
             );
@@ -484,12 +501,12 @@ class LoginController extends Controller
                 $request->session()->put('jenis_wali', $jenisWali);
                 $request->session()->put('sub_role', $jenisWali);
                 $request->session()->put('is_secondary_parent', $isSecondary);
-                $request->session()->put('is_primary_parent', !$isSecondary);
+                $request->session()->put('is_primary_parent', ! $isSecondary);
                 $request->session()->put('jenis_wali_label', $isSecondary ? 'Secondary Parent (Wali Pendamping)' : 'Primary Parent (Wali Utama)');
                 $request->session()->put('hubungan_wali', $orangTuaRecord->hubungan);
                 $request->session()->put('nama_wali', $orangTuaRecord->nama_lengkap);
                 $request->session()->put('whatsapp_wali', $orangTuaRecord->nomor_whatsapp);
-                $request->session()->put('nama_keluarga', $namaKeluarga ?: ('Keluarga ' . $orangTuaRecord->nama_lengkap));
+                $request->session()->put('nama_keluarga', $namaKeluarga ?: ('Keluarga '.$orangTuaRecord->nama_lengkap));
             }
 
             $request->session()->regenerate();
@@ -512,6 +529,7 @@ class LoginController extends Controller
                 $labelWali = ($orangTuaRecord?->jenis_wali === 'Secondary_Parent')
                     ? 'Secondary Parent (Wali Pendamping)'
                     : 'Primary Parent (Wali Utama)';
+
                 return redirect()->route('orang-tua')->with('success', "Selamat datang, {$user->name}! Anda berhasil masuk sebagai {$labelWali}.");
             }
 
@@ -523,7 +541,7 @@ class LoginController extends Controller
         }
 
         // Jika akun ditemukan di tabel pengguna namun password salah
-        if ($pengguna && !$isPasswordValid) {
+        if ($pengguna && ! $isPasswordValid) {
             RateLimiter::hit($throttleKey, $this->decaySeconds);
             $newGagal = (int) ($pengguna->jumlah_gagal_login ?? 0) + 1;
             $updateData = ['jumlah_gagal_login' => $newGagal];
@@ -543,6 +561,7 @@ class LoginController extends Controller
                 DB::table('pengguna')->where('id_pengguna', $pengguna->id_pengguna)->update($updateData);
 
                 $label = ($pengguna->role === 'Orang_Tua') ? 'Akun Orang Tua' : (($pengguna->role === 'Siswa') ? 'Akun Siswa' : 'Akun');
+
                 return back()->withErrors([
                     'username' => "{$label} Anda telah dikunci sementara selama 60 detik karena telah mencapai batas 5 kali salah memasukkan password.",
                 ])->withInput($request->except(['password', 'pin']));
@@ -614,11 +633,11 @@ class LoginController extends Controller
         if ($isStudentInput) {
             $pesanError = $sisaPercobaan > 0
                 ? "Oops! Username atau PIN kamu belum cocok nih. Masih ada {$sisaPercobaan} kesempatan lagi ya!"
-                : "Wah, sudah 5 kali salah memasukkan username atau PIN. Akunmu dikunci sementara selama 60 detik ya.";
+                : 'Wah, sudah 5 kali salah memasukkan username atau PIN. Akunmu dikunci sementara selama 60 detik ya.';
         } else {
             $pesanError = $sisaPercobaan > 0
                 ? "Username atau password salah. (Sisa kesempatan: {$sisaPercobaan} dari {$this->maxAttempts} kali percobaan)"
-                : "Username atau password salah. Batas 5 kali percobaan habis, akun dikunci sementara selama 60 detik.";
+                : 'Username atau password salah. Batas 5 kali percobaan habis, akun dikunci sementara selama 60 detik.';
         }
 
         if ($request->expectsJson() || $request->is('api/*')) {
@@ -633,7 +652,7 @@ class LoginController extends Controller
     /**
      * Proses logout beserta pencatatan log audit keamanan.
      */
-    public function logout(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function logout(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         $role = session('role') ?? $user?->role ?? null;
@@ -679,12 +698,12 @@ class LoginController extends Controller
     public function portalOrangTua(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
         $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
+        if (! $idPengguna && Schema::hasTable('pengguna')) {
             $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
         }
 
@@ -693,7 +712,7 @@ class LoginController extends Controller
             if ($idPengguna) {
                 $orangTua = DB::table('orang_tua')->where('id_pengguna', $idPengguna)->first();
             }
-            if (!$orangTua) {
+            if (! $orangTua) {
                 $orangTua = DB::table('orang_tua')->where('nama_lengkap', $user->name)->first();
             }
         }
@@ -729,7 +748,7 @@ class LoginController extends Controller
 
             if ($targetSiswa) {
                 // Keamanan: Validasi kepemilikan keluarga (AC Gagal/Keamanan: HTTP 403)
-                if ((int)$targetSiswa->id_keluarga !== (int)$idKeluarga) {
+                if ((int) $targetSiswa->id_keluarga !== (int) $idKeluarga) {
                     abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.');
                 }
                 $selectedChild = $targetSiswa;
@@ -749,7 +768,7 @@ class LoginController extends Controller
 
         $activeChild = $selectedChild;
         $activeChildUsername = null;
-        if ($activeChild && !empty($activeChild->id_pengguna) && Schema::hasTable('pengguna')) {
+        if ($activeChild && ! empty($activeChild->id_pengguna) && Schema::hasTable('pengguna')) {
             $activeChildUsername = DB::table('pengguna')->where('id_pengguna', $activeChild->id_pengguna)->value('username');
         }
 
@@ -764,7 +783,7 @@ class LoginController extends Controller
         }
 
         // B-53: Siapkan data rapor rubrik kualitatif & catatan ulasan tutor untuk setiap anak
-        $rubrikRaporService = app(\App\Services\RubrikRaporService::class);
+        $rubrikRaporService = app(RubrikRaporService::class);
         $raporPerAnak = [];
         foreach ($siswaList as $s) {
             $sid = $s->id_siswa ?? $s->id ?? null;
@@ -774,15 +793,18 @@ class LoginController extends Controller
         }
 
         // B-46: Ambil daftar pengumuman aktif untuk Orang Tua
-        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
+        $pengumumanList = app(PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
 
         // B-47: Ambil daftar jadwal sesi aktif per anak beserta status jadwal pengganti
-        $rescheduleService = app(\App\Services\RescheduleJadwalService::class);
+        $rescheduleService = app(RescheduleJadwalService::class);
+        $materiService = app(MateriModulService::class);
         $jadwalPerAnak = [];
+        $materiPerAnak = [];
         foreach ($siswaList as $s) {
             $sid = $s->id_siswa ?? $s->id ?? null;
             if ($sid) {
                 $jadwalPerAnak[$sid] = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+                $materiPerAnak[$sid] = $materiService->getMateriUntukSiswa((int) $sid);
             }
         }
 
@@ -800,7 +822,8 @@ class LoginController extends Controller
             'activeChildUsername',
             'raporPerAnak',
             'pengumumanList',
-            'jadwalPerAnak'
+            'jadwalPerAnak',
+            'materiPerAnak'
         ));
     }
 
@@ -810,12 +833,12 @@ class LoginController extends Controller
     public function getProfilAnak(Request $request, int|string $id): JsonResponse
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
         $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
+        if (! $idPengguna && Schema::hasTable('pengguna')) {
             $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
         }
 
@@ -824,7 +847,7 @@ class LoginController extends Controller
             if ($idPengguna) {
                 $orangTua = DB::table('orang_tua')->where('id_pengguna', $idPengguna)->first();
             }
-            if (!$orangTua) {
+            if (! $orangTua) {
                 $orangTua = DB::table('orang_tua')->where('nama_lengkap', $user->name)->first();
             }
         }
@@ -832,14 +855,14 @@ class LoginController extends Controller
         $idKeluarga = $orangTua->id_keluarga ?? session('id_keluarga') ?? 1;
 
         $targetSiswa = DB::table('siswa')->where('id_siswa', $id)->first();
-        if (!$targetSiswa) {
+        if (! $targetSiswa) {
             return response()->json(['success' => false, 'message' => 'Data profil anak tidak ditemukan.'], 404);
         }
 
-        if ((int)$targetSiswa->id_keluarga !== (int)$idKeluarga) {
+        if ((int) $targetSiswa->id_keluarga !== (int) $idKeluarga) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.'
+                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat profil anak dari keluarga lain.',
             ], 403);
         }
 
@@ -853,9 +876,9 @@ class LoginController extends Controller
      * Endpoint khusus autentikasi Siswa berbasis username + hash PIN (API / AJAX).
      * Backlog B-56 Backend - Muhammad Fadhil Swarigading
      */
-    public function authenticateSiswa(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function authenticateSiswa(Request $request): RedirectResponse|JsonResponse
     {
-        if (!$request->filled('pin') && $request->filled('password')) {
+        if (! $request->filled('pin') && $request->filled('password')) {
             $request->merge(['pin' => (string) $request->input('password')]);
         }
 
@@ -880,14 +903,14 @@ class LoginController extends Controller
     public function berandaSiswa(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
         // Auto-seed dinonaktifkan agar data contoh tidak muncul kembali setelah dihapus
 
         $idPengguna = session('id_pengguna');
-        if (!$idPengguna && Schema::hasTable('pengguna')) {
+        if (! $idPengguna && Schema::hasTable('pengguna')) {
             $idPengguna = DB::table('pengguna')->where('username', $user->username)->value('id_pengguna');
         }
 
@@ -896,10 +919,10 @@ class LoginController extends Controller
             if ($idPengguna) {
                 $siswa = Siswa::where('id_pengguna', $idPengguna)->first();
             }
-            if (!$siswa && session('id_siswa')) {
+            if (! $siswa && session('id_siswa')) {
                 $siswa = Siswa::find(session('id_siswa'));
             }
-            if (!$siswa) {
+            if (! $siswa) {
                 $siswa = Siswa::where('nama_lengkap', $user->name)
                     ->orWhere('nama_panggilan', $user->name)
                     ->first();
@@ -940,9 +963,13 @@ class LoginController extends Controller
             $siswa?->status_paket
         );
         // B-60: Rapor rubrik visual siswa & pesan penyemangat tutor
-        $raporSiswa = app(\App\Services\RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
+        $raporSiswa = app(RubrikRaporService::class)->getRaporUntukSiswa($siswa?->id_siswa);
         // B-46: Pengumuman resmi untuk Siswa / Semua
-        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Siswa', 10);
+        $pengumumanList = app(PengumumanService::class)->listPublikUntukAudiens('Siswa', 10);
+        // B-61: Modul & materi belajar ramah anak
+        $materiSiswaList = $siswa?->id_siswa
+            ? app(MateriModulService::class)->getMateriUntukSiswa((int) $siswa->id_siswa)
+            : collect();
 
         return view('siswa', compact(
             'user',
@@ -960,7 +987,8 @@ class LoginController extends Controller
             'jadwalList',
             'indikatorKuota',
             'raporSiswa',
-            'pengumumanList'
+            'pengumumanList',
+            'materiSiswaList'
         ));
     }
 
@@ -970,7 +998,7 @@ class LoginController extends Controller
     protected function ensureSampleSiswaExist(): void
     {
         try {
-            if (!Schema::hasTable('pengguna') || !Schema::hasTable('siswa')) {
+            if (! Schema::hasTable('pengguna') || ! Schema::hasTable('siswa')) {
                 return;
             }
 
@@ -978,7 +1006,7 @@ class LoginController extends Controller
 
             // 1. Sample Siswa Aktif: kenzo.robot (PIN: 123456)
             $siswaAktif = DB::table('pengguna')->where('username', 'kenzo.robot')->first();
-            if (!$siswaAktif) {
+            if (! $siswaAktif) {
                 $idPenggunaAktif = DB::table('pengguna')->insertGetId([
                     'username' => 'kenzo.robot',
                     'password_hash' => Hash::make('123456'),
@@ -1014,7 +1042,7 @@ class LoginController extends Controller
 
             // 2. Sample Siswa Non-Aktif / Alumni: budi.alumni (PIN: 654321)
             $siswaAlumni = DB::table('pengguna')->where('username', 'budi.alumni')->first();
-            if (!$siswaAlumni) {
+            if (! $siswaAlumni) {
                 $idPenggunaAlumni = DB::table('pengguna')->insertGetId([
                     'username' => 'budi.alumni',
                     'password_hash' => Hash::make('654321'),
@@ -1058,7 +1086,7 @@ class LoginController extends Controller
     protected function ensureSampleParentsExist(): void
     {
         try {
-            if (!Schema::hasTable('pengguna') || !Schema::hasTable('orang_tua')) {
+            if (! Schema::hasTable('pengguna') || ! Schema::hasTable('orang_tua')) {
                 return;
             }
 
@@ -1066,7 +1094,7 @@ class LoginController extends Controller
             $idKeluarga = 1;
             if (Schema::hasTable('akun_keluarga')) {
                 $famExists = DB::table('akun_keluarga')->where('id_keluarga', $idKeluarga)->exists();
-                if (!$famExists) {
+                if (! $famExists) {
                     DB::table('akun_keluarga')->insert([
                         'id_keluarga' => 1,
                         'nama_keluarga' => 'Keluarga Ratna & Arif',
@@ -1081,9 +1109,9 @@ class LoginController extends Controller
 
             // 2. Sample Primary Parent: ibu.ratna (081234567890)
             $primaryOrtu = DB::table('orang_tua')->where('id_keluarga', $idKeluarga)->where('jenis_wali', 'Primary_Parent')->first();
-            if (!$primaryOrtu) {
+            if (! $primaryOrtu) {
                 $idPenggunaPrimary = DB::table('pengguna')->where('username', 'ibu.ratna')->value('id_pengguna');
-                if (!$idPenggunaPrimary) {
+                if (! $idPenggunaPrimary) {
                     $idPenggunaPrimary = DB::table('pengguna')->insertGetId([
                         'username' => 'ibu.ratna',
                         'password_hash' => Hash::make('RacerWali2026!'),
@@ -1105,9 +1133,9 @@ class LoginController extends Controller
 
             // 3. Sample Secondary Parent: ayah.arif (081399998888)
             $secondaryOrtu = DB::table('orang_tua')->where('id_keluarga', $idKeluarga)->where('jenis_wali', 'Secondary_Parent')->first();
-            if (!$secondaryOrtu) {
+            if (! $secondaryOrtu) {
                 $idPenggunaSec = DB::table('pengguna')->where('username', 'ayah.arif')->value('id_pengguna');
-                if (!$idPenggunaSec) {
+                if (! $idPenggunaSec) {
                     $idPenggunaSec = DB::table('pengguna')->insertGetId([
                         'username' => 'ayah.arif',
                         'password_hash' => Hash::make('RacerWali2026!'),
@@ -1136,6 +1164,6 @@ class LoginController extends Controller
      */
     protected function throttleKey(Request $request, string $username): string
     {
-        return Str::transliterate(Str::lower($username) . '|' . $request->ip());
+        return Str::transliterate(Str::lower($username).'|'.$request->ip());
     }
 }

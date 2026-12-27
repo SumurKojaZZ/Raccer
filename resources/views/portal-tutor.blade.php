@@ -1651,6 +1651,127 @@
                     style="font-size: 0.78rem;">
                     <span>© 2026 RACER ROBOTIC. Bertumbuh bersama teknologi.</span>
                     <span>Semua jadwal dalam Waktu Indonesia Barat (WIB)</span>
+                <!-- ================= MATERI & MODUL BELAJAR PER SESI (B-34 & B-35) ================= -->
+                <section class="mt-4 bg-white border rounded-4 p-4 shadow-sm" id="panelMateriTutor">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">
+                                <i class="bi bi-journal-bookmark-fill text-primary me-2"></i>Materi &amp; Modul Belajar per Sesi
+                            </h5>
+                            <small class="text-muted" style="font-size: 0.8rem;">Catat judul topik, deskripsi, ceklis ketuntasan (B-34), dan unggah modul PDF/PNG/JPG/PPTX maks. 5 MB (B-35).</small>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1" style="font-size: 0.76rem;">
+                            {{ isset($materiTutorList) ? $materiTutorList->count() : 0 }} Materi
+                        </span>
+                    </div>
+
+                    @if (isset($allJadwalTutor) && $allJadwalTutor->isNotEmpty())
+                        <form id="formTambahMateriTutor" method="POST" action="#" enctype="multipart/form-data"
+                            class="p-3 rounded-3 bg-light border mb-4"
+                            onsubmit="this.action = '/tutor/jadwal/' + document.getElementById('selectJadwalMateri').value + '/materi';">
+                            @csrf
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 0.8rem;">Pilih Sesi Jadwal <span class="text-danger">*</span></label>
+                                    <select id="selectJadwalMateri" class="form-select form-select-sm rounded-3" required>
+                                        @foreach ($allJadwalTutor as $jw)
+                                            <option value="{{ $jw->id }}">
+                                                #{{ $jw->id }} — {{ $jw->program ?: $jw->kelas }} ({{ $jw->formatted_tanggal ?? $jw->tanggal }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 0.8rem;">Judul Topik Materi <span class="text-danger">*</span></label>
+                                    <input type="text" name="judul_topik" class="form-control form-control-sm rounded-3" maxlength="180" required
+                                        placeholder="Contoh: Pengenalan Sensor Ultrasonik">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 0.8rem;">Unggah Modul (Opsional)</label>
+                                    <input type="file" name="modul" class="form-control form-control-sm rounded-3"
+                                        accept=".pdf,.png,.jpg,.jpeg,.pptx">
+                                </div>
+                                <div class="col-md-9">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 0.8rem;">Deskripsi Singkat</label>
+                                    <textarea name="deskripsi" rows="2" class="form-control form-control-sm rounded-3" maxlength="3000"
+                                        placeholder="Ringkasan materi yang dipelajari pada sesi ini..."></textarea>
+                                </div>
+                                <div class="col-md-3 d-flex flex-column justify-content-end gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="is_tuntas" value="1" id="checkMateriTuntas">
+                                        <label class="form-check-label fw-medium" for="checkMateriTuntas" style="font-size: 0.8rem;">Tandai Tuntas</label>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill fw-semibold">
+                                        <i class="bi bi-cloud-upload me-1"></i>Simpan Materi
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    @else
+                        <div class="alert alert-light border text-muted mb-3" style="font-size: 0.84rem;">
+                            Belum ada jadwal mengajar aktif untuk menambahkan materi sesi.
+                        </div>
+                    @endif
+
+                    @if (isset($materiTutorList) && $materiTutorList->isNotEmpty())
+                        <div class="d-flex flex-column gap-2">
+                            @foreach ($materiTutorList as $mt)
+                                <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                    <div class="min-w-0">
+                                        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                            <span class="badge {{ $mt->is_tuntas ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }} rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                                <i class="bi {{ $mt->is_tuntas ? 'bi-check-circle-fill' : 'bi-hourglass-split' }} me-1"></i>{{ $mt->is_tuntas ? 'Tuntas' : 'Belum Tuntas' }}
+                                            </span>
+                                            <small class="text-muted" style="font-size: 0.75rem;">
+                                                {{ $mt->jadwal?->program ?: ($mt->jadwal?->kelas ?? 'Jadwal #' . $mt->id_jadwal) }}
+                                                @if ($mt->jadwal)
+                                                    &bull; {{ $mt->jadwal->formatted_tanggal ?? $mt->jadwal->tanggal }}
+                                                @endif
+                                            </small>
+                                        </div>
+                                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.9rem;">{{ $mt->judul_topik }}</h6>
+                                        @if (! empty($mt->deskripsi))
+                                            <p class="text-muted mb-1" style="font-size: 0.8rem;">{{ $mt->deskripsi }}</p>
+                                        @endif
+                                        @if ($mt->hasModul())
+                                            <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+                                                <a href="{{ route('materi.preview', $mt->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-eye me-1"></i>Pratinjau
+                                                </a>
+                                                <a href="{{ route('materi.download', $mt->id) }}" class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-download me-1"></i>Unduh ({{ $mt->formatted_size }})
+                                                </a>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ $mt->modul_nama_asli }}</small>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                        <form method="POST" action="{{ route('tutor.materi.tuntas', $mt->id) }}" class="d-inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="is_tuntas" value="{{ $mt->is_tuntas ? 0 : 1 }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.74rem;">
+                                                {{ $mt->is_tuntas ? 'Batal Tuntas' : 'Tandai Tuntas' }}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('tutor.materi.destroy', $mt->id) }}" class="d-inline" onsubmit="return confirm('Hapus materi dan file modul ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" style="font-size: 0.74rem;" title="Hapus Materi">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="text-center py-4 text-muted" style="font-size: 0.84rem;">
+                            <i class="bi bi-journal-x fs-2 d-block mb-1 opacity-50"></i>
+                            Belum ada topik materi atau modul belajar yang diunggah.
+                        </div>
+                    @endif
+                </section>
                 </div>
             </main>
         </div>

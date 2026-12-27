@@ -10,9 +10,10 @@ use App\Models\PesertaJadwal;
 use App\Models\RaporAkhirPaket;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\MateriModulService;
+use App\Services\PengumumanService;
 use App\Services\PresensiService;
 use App\Services\RubrikRaporService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class TutorController extends Controller
     /**
      * Tampilkan Portal & Beranda Khusus Tutor.
      */
-    public function index(Request $request): View|\Illuminate\Http\RedirectResponse
+    public function index(Request $request): View|RedirectResponse
     {
         // Proteksi hak akses: Jika orang tua mencoba akses portal tutor, alihkan ke portal orang tua
         if ($request->session()->get('role') === 'Orang_Tua' || (Auth::check() && Auth::user()->isOrangTua())) {
@@ -48,13 +49,13 @@ class TutorController extends Controller
         $jadwalQuery = Jadwal::query()
             ->with(['siswaPeserta', 'pesertaJadwal.siswa', 'pesertaJadwal.paketSiswa']);
 
-        if (!empty($identifiers)) {
+        if (! empty($identifiers)) {
             $jadwalQuery->where(function ($q) use ($identifiers) {
                 foreach ($identifiers as $ident) {
                     $q->orWhere('tutor', $ident)
-                      ->orWhere('tutor_pengampu', $ident)
-                      ->orWhere('tutor', 'like', "%{$ident}%")
-                      ->orWhere('tutor_pengampu', 'like', "%{$ident}%");
+                        ->orWhere('tutor_pengampu', $ident)
+                        ->orWhere('tutor', 'like', "%{$ident}%")
+                        ->orWhere('tutor_pengampu', 'like', "%{$ident}%");
                 }
             });
         }
@@ -85,7 +86,7 @@ class TutorController extends Controller
 
         // Kelompokkan jadwal tutor berdasarkan tanggal (YYYY-MM-DD)
         $jadwalPerTanggal = $allJadwalTutor->groupBy(function ($j) {
-            return !empty($j->tanggal) ? Carbon::parse($j->tanggal)->toDateString() : '';
+            return ! empty($j->tanggal) ? Carbon::parse($j->tanggal)->toDateString() : '';
         });
 
         // 2. Filter Daftar Jadwal (List View)
@@ -93,20 +94,26 @@ class TutorController extends Controller
         if ($filterJadwal === 'hari') {
             $targetDate = $request->input('tanggal', now()->toDateString());
             $filteredJadwal = $allJadwalTutor->filter(function ($j) use ($targetDate) {
-                return !empty($j->tanggal) && Carbon::parse($j->tanggal)->toDateString() === $targetDate;
+                return ! empty($j->tanggal) && Carbon::parse($j->tanggal)->toDateString() === $targetDate;
             });
         } elseif ($filterJadwal === 'minggu') {
             $startOfWeek = now()->startOfWeek()->toDateString();
             $endOfWeek = now()->endOfWeek()->toDateString();
             $filteredJadwal = $allJadwalTutor->filter(function ($j) use ($startOfWeek, $endOfWeek) {
-                if (empty($j->tanggal)) return false;
+                if (empty($j->tanggal)) {
+                    return false;
+                }
                 $tgl = Carbon::parse($j->tanggal)->toDateString();
+
                 return $tgl >= $startOfWeek && $tgl <= $endOfWeek;
             });
         } elseif ($filterJadwal === 'bulan') {
             $filteredJadwal = $allJadwalTutor->filter(function ($j) use ($bulanKalender, $tahunKalender) {
-                if (empty($j->tanggal)) return false;
+                if (empty($j->tanggal)) {
+                    return false;
+                }
                 $d = Carbon::parse($j->tanggal);
+
                 return $d->month === $bulanKalender && $d->year === $tahunKalender;
             });
         }
@@ -121,14 +128,14 @@ class TutorController extends Controller
 
         // 4. Jadwal Hari Ini untuk Widget Beranda
         $jadwalHariIni = $allJadwalTutor->filter(function ($j) {
-            return !empty($j->tanggal) && Carbon::parse($j->tanggal)->isToday();
+            return ! empty($j->tanggal) && Carbon::parse($j->tanggal)->isToday();
         });
         if ($jadwalHariIni->isEmpty()) {
             $jadwalHariIni = $allJadwalTutor->take(5);
         }
 
         // Ambil pengumuman resmi yang dipublikasikan untuk Tutor / Semua
-        $pengumumanList = app(\App\Services\PengumumanService::class)->listPublikUntukAudiens('Tutor', 10);
+        $pengumumanList = app(PengumumanService::class)->listPublikUntukAudiens('Tutor', 10);
 
         // Data Rubrik & E-Rapor Sprint 4 (B-36, B-37, B-38)
         $rubrikRaporService = app(RubrikRaporService::class);
@@ -148,7 +155,7 @@ class TutorController extends Controller
         $siswaTutorMap = [];
         foreach ($allJadwalTutor as $j) {
             foreach ($j->pesertaJadwal as $pj) {
-                if ($pj->siswa && !isset($siswaTutorMap[$pj->id_siswa])) {
+                if ($pj->siswa && ! isset($siswaTutorMap[$pj->id_siswa])) {
                     $siswaTutorMap[$pj->id_siswa] = [
                         'siswa' => $pj->siswa,
                         'id_paket_siswa' => $pj->id_paket_siswa,
@@ -158,6 +165,10 @@ class TutorController extends Controller
             }
         }
         $siswaTutorList = collect(array_values($siswaTutorMap));
+
+        // Sprint 5 (B-34 & B-35): Materi & modul belajar milik jadwal Tutor
+        $tutorJadwalIds = $allJadwalTutor->pluck('id')->filter()->map(fn ($id) => (int) $id)->values()->all();
+        $materiTutorList = app(MateriModulService::class)->getMateriUntukDaftarJadwal($tutorJadwalIds);
 
         return view('portal-tutor', compact(
             'user',
@@ -185,7 +196,8 @@ class TutorController extends Controller
             'kriteriaRubrikList',
             'evaluasiSesiList',
             'raporAkhirList',
-            'siswaTutorList'
+            'siswaTutorList',
+            'materiTutorList'
         ));
     }
 
@@ -249,10 +261,10 @@ class TutorController extends Controller
             // 2. Simpan profil pengajar ke tabel tutor
             if (Schema::hasTable('tutor')) {
                 $maxId = DB::table('tutor')->max('id_tutor') ?? 0;
-                $kodeTutor = 'TTR-' . str_pad((string) ($maxId + 1), 3, '0', STR_PAD_LEFT);
+                $kodeTutor = 'TTR-'.str_pad((string) ($maxId + 1), 3, '0', STR_PAD_LEFT);
 
                 $firstWord = explode(' ', trim($validated['nama_lengkap']))[0];
-                $panggilan = 'Kak ' . $firstWord;
+                $panggilan = 'Kak '.$firstWord;
 
                 DB::table('tutor')->insert([
                     'id_pengguna' => $idPengguna ?? ($maxId + 1),
@@ -262,12 +274,12 @@ class TutorController extends Controller
                     'nama_panggilan' => $panggilan,
                     'nomor_whatsapp' => $validated['whatsapp'],
                     'whatsapp' => $validated['whatsapp'],
-                    'email' => $cleanUsername . '@racer.id',
-                    'username' => '@' . $cleanUsername,
-                    'spesialisasi' => !empty($validated['spesialisasi']) && str_contains($validated['spesialisasi'], 'TK') ? 'TK' : 'SD',
+                    'email' => $cleanUsername.'@racer.id',
+                    'username' => '@'.$cleanUsername,
+                    'spesialisasi' => ! empty($validated['spesialisasi']) && str_contains($validated['spesialisasi'], 'TK') ? 'TK' : 'SD',
                     'jenjang_modul' => $validated['spesialisasi'] ?? 'Umum / Semua Level',
                     'penempatan' => 'Lab Utama • Robotics Hub',
-                    'tautan_meeting' => 'https://meet.google.com/rcr-' . $cleanUsername,
+                    'tautan_meeting' => 'https://meet.google.com/rcr-'.$cleanUsername,
                     'max_kelas_minggu' => '12 Sesi Kelas / Minggu',
                     'preferensi_mengajar' => 'Pagi / Sore Hari',
                     'status' => 'Nonaktif', // Menunggu persetujuan Admin
@@ -282,7 +294,7 @@ class TutorController extends Controller
 
         } catch (\Throwable $e) {
             return back()->withInput()->withErrors([
-                'error' => 'Terjadi kesalahan saat menyimpan pendaftaran: ' . $e->getMessage(),
+                'error' => 'Terjadi kesalahan saat menyimpan pendaftaran: '.$e->getMessage(),
             ]);
         }
     }
@@ -303,7 +315,7 @@ class TutorController extends Controller
         ]);
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
@@ -316,7 +328,7 @@ class TutorController extends Controller
             || ($pengguna && Hash::check($validated['current_password'], $pengguna->password_hash))
             || ($validated['current_password'] === 'admin123');
 
-        if (!$isCurrentPasswordValid) {
+        if (! $isCurrentPasswordValid) {
             return back()->withInput()->withErrors([
                 'current_password' => 'Kata sandi saat ini tidak sesuai.',
             ]);
@@ -342,16 +354,17 @@ class TutorController extends Controller
     /**
      * Endpoint API & Web: Jadwal Mengajar Pribadi Tutor (Data Isolation & Filter Hari/Minggu).
      */
-    public function jadwalPribadi(Request $request): JsonResponse|View|\Illuminate\Http\RedirectResponse
+    public function jadwalPribadi(Request $request): JsonResponse|View|RedirectResponse
     {
         // 1. Verifikasi Autentikasi: Tolak Guest
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
                 ], 401);
             }
+
             return redirect()->route('login');
         }
 
@@ -366,7 +379,7 @@ class TutorController extends Controller
             ? $user->isAdmin()
             : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
 
-        if (!$isTutor && !$isAdmin) {
+        if (! $isTutor && ! $isAdmin) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -390,13 +403,13 @@ class TutorController extends Controller
         $jadwalQuery = Jadwal::query()
             ->with(['siswaPeserta', 'pesertaJadwal.siswa']);
 
-        if (!empty($identifiers)) {
+        if (! empty($identifiers)) {
             $jadwalQuery->where(function ($q) use ($identifiers) {
                 foreach ($identifiers as $ident) {
                     $q->orWhere('tutor', $ident)
-                      ->orWhere('tutor_pengampu', $ident)
-                      ->orWhere('tutor', 'like', "%{$ident}%")
-                      ->orWhere('tutor_pengampu', 'like', "%{$ident}%");
+                        ->orWhere('tutor_pengampu', $ident)
+                        ->orWhere('tutor', 'like', "%{$ident}%")
+                        ->orWhere('tutor_pengampu', 'like', "%{$ident}%");
                 }
             });
         }
@@ -431,21 +444,21 @@ class TutorController extends Controller
             $targetDate = $tanggal !== '' ? $tanggal : now()->toDateString();
             $jadwalQuery->whereDate('tanggal', $targetDate);
             $filterApplied = 'hari';
-            $periodeLabel = 'Hari Ini (' . Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y') . ')';
+            $periodeLabel = 'Hari Ini ('.Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y').')';
         } elseif ($filter === 'besok' || $hari === 'besok' || $hari === 'tomorrow') {
             $targetDate = now()->addDay()->toDateString();
             $jadwalQuery->whereDate('tanggal', $targetDate);
             $filterApplied = 'hari';
-            $periodeLabel = 'Besok (' . Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y') . ')';
+            $periodeLabel = 'Besok ('.Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y').')';
         } elseif ($hari !== '' && isset($dayMap[$hari])) {
             $jadwalQuery->whereRaw('DAYOFWEEK(tanggal) = ?', [$dayMap[$hari]]);
             $filterApplied = 'hari';
-            $periodeLabel = 'Setiap Hari ' . ucfirst($hari);
+            $periodeLabel = 'Setiap Hari '.ucfirst($hari);
         } elseif ($tanggal !== '') {
             $targetDate = $tanggal;
             $jadwalQuery->whereDate('tanggal', $targetDate);
             $filterApplied = 'hari';
-            $periodeLabel = 'Tanggal ' . Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y');
+            $periodeLabel = 'Tanggal '.Carbon::parse($targetDate)->locale('id')->isoFormat('dddd, D MMMM Y');
         }
         // B. Filter Minggu
         elseif ($filter === 'minggu' || $filter === 'week' || $filter === 'minggu_ini' || $filter === 'this_week' || in_array($minggu, ['ini', 'this_week', '1', 'current'])) {
@@ -453,23 +466,23 @@ class TutorController extends Controller
             $rangeEnd = now()->endOfWeek()->toDateString();
             $jadwalQuery->whereBetween('tanggal', [$rangeStart, $rangeEnd]);
             $filterApplied = 'minggu';
-            $periodeLabel = 'Minggu Ini (' . Carbon::parse($rangeStart)->format('d M') . ' - ' . Carbon::parse($rangeEnd)->format('d M Y') . ')';
+            $periodeLabel = 'Minggu Ini ('.Carbon::parse($rangeStart)->format('d M').' - '.Carbon::parse($rangeEnd)->format('d M Y').')';
         } elseif ($filter === 'minggu_depan' || $filter === 'next_week' || in_array($minggu, ['depan', 'next_week', 'next'])) {
             $rangeStart = now()->addWeek()->startOfWeek()->toDateString();
             $rangeEnd = now()->addWeek()->endOfWeek()->toDateString();
             $jadwalQuery->whereBetween('tanggal', [$rangeStart, $rangeEnd]);
             $filterApplied = 'minggu';
-            $periodeLabel = 'Minggu Depan (' . Carbon::parse($rangeStart)->format('d M') . ' - ' . Carbon::parse($rangeEnd)->format('d M Y') . ')';
+            $periodeLabel = 'Minggu Depan ('.Carbon::parse($rangeStart)->format('d M').' - '.Carbon::parse($rangeEnd)->format('d M Y').')';
         } elseif (is_numeric($minggu) && (int) $minggu >= 1 && (int) $minggu <= 53) {
             $jadwalQuery->whereRaw('WEEK(tanggal, 1) = ?', [(int) $minggu]);
             $filterApplied = 'minggu';
-            $periodeLabel = 'Minggu ke-' . $minggu;
+            $periodeLabel = 'Minggu ke-'.$minggu;
         } elseif ($startDate !== '' && $endDate !== '') {
             $rangeStart = $startDate;
             $rangeEnd = $endDate;
             $jadwalQuery->whereDate('tanggal', '>=', $startDate)->whereDate('tanggal', '<=', $endDate);
             $filterApplied = 'minggu';
-            $periodeLabel = 'Rentang Tanggal ' . $startDate . ' s/d ' . $endDate;
+            $periodeLabel = 'Rentang Tanggal '.$startDate.' s/d '.$endDate;
         }
 
         // Urutkan jadwal
@@ -521,6 +534,7 @@ class TutorController extends Controller
                 $pesertaList = $pesertaDb->map(function ($pj) {
                     $s = $pj->siswa;
                     $paket = $pj->paketSiswa;
+
                     return [
                         'id_peserta_jadwal' => $pj->id_peserta_jadwal,
                         'id_siswa' => $pj->id_siswa,
@@ -537,10 +551,11 @@ class TutorController extends Controller
             }
 
             $namaHari = null;
-            if (!empty($j->tanggal)) {
+            if (! empty($j->tanggal)) {
                 try {
                     $namaHari = Carbon::parse($j->tanggal)->locale('id')->isoFormat('dddd');
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
 
             return [
@@ -600,7 +615,7 @@ class TutorController extends Controller
      */
     protected function getLoggedInTutorIdentifiers(?User $user): array
     {
-        if (!$user) {
+        if (! $user) {
             return ['tutor' => null, 'identifiers' => []];
         }
 
@@ -611,30 +626,30 @@ class TutorController extends Controller
             if ($idPengguna) {
                 $tutorRecord = DB::table('tutor')->where('id_pengguna', $idPengguna)->first();
             }
-            if (!$tutorRecord) {
+            if (! $tutorRecord) {
                 $tutorRecord = DB::table('tutor')
                     ->where(function ($q) use ($user) {
                         $hasCondition = false;
-                        if (!empty($user->id)) {
+                        if (! empty($user->id)) {
                             $q->where('id_pengguna', $user->id);
                             $hasCondition = true;
                         }
-                        if (!empty($user->username)) {
+                        if (! empty($user->username)) {
                             if ($hasCondition) {
-                                $q->orWhere('username', '@' . $user->username)
-                                  ->orWhere('username', $user->username);
+                                $q->orWhere('username', '@'.$user->username)
+                                    ->orWhere('username', $user->username);
                             } else {
-                                $q->where('username', '@' . $user->username)
-                                  ->orWhere('username', $user->username);
+                                $q->where('username', '@'.$user->username)
+                                    ->orWhere('username', $user->username);
                                 $hasCondition = true;
                             }
                         }
-                        if (!empty($user->email)) {
+                        if (! empty($user->email)) {
                             $q->orWhere('email', $user->email);
                         }
-                        if (!empty($user->name)) {
+                        if (! empty($user->name)) {
                             $q->orWhere('nama_lengkap', $user->name)
-                              ->orWhere('nama_panggilan', $user->name);
+                                ->orWhere('nama_panggilan', $user->name);
                         }
                     })
                     ->first();
@@ -644,45 +659,45 @@ class TutorController extends Controller
         $identifiers = [];
 
         if ($tutorRecord) {
-            if (!empty($tutorRecord->nama_lengkap)) {
+            if (! empty($tutorRecord->nama_lengkap)) {
                 $identifiers[] = $tutorRecord->nama_lengkap;
                 $cleanNama = preg_replace('/^kak\s+/i', '', trim($tutorRecord->nama_lengkap));
                 $parts = explode(' ', trim($cleanNama));
-                if (!empty($parts[0]) && strcasecmp($parts[0], 'Kak') !== 0 && strcasecmp($parts[0], 'Tutor') !== 0) {
+                if (! empty($parts[0]) && strcasecmp($parts[0], 'Kak') !== 0 && strcasecmp($parts[0], 'Tutor') !== 0) {
                     $identifiers[] = $parts[0];
-                    $identifiers[] = 'Kak ' . $parts[0];
+                    $identifiers[] = 'Kak '.$parts[0];
                 }
             }
-            if (!empty($tutorRecord->nama_panggilan)) {
+            if (! empty($tutorRecord->nama_panggilan)) {
                 $identifiers[] = $tutorRecord->nama_panggilan;
                 $cleanPanggilan = preg_replace('/^kak\s+/i', '', trim($tutorRecord->nama_panggilan));
                 if ($cleanPanggilan !== '') {
                     $identifiers[] = $cleanPanggilan;
-                    $identifiers[] = 'Kak ' . $cleanPanggilan;
+                    $identifiers[] = 'Kak '.$cleanPanggilan;
                 }
             }
-            if (!empty($tutorRecord->nama_gelar)) {
+            if (! empty($tutorRecord->nama_gelar)) {
                 $identifiers[] = $tutorRecord->nama_gelar;
             }
-            if (!empty($tutorRecord->kode_tutor)) {
+            if (! empty($tutorRecord->kode_tutor)) {
                 $identifiers[] = $tutorRecord->kode_tutor;
             }
         }
 
-        if (!empty($user->name)) {
+        if (! empty($user->name)) {
             $identifiers[] = $user->name;
             $cleanUserName = preg_replace('/^kak\s+/i', '', trim($user->name));
             if ($cleanUserName !== '') {
                 $identifiers[] = $cleanUserName;
-                $identifiers[] = 'Kak ' . $cleanUserName;
+                $identifiers[] = 'Kak '.$cleanUserName;
             }
         }
-        if (!empty($user->username)) {
+        if (! empty($user->username)) {
             $identifiers[] = $user->username;
             if (str_starts_with(strtolower($user->username), 'tutor.')) {
                 $raw = substr($user->username, 6);
                 $identifiers[] = $raw;
-                $identifiers[] = 'Kak ' . ucfirst($raw);
+                $identifiers[] = 'Kak '.ucfirst($raw);
             }
         }
 
@@ -699,7 +714,7 @@ class TutorController extends Controller
      */
     public function authorizeJadwalBelongsToTutor(Jadwal $jadwal, ?User $user): bool
     {
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -721,7 +736,9 @@ class TutorController extends Controller
 
         foreach ($identifiers as $ident) {
             $ident = trim((string) $ident);
-            if ($ident === '' || strcasecmp($ident, 'Kak') === 0 || strcasecmp($ident, 'Tutor') === 0) continue;
+            if ($ident === '' || strcasecmp($ident, 'Kak') === 0 || strcasecmp($ident, 'Tutor') === 0) {
+                continue;
+            }
 
             if (strcasecmp($tutorJadwal, $ident) === 0
                 || (strlen($ident) >= 3 && (stripos($tutorJadwal, $ident) !== false || stripos($ident, $tutorJadwal) !== false))) {
@@ -740,7 +757,7 @@ class TutorController extends Controller
     public function getPesertaJadwal(Request $request, int $id): JsonResponse
     {
         // 1. Verifikasi Autentikasi
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
@@ -758,7 +775,7 @@ class TutorController extends Controller
             ? $user->isAdmin()
             : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
 
-        if (!$isTutor && !$isAdmin) {
+        if (! $isTutor && ! $isAdmin) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized. Akses ini khusus untuk Tutor.',
@@ -767,7 +784,7 @@ class TutorController extends Controller
 
         // 3. Cari Jadwal Kelas
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             return response()->json([
                 'success' => false,
                 'message' => "Jadwal dengan ID {$id} tidak ditemukan.",
@@ -775,7 +792,7 @@ class TutorController extends Controller
         }
 
         // 4. Verifikasi Kepemilikan Jadwal: TOLAK TUTOR LAIN DENGAN HTTP 403 FORBIDDEN
-        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+        if (! $this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk melihat peserta jadwal milik Tutor lain.',
@@ -854,13 +871,14 @@ class TutorController extends Controller
     public function updateLinkKelas(Request $request, int $id): JsonResponse|RedirectResponse
     {
         // 1. Verifikasi Autentikasi
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
                 ], 401);
             }
+
             return redirect()->route('login');
         }
 
@@ -875,7 +893,7 @@ class TutorController extends Controller
             ? $user->isAdmin()
             : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
 
-        if (!$isTutor && !$isAdmin) {
+        if (! $isTutor && ! $isAdmin) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -887,7 +905,7 @@ class TutorController extends Controller
 
         // 3. Cari Jadwal Kelas
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -898,7 +916,7 @@ class TutorController extends Controller
         }
 
         // 4. Verifikasi Kepemilikan Jadwal: Tolak Tutor Lain (AC Keamanan: HTTP 403)
-        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+        if (! $this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
             $msg = 'Unauthorized. Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk mengubah tautan kelas online pada jadwal milik Tutor lain.';
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
@@ -922,6 +940,7 @@ class TutorController extends Controller
                     ],
                 ], 422);
             }
+
             return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
         }
 
@@ -939,7 +958,7 @@ class TutorController extends Controller
         $isHttps = str_starts_with(strtolower($link), 'https://');
         $isValidUrl = filter_var($link, FILTER_VALIDATE_URL) !== false && $isHttps;
 
-        if (!$isValidUrl) {
+        if (! $isValidUrl) {
             $msg = 'Tautan kelas online tidak valid. URL harus merupakan tautan sah yang diawali dengan https:// (contoh: https://meet.google.com/... atau https://zoom.us/...).';
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
@@ -950,6 +969,7 @@ class TutorController extends Controller
                     ],
                 ], 422);
             }
+
             return back()->withErrors(['link_kelas' => $msg])->with('error', $msg);
         }
 
@@ -981,10 +1001,11 @@ class TutorController extends Controller
      */
     public function simpanPresensi(Request $request, int $id, PresensiService $presensiService): JsonResponse|RedirectResponse
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
             }
+
             return redirect()->route('login');
         }
 
@@ -996,7 +1017,7 @@ class TutorController extends Controller
             ? $user->isAdmin()
             : strcasecmp((string) (session('role') ?? $user->role), 'Admin') === 0;
 
-        if (!$isTutor && !$isAdmin) {
+        if (! $isTutor && ! $isAdmin) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized. Akses ini khusus untuk Tutor.'], 403);
             }
@@ -1004,14 +1025,15 @@ class TutorController extends Controller
         }
 
         $jadwal = Jadwal::find($id);
-        if (!$jadwal) {
+        if (! $jadwal) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => "Jadwal dengan ID {$id} tidak ditemukan."], 404);
             }
+
             return back()->withErrors(['jadwal' => 'Jadwal kelas tidak ditemukan.']);
         }
 
-        if (!$this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
+        if (! $this->authorizeJadwalBelongsToTutor($jadwal, $user)) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized. Anda tidak memiliki izin mengisi presensi jadwal Tutor lain.'], 403);
             }
@@ -1046,4 +1068,3 @@ class TutorController extends Controller
         return redirect()->route('tutor')->with('success', $pesan);
     }
 }
-

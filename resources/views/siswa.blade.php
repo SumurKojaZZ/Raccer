@@ -811,6 +811,76 @@
                         @endif
                     </div>
                 </div>
+                <!-- B-61: Modul & Materi Belajar Ramah Anak -->
+                <section class="mt-4 p-4 rounded-4 bg-white border shadow-sm" id="modulBelajarSiswa">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                                style="width: 40px; height: 40px; background: #fef3c7; color: #d97706; font-size: 1.25rem;">
+                                <i class="bi bi-book-half"></i>
+                            </span>
+                            <div>
+                                <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">Belajar Seru</small>
+                                <h3 class="heading-kid fw-bold mb-0 text-dark" style="font-size: 1.25rem;">Modul &amp; Materi Belajarku</h3>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-1" style="background: #dbeafe; color: #1e40af; font-size: 0.78rem;">
+                            {{ isset($materiSiswaList) ? $materiSiswaList->count() : 0 }} Materi
+                        </span>
+                    </div>
+
+                    @if (isset($materiSiswaList) && $materiSiswaList->isNotEmpty())
+                        <div class="row g-3">
+                            @foreach ($materiSiswaList as $mt)
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="border rounded-4 p-3 h-100 d-flex flex-column bg-light bg-opacity-50">
+                                        @if ($mt->hasModul() && $mt->isImage())
+                                            <a href="{{ route('materi.preview', $mt->id) }}" target="_blank" class="d-block mb-2">
+                                                <img src="{{ route('materi.preview', $mt->id) }}" alt="{{ $mt->judul_topik }}"
+                                                    class="img-fluid rounded-3 border w-100" style="height: 150px; object-fit: cover;">
+                                            </a>
+                                        @elseif ($mt->hasModul())
+                                            <div class="rounded-3 border bg-white d-flex align-items-center justify-content-center mb-2 text-primary"
+                                                style="height: 110px; font-size: 2.2rem;">
+                                                <i class="bi {{ $mt->isPdf() ? 'bi-file-earmark-pdf-fill text-danger' : 'bi-file-earmark-slides-fill text-warning' }}"></i>
+                                            </div>
+                                        @endif
+
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                            <span class="badge {{ $mt->is_tuntas ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }} rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                                {{ $mt->is_tuntas ? 'Selesai!' : 'Yuk Pelajari' }}
+                                            </span>
+                                            <small class="text-muted" style="font-size: 0.72rem;">{{ $mt->jadwal?->formatted_tanggal ?? '' }}</small>
+                                        </div>
+
+                                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.94rem;">{{ $mt->judul_topik }}</h6>
+                                        @if (! empty($mt->deskripsi))
+                                            <p class="text-muted mb-2 flex-grow-1" style="font-size: 0.8rem;">{{ \Illuminate\Support\Str::limit($mt->deskripsi, 100) }}</p>
+                                        @else
+                                            <div class="flex-grow-1"></div>
+                                        @endif
+
+                                        @if ($mt->hasModul())
+                                            <div class="d-flex gap-2 mt-2">
+                                                <a href="{{ route('materi.preview', $mt->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 fw-semibold" style="font-size: 0.78rem;">
+                                                    <i class="bi bi-eye me-1"></i>Buka
+                                                </a>
+                                                <a href="{{ route('materi.download', $mt->id) }}" class="btn btn-sm btn-primary rounded-pill flex-grow-1 fw-semibold" style="font-size: 0.78rem;">
+                                                    <i class="bi bi-download me-1"></i>Unduh
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="text-center py-4 text-muted" style="font-size: 0.88rem;">
+                            <i class="bi bi-journal-bookmark fs-1 d-block mb-2 text-primary opacity-50"></i>
+                            Belum ada modul belajar dari Kak Tutor. Tunggu ya!
+                        </div>
+                    @endif
+                </section>
             </div>
         </main>
     </div>
