@@ -178,6 +178,14 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // API Update Kontak WhatsApp Wali & Domisili Akun Keluarga Beserta Pencatatan Log (Backlog B-42 - Arta Maruf Rifaa Ulwan)
     Route::get('/api/admin/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.admin.keluarga.show');
     Route::get('/api/keluarga/{id}', [AdminController::class, 'showKeluarga'])->name('api.keluarga.show');
+
+    // Manajemen Kredensial & Akun Keluarga (Sprint 5: B-17 & B-18)
+    Route::post('/admin/keluarga/{id}/kirim-whatsapp', [AdminController::class, 'kirimKredensialWhatsapp'])->whereNumber('id')->name('admin.keluarga.kirim-whatsapp');
+    Route::post('/api/admin/keluarga/{id}/kirim-whatsapp', [AdminController::class, 'kirimKredensialWhatsapp'])->whereNumber('id')->name('api.admin.keluarga.kirim-whatsapp');
+    Route::post('/admin/orang-tua/{id}/reset-password', [AdminController::class, 'resetPasswordOrangTua'])->whereNumber('id')->name('admin.orang-tua.reset-password');
+    Route::post('/api/admin/orang-tua/{id}/reset-password', [AdminController::class, 'resetPasswordOrangTua'])->whereNumber('id')->name('api.admin.orang-tua.reset-password');
+    Route::post('/admin/siswa/{id}/reset-pin', [AdminController::class, 'resetPinSiswa'])->whereNumber('id')->name('admin.siswa.reset-pin');
+    Route::post('/api/admin/siswa/{id}/reset-pin', [AdminController::class, 'resetPinSiswa'])->whereNumber('id')->name('api.admin.siswa.reset-pin');
     Route::match(['post', 'put', 'patch'], '/api/admin/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update-kontak-domisili');
     Route::match(['post', 'put', 'patch'], '/api/keluarga/{id}/update-kontak-domisili', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.keluarga.update-kontak-domisili');
     Route::match(['put', 'patch'], '/api/admin/keluarga/{id}', [AdminController::class, 'updateKontakDomisiliKeluarga'])->name('api.admin.keluarga.update');
@@ -317,6 +325,10 @@ Route::middleware(['auth', 'orang_tua', CheckIdleTimeout::class])->group(functio
     Route::delete('/orang-tua/secondary-parent', [OrangTuaController::class, 'destroySecondaryParentOrangTua'])->name('orang-tua.secondary-parent.destroy');
     Route::post('/orang-tua/anak/{id}/bukti-pembayaran', [OrangTuaController::class, 'uploadBuktiPembayaran'])->name('orang-tua.anak.bukti-pembayaran');
     Route::get('/orang-tua/anak/{id}/rapor/pdf', [RubrikRaporController::class, 'downloadRaporPdf'])->whereNumber('id')->name('orang-tua.anak.rapor.pdf');
+    Route::match(['put', 'patch', 'post'], '/orang-tua/ubah-password', [OrangTuaController::class, 'updatePasswordMandiri'])->name('orang-tua.password.update');
+    Route::match(['put', 'patch', 'post'], '/api/orang-tua/ubah-password', [OrangTuaController::class, 'updatePasswordMandiri'])->name('api.orang-tua.password.update');
+    Route::get('/api/orang-tua/keluarga/struktur', [OrangTuaController::class, 'getStrukturKeluarga'])->name('api.orang-tua.keluarga.struktur');
+    Route::get('/api/orang-tua/keluarga/{id}/struktur', [OrangTuaController::class, 'getStrukturKeluarga'])->whereNumber('id')->name('api.orang-tua.keluarga.struktur.show');
 
     // B-46: Daftar Pengumuman Lembaga untuk Orang Tua (Baca-saja)
     Route::get('/api/orang-tua/pengumuman', [PengumumanController::class, 'indexOrangTua'])->name('api.orang-tua.pengumuman.index');

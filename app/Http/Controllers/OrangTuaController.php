@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AkunKeluarga;
+use App\Models\LogResetKredensial;
 use App\Models\OrangTua;
 use App\Models\PaketSiswa;
 use App\Models\Siswa;
@@ -917,5 +918,170 @@ class OrangTuaController extends Controller
         }
 
         return Storage::disk('local')->response($path);
+    }
+
+    /**
+     * B-44: Ubah kata sandi mandiri oleh Orang Tua dengan verifikasi kata sandi lama.
+     */
+    public function updatePasswordMandiri(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isOrangTua()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Orang Tua.'], 403);
+            }
+            abort(403, 'Akses ditolak. Khusus Orang Tua.');
+        }
+
+        $validated = $request->validate([
+            'password_lama' => ['required', 'string'],
+            'password_baru' => ['required', 'string', 'min:8', 'max:100', 'confirmed', 'different:password_lama'],
+        ], [
+            'password_lama.required' => 'Kata sandi lama wajib diisi.',
+            'password_baru.required' => 'Kata sandi baru wajib diisi.',
+            'password_baru.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password_baru.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+            'password_baru.different' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+        ]);
+
+        $idPengguna = session('id_pengguna');
+        $pengguna = null;
+        if (Schema::hasTable('pengguna')) {
+            if ($idPengguna) {
+                $pengguna = DB::table('pengguna')->where('id_pengguna', $idPengguna)->first();
+            }
+            if (! $pengguna && ! empty($user->username)) {
+                $pengguna = DB::table('pengguna')->where('username', $user->username)->first();
+            }
+        }
+
+        $currentHash = $pengguna?->password_hash ?? $user->password;
+        if (empty($currentHash) || ! Hash::check((string) $validated['password_lama'], (string) $currentHash)) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                throw ValidationException::withMessages([
+                    'password_lama' => ['Kata sandi lama tidak sesuai.'],
+                ]);
+            }
+
+            return back()->withErrors(['password_lama' => 'Kata sandi lama tidak sesuai.'])->withInput($request->except(['password_lama', 'password_baru', 'password_baru_confirmation']));
+        }
+
+        $newHash = Hash::make((string) $validated['password_baru']);
+
+        if ($pengguna && Schema::hasTable('pengguna')) {
+            DB::table('pengguna')
+                ->where('id_pengguna', $pengguna->id_pengguna)
+                ->update(['password_hash' => $newHash]);
+        }
+
+        $user->password = $newHash;
+        $user->save();
+
+        $idKeluarga = self::resolveKeluargaIdFromUser($user);
+        if (Schema::hasTable('log_reset_kredensial')) {
+            LogResetKredensial::create([
+                'id_keluarga' => $idKeluarga,
+                'target_type' => 'Orang_Tua',
+                'target_id' => $pengguna?->id_pengguna ?? $user->id,
+                'target_username' => $pengguna?->username ?? $user->username,
+                'aksi' => 'ubah_password_mandiri',
+                'pelaku_id' => $user->id,
+                'pelaku_nama' => $user->name,
+                'pelaku_role' => 'Orang_Tua',
+                'ip_address' => $request->ip(),
+                'catatan' => 'Orang Tua mengubah kata sandi secara mandiri.',
+            ]);
+        }
+
+        $msg = 'Kata sandi Anda berhasil diperbarui.';
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['success' => true, 'message' => $msg]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * B-45: Melihat struktur Akun Keluarga serta username & PIN anak (dimasking, anti-IDOR).
+     */
+    public function getStrukturKeluarga(Request $request, ?int $id = null): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isOrangTua()) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Orang Tua.'], 403);
+        }
+
+        $idKeluargaUser = self::resolveKeluargaIdFromUser($user);
+        if (! $idKeluargaUser) {
+            return response()->json(['success' => false, 'message' => 'Akun Keluarga tidak ditemukan.'], 404);
+        }
+
+        if ($id !== null && (int) $id !== (int) $idKeluargaUser) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak berhak melihat struktur Akun Keluarga lain.',
+            ], 403);
+        }
+
+        $keluarga = Schema::hasTable('akun_keluarga')
+            ? DB::table('akun_keluarga')->where('id_keluarga', $idKeluargaUser)->first()
+            : null;
+
+        $ortuRows = Schema::hasTable('orang_tua')
+            ? DB::table('orang_tua')->where('id_keluarga', $idKeluargaUser)->orderBy('jenis_wali')->get()
+            : collect();
+
+        $orangTuaData = $ortuRows->map(function ($ot) {
+            $username = (! empty($ot->id_pengguna) && Schema::hasTable('pengguna'))
+                ? DB::table('pengguna')->where('id_pengguna', $ot->id_pengguna)->value('username')
+                : null;
+
+            return [
+                'id_orang_tua' => $ot->id_orang_tua,
+                'jenis_wali' => $ot->jenis_wali,
+                'nama_lengkap' => $ot->nama_lengkap,
+                'hubungan' => $ot->hubungan,
+                'username' => $username,
+                'nomor_whatsapp' => $ot->nomor_whatsapp,
+            ];
+        })->values();
+
+        $siswaRows = Schema::hasTable('siswa')
+            ? DB::table('siswa')->where('id_keluarga', $idKeluargaUser)->orderBy('id_siswa')->get()
+            : collect();
+
+        $anakData = $siswaRows->map(function ($s) {
+            $pengguna = (! empty($s->id_pengguna) && Schema::hasTable('pengguna'))
+                ? DB::table('pengguna')->where('id_pengguna', $s->id_pengguna)->first(['username', 'password_hash'])
+                : null;
+
+            $hasPin = ! empty($s->pin_hash) || ! empty($pengguna?->password_hash);
+
+            return [
+                'id_siswa' => $s->id_siswa,
+                'nama_lengkap' => $s->nama_lengkap ?? $s->nama,
+                'nama_panggilan' => $s->nama_panggilan,
+                'program' => $s->program,
+                'jenjang' => $s->jenjang,
+                'kelas' => $s->kelas,
+                'username' => $pengguna?->username,
+                'pin_masked' => $hasPin ? '••••••' : 'Belum diatur',
+                'has_pin' => $hasPin,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'keluarga' => $keluarga ? [
+                    'id_keluarga' => $keluarga->id_keluarga,
+                    'nama_keluarga' => $keluarga->nama_keluarga,
+                    'alamat_domisili' => $keluarga->alamat_domisili,
+                    'kota_kabupaten' => $keluarga->kota_kabupaten ?? null,
+                ] : null,
+                'orang_tua' => $orangTuaData,
+                'anak' => $anakData,
+            ],
+        ]);
     }
 }

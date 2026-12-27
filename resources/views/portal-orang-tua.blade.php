@@ -266,6 +266,9 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#modalEditKontakDomisili">
                                     <i class="bi bi-pencil-square"></i> Ubah Kontak & Domisili
                                 </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.78rem;" data-bs-toggle="modal" data-bs-target="#modalUbahPasswordMandiri">
+                                    <i class="bi bi-key-fill"></i> Ubah Sandi
+                                </button>
                                 <a href="{{ route('orang-tua.edit-kontak') }}" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-muted" style="font-size: 0.78rem;" title="Buka Halaman Penuh">
                                     <i class="bi bi-arrows-fullscreen"></i>
                                 </a>
@@ -354,6 +357,103 @@
                             </div>
                         @endif
                     @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2.5: Struktur Akun Keluarga & Kredensial Anak (B-45, PIN Dimasking) -->
+        <div class="portal-card p-4 mb-4" id="sectionStrukturKeluarga">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white"
+                        style="width: 36px; height: 36px; background-color: #3b4b7c;">
+                        <i class="bi bi-diagram-3-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 1.02rem;">Struktur Akun Keluarga &amp; Kredensial Anak</h5>
+                        <small class="text-muted" style="font-size: 0.78rem;">Daftar wali &amp; akun login anak (PIN 6 digit selalu dimasking demi keamanan)</small>
+                    </div>
+                </div>
+                <span class="badge bg-light text-secondary border rounded-pill px-3 py-1" style="font-size: 0.74rem;">
+                    <i class="bi bi-shield-lock-fill text-primary me-1"></i>Privasi Terjaga
+                </span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                        <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">Wali Terdaftar</div>
+                        <div class="d-flex flex-column gap-2" style="font-size: 0.84rem;">
+                            @if($primaryParent)
+                                @php
+                                    $primaryUsername = !empty($primaryParent->id_pengguna) && \Illuminate\Support\Facades\Schema::hasTable('pengguna')
+                                        ? \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $primaryParent->id_pengguna)->value('username')
+                                        : null;
+                                @endphp
+                                <div class="p-2 bg-white rounded-2 border">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark">{{ $primaryParent->nama_lengkap }}</span>
+                                        <span class="badge badge-role-primary rounded-pill" style="font-size: 0.68rem;">Primary</span>
+                                    </div>
+                                    <small class="text-muted d-block">Username: <span class="font-monospace text-dark">{{ $primaryUsername ?? '-' }}</span></small>
+                                </div>
+                            @endif
+                            @if($secondaryParent)
+                                @php
+                                    $secondaryUsername = !empty($secondaryParent->id_pengguna) && \Illuminate\Support\Facades\Schema::hasTable('pengguna')
+                                        ? \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $secondaryParent->id_pengguna)->value('username')
+                                        : null;
+                                @endphp
+                                <div class="p-2 bg-white rounded-2 border">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark">{{ $secondaryParent->nama_lengkap }}</span>
+                                        <span class="badge badge-role-secondary rounded-pill" style="font-size: 0.68rem;">Secondary</span>
+                                    </div>
+                                    <small class="text-muted d-block">Username: <span class="font-monospace text-dark">{{ $secondaryUsername ?? '-' }}</span></small>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-7">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                        <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">Akun Login Anak (Username &amp; PIN Dimasking)</div>
+                        @if($siswaList->isNotEmpty())
+                            <div class="table-responsive">
+                                <table class="table table-sm table-borderless align-middle mb-0" style="font-size: 0.83rem;">
+                                    <thead>
+                                        <tr class="text-muted border-bottom">
+                                            <th>Nama Anak</th>
+                                            <th>Username</th>
+                                            <th>PIN (6 Digit)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($siswaList as $anakItem)
+                                            @php
+                                                $anakPengguna = !empty($anakItem->id_pengguna) && \Illuminate\Support\Facades\Schema::hasTable('pengguna')
+                                                    ? \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $anakItem->id_pengguna)->first(['username', 'password_hash'])
+                                                    : null;
+                                                $hasAnakPin = !empty($anakItem->pin_hash) || !empty($anakPengguna?->password_hash);
+                                            @endphp
+                                            <tr class="border-bottom">
+                                                <td class="fw-semibold text-dark">{{ $anakItem->nama_lengkap ?? $anakItem->nama }}</td>
+                                                <td><span class="badge bg-white text-dark border font-monospace">{{ $anakPengguna?->username ?? '-' }}</span></td>
+                                                <td>
+                                                    <span class="badge {{ $hasAnakPin ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary' }} font-monospace">
+                                                        {{ $hasAnakPin ? '••••••' : 'Belum diatur' }}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <p class="text-muted mb-0 small">Belum ada akun anak terdaftar.</p>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -1033,6 +1133,51 @@
                         <button type="button" class="btn btn-light rounded-pill px-3 py-1 text-secondary" data-bs-dismiss="modal" style="font-size: 0.84rem;">Batal</button>
                         <button type="submit" class="btn text-white rounded-pill px-4 py-1 fw-semibold shadow-sm" style="background-color: #6366f1; font-size: 0.84rem;">
                             <i class="bi bi-save me-1"></i> Simpan Data Secondary Parent
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ubah Kata Sandi Mandiri (B-44) -->
+    <div class="modal fade" id="modalUbahPasswordMandiri" tabindex="-1" aria-labelledby="modalUbahPasswordMandiriLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                <div class="modal-header border-0 pb-2 bg-light">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white"
+                            style="width: 34px; height: 34px; background-color: #3b4b7c;">
+                            <i class="bi bi-key-fill"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark" id="modalUbahPasswordMandiriLabel">Ubah Kata Sandi Mandiri</h6>
+                            <small class="text-muted" style="font-size: 0.74rem;">Verifikasi kata sandi lama sebelum menyimpan sandi baru</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ route('orang-tua.password.update') }}">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Kata Sandi Lama <span class="text-danger">*</span></label>
+                            <input type="password" name="password_lama" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Kata Sandi Baru (min. 8 karakter) <span class="text-danger">*</span></label>
+                            <input type="password" name="password_baru" class="form-control form-control-sm" minlength="8" required>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">Konfirmasi Kata Sandi Baru <span class="text-danger">*</span></label>
+                            <input type="password" name="password_baru_confirmation" class="form-control form-control-sm" minlength="8" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light rounded-pill px-3 py-1 text-secondary" data-bs-dismiss="modal" style="font-size: 0.84rem;">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1 fw-semibold" style="font-size: 0.84rem;">
+                            <i class="bi bi-check-lg me-1"></i> Simpan Kata Sandi
                         </button>
                     </div>
                 </form>

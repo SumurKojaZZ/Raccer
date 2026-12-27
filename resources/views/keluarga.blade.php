@@ -591,6 +591,29 @@
                     </div>
                 @endif
 
+                @if (session('wa_kredensial_url'))
+                    <div class="alert alert-success rounded-3 mb-4 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                        <div>
+                            <i class="bi bi-whatsapp me-2"></i>
+                            <strong>Kredensial {{ session('wa_kredensial_keluarga') }} siap dikirim</strong> (tanpa password plaintext lama).
+                        </div>
+                        <a href="{{ session('wa_kredensial_url') }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-whatsapp me-1"></i> Buka WhatsApp (wa.me)
+                        </a>
+                    </div>
+                @endif
+
+                @if (session('reset_credential_once'))
+                    <div class="alert alert-warning rounded-3 mb-4 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                        <div>
+                            <i class="bi bi-shield-lock-fill me-2"></i>
+                            <strong>{{ session('reset_credential_once')['label'] ?? 'Kredensial Baru' }}:</strong>
+                            <span class="badge bg-dark text-white font-monospace fs-6 ms-1">{{ session('reset_credential_once')['value'] ?? '-' }}</span>
+                            <small class="d-block text-muted mt-1">Salin sekarang — nilai ini hanya ditampilkan satu kali dan tersimpan sebagai hash di database.</small>
+                        </div>
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
                         <div class="fw-bold mb-1" style="font-size: 0.88rem;"><i class="bi bi-exclamation-triangle-fill me-1"></i> Terdapat kesalahan input:</div>
@@ -914,6 +937,37 @@
                                                         <i class="bi bi-pencil-square text-secondary"></i> Edit Data Keluarga
                                                     </a>
                                                 </li>
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.keluarga.kirim-whatsapp', $s->id_keluarga ?? 1) }}">
+                                                        @csrf
+                                                        <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                            <i class="bi bi-whatsapp text-success"></i> Kirim Info Kredensial WA
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.siswa.reset-pin', $s->id_siswa ?? $s->id ?? 1) }}">
+                                                        @csrf
+                                                        <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                            <i class="bi bi-key text-warning"></i> Reset PIN 6 Digit Anak
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                @if ($s->keluarga && $s->keluarga->orangTua && $s->keluarga->orangTua->isNotEmpty())
+                                                    @php
+                                                        $waliUtama = $s->keluarga->orangTua->firstWhere('jenis_wali', 'Primary_Parent') ?? $s->keluarga->orangTua->first();
+                                                    @endphp
+                                                    @if ($waliUtama)
+                                                        <li>
+                                                            <form method="POST" action="{{ route('admin.orang-tua.reset-password', $waliUtama->id_orang_tua) }}">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                                    <i class="bi bi-shield-lock text-danger"></i> Reset Sandi Wali Utama
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                @endif
                                                 <li>
                                                     <form method="POST" action="{{ route('admin.keluarga.toggle-pembayaran', $s->id_siswa ?? $s->id ?? 1) }}">
                                                         @csrf

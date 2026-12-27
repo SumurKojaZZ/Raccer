@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\Admin\EnsuresAdminSchema;
 use App\Http\Controllers\Concerns\Admin\ManagesAdminDashboardAndTutor;
 use App\Http\Controllers\Concerns\Admin\ManagesJadwalAndPeserta;
 use App\Http\Controllers\Concerns\Admin\ManagesKeluarga;
+use App\Http\Controllers\Concerns\Admin\ManagesKredensialKeluarga;
 use App\Http\Controllers\Concerns\Admin\ManagesOrangTuaAndKontak;
 use App\Http\Controllers\Concerns\Admin\ManagesPaketBelajar;
 use App\Http\Controllers\Concerns\Admin\ManagesSiswa;
@@ -22,6 +23,7 @@ class AdminController extends Controller
     use ManagesAdminDashboardAndTutor;
     use ManagesJadwalAndPeserta;
     use ManagesKeluarga;
+    use ManagesKredensialKeluarga;
     use ManagesOrangTuaAndKontak;
     use ManagesPaketBelajar;
     use ManagesSiswa;
