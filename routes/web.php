@@ -54,7 +54,14 @@ Route::middleware(['auth', CheckIdleTimeout::class, 'admin'])->group(function ()
     Route::get('/admin/penjadwalan', [AdminController::class, 'penjadwalan'])->name('admin.penjadwalan');
     Route::get('/admin/tutor', [AdminController::class, 'tutor'])->name('admin.tutor');
     Route::post('/admin/tutor', [AdminController::class, 'storeTutor'])->name('admin.tutor.store');
-    Route::post('/admin/tutor/{id}/toggle-status', [AdminController::class, 'toggleStatusTutor'])->name('admin.tutor.toggle-status');
+    Route::match(['put', 'patch', 'post'], '/admin/tutor/{id}', [AdminController::class, 'updateTutor'])->whereNumber('id')->name('admin.tutor.update');
+    Route::post('/admin/tutor/{id}/reset-password', [AdminController::class, 'resetPasswordTutor'])->whereNumber('id')->name('admin.tutor.reset-password');
+    Route::post('/admin/tutor/{id}/toggle-status', [AdminController::class, 'toggleStatusTutor'])->whereNumber('id')->name('admin.tutor.toggle-status');
+
+    // Manajemen Katalog Jenis Program Kelas (Sprint 5: B-05)
+    Route::post('/admin/program-kelas', [AdminController::class, 'storeProgramKelas'])->name('admin.program-kelas.store');
+    Route::match(['put', 'patch', 'post'], '/admin/program-kelas/{id}', [AdminController::class, 'updateProgramKelas'])->whereNumber('id')->name('admin.program-kelas.update');
+    Route::post('/admin/program-kelas/{id}/toggle-status', [AdminController::class, 'toggleStatusProgramKelas'])->whereNumber('id')->name('admin.program-kelas.toggle-status');
     Route::post('/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('admin.siswa.toggle-status');
     Route::post('/admin/jadwal', [AdminController::class, 'storeJadwal'])->name('admin.jadwal.store');
     Route::get('/admin/keluarga', [AdminController::class, 'keluarga'])->name('admin.keluarga');
@@ -174,6 +181,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/api/admin/siswa', [AdminController::class, 'storeSiswa'])->name('api.admin.siswa.store');
     Route::post('/api/siswa', [AdminController::class, 'storeSiswa'])->name('api.siswa.store');
     Route::post('/api/admin/siswa/{id}/toggle-status', [AdminController::class, 'toggleStatusSiswa'])->name('api.admin.siswa.toggle-status');
+    Route::match(['put', 'patch', 'post'], '/api/admin/tutor/{id}', [AdminController::class, 'updateTutor'])->whereNumber('id')->name('api.admin.tutor.update');
+    Route::post('/api/admin/tutor/{id}/reset-password', [AdminController::class, 'resetPasswordTutor'])->whereNumber('id')->name('api.admin.tutor.reset-password');
+    Route::post('/api/admin/tutor/{id}/toggle-status', [AdminController::class, 'toggleStatusTutor'])->whereNumber('id')->name('api.admin.tutor.toggle-status');
+    Route::get('/api/admin/program-kelas', [AdminController::class, 'indexProgramKelas'])->name('api.admin.program-kelas.index');
+    Route::post('/api/admin/program-kelas', [AdminController::class, 'storeProgramKelas'])->name('api.admin.program-kelas.store');
+    Route::match(['put', 'patch', 'post'], '/api/admin/program-kelas/{id}', [AdminController::class, 'updateProgramKelas'])->whereNumber('id')->name('api.admin.program-kelas.update');
+    Route::post('/api/admin/program-kelas/{id}/toggle-status', [AdminController::class, 'toggleStatusProgramKelas'])->whereNumber('id')->name('api.admin.program-kelas.toggle-status');
     Route::match(['put', 'patch', 'post'], '/admin/siswa/{id}/status', [AdminController::class, 'updateStatusSiswa'])->whereNumber('id')->name('admin.siswa.status.update');
     Route::match(['put', 'patch', 'post'], '/api/admin/siswa/{id}/status', [AdminController::class, 'updateStatusSiswa'])->whereNumber('id')->name('api.admin.siswa.status.update');
 

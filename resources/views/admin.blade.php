@@ -1625,13 +1625,28 @@
                                                 </span>
                                             </td>
                                             <td class="text-end text-nowrap">
-                                                <form action="{{ route('admin.tutor.toggle-status', $tut->id_tutor) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    <input type="hidden" name="redirect_to" value="admin">
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1" style="font-size: 0.74rem;">
-                                                        {{ ($tut->status ?? 'Aktif') === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1"
+                                                        style="font-size: 0.74rem;"
+                                                        onclick="openModalEditTutorAdmin({{ (int) $tut->id_tutor }}, '{{ addslashes($tut->nama_gelar ?: ($tut->nama_lengkap ?: '')) }}', '{{ addslashes($tut->whatsapp ?: ($tut->nomor_whatsapp ?: '')) }}', '{{ addslashes($tut->email ?: '') }}', '{{ addslashes($tut->tautan_meeting ?: '') }}', '{{ addslashes($tut->jenjang_modul ?: '') }}', '{{ addslashes($tut->penempatan ?: '') }}', '{{ addslashes($tut->max_kelas_minggu ?: '') }}', '{{ addslashes($tut->preferensi_mengajar ?: '') }}')">
+                                                        <i class="bi bi-pencil-square me-1"></i>Edit
                                                     </button>
-                                                </form>
+                                                    <form action="{{ route('admin.tutor.reset-password', $tut->id_tutor) }}" method="POST" class="d-inline">
+                                                        @csrf
+                                                        <input type="hidden" name="redirect_to" value="admin">
+                                                        <button type="submit" class="btn btn-sm btn-outline-warning text-dark rounded-3 px-2 py-1" style="font-size: 0.74rem;">
+                                                            <i class="bi bi-key me-1"></i>Reset Sandi
+                                                        </button>
+                                                    </form>
+                                                    <form action="{{ route('admin.tutor.toggle-status', $tut->id_tutor) }}" method="POST" class="d-inline">
+                                                        @csrf
+                                                        <input type="hidden" name="redirect_to" value="admin">
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1" style="font-size: 0.74rem;">
+                                                            {{ ($tut->status ?? 'Aktif') === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                        </button>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     @empty
@@ -1639,6 +1654,80 @@
                                             <td colspan="5" class="text-center text-muted py-4">
                                                 Belum ada data tutor terdaftar. Klik <strong>Tambah Tutor</strong> untuk menambahkan akun pengajar.
                                             </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SECTION: KATALOG PROGRAM KELAS (B-05) ================= -->
+                <section id="sectionProgramKelas" class="admin-section mt-4 pt-2">
+                    <div class="dash-card p-4">
+                        <div class="section-divider-header pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="section-icon-pill bg-primary-subtle text-primary">
+                                    <i class="bi bi-journal-bookmark-fill"></i>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Katalog Program Kelas</h5>
+                                    <small class="text-muted">Kelola daftar jenis program kelas (tambah, ubah, aktif/nonaktif) untuk jadwal baru (B-05).</small>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge-soft-primary px-3 py-1 rounded-pill" style="font-size: 0.76rem;">
+                                    {{ ($programKelasList ?? collect())->where('status_aktif', true)->count() }} aktif / {{ ($programKelasList ?? collect())->count() }} total
+                                </span>
+                                <button type="button" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#modalTambahProgramKelas">
+                                    <i class="bi bi-plus-lg me-1"></i>Tambah Program
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive mt-3">
+                            <table class="table table-hover align-middle mb-0" style="font-size: 0.86rem;">
+                                <thead class="table-light text-muted text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                                    <tr>
+                                        <th>Nama Program</th>
+                                        <th>Jenjang</th>
+                                        <th>Deskripsi</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($programKelasList ?? collect() as $prog)
+                                        <tr>
+                                            <td class="fw-semibold text-dark">{{ $prog->nama_program }}</td>
+                                            <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1">{{ $prog->jenjang }}</span></td>
+                                            <td class="text-muted" style="font-size: 0.8rem;">{{ $prog->deskripsi ?: '-' }}</td>
+                                            <td>
+                                                <span class="{{ $prog->status_aktif ? 'badge-soft-success' : 'badge-soft-secondary' }}">
+                                                    {{ $prog->status_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1"
+                                                        style="font-size: 0.74rem;"
+                                                        onclick="openModalEditProgramKelas({{ (int) $prog->id_program }}, '{{ addslashes($prog->nama_program) }}', '{{ addslashes($prog->jenjang) }}', '{{ addslashes($prog->deskripsi ?? '') }}', {{ (int) $prog->urutan }})">
+                                                        <i class="bi bi-pencil-square me-1"></i>Ubah
+                                                    </button>
+                                                    <form action="{{ route('admin.program-kelas.toggle-status', $prog->id_program) }}" method="POST" class="d-inline">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1" style="font-size: 0.74rem;">
+                                                            {{ $prog->status_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">Belum ada program kelas di katalog.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -2154,8 +2243,17 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Program Kelas</label>
-                            <input type="text" name="program" class="form-control rounded-3"
-                                placeholder="Contoh: Junior Robotics" value="{{ old('program') }}" required>
+                            <select name="program" class="form-select rounded-3" required>
+                                <option value="" disabled {{ old('program') ? '' : 'selected' }}>Pilih Program Kelas...</option>
+                                @php
+                                    $catalogProgramsForSelect = ($activePrograms ?? collect())->isNotEmpty()
+                                        ? $activePrograms->pluck('nama_program')
+                                        : collect(['Junior Robotics', 'Robotic Scratch', 'Python for Kids', 'Arduino Explorer', 'AI Builder', 'IoT Smart Home']);
+                                @endphp
+                                @foreach ($catalogProgramsForSelect as $progName)
+                                    <option value="{{ $progName }}" {{ old('program') === $progName ? 'selected' : '' }}>{{ $progName }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size: 0.85rem;">Lokasi / Ruangan</label>
@@ -3991,6 +4089,171 @@
                 }
             });
         @endif
+    </script>
+    <!-- ================= MODAL: EDIT PROFIL TUTOR (B-08) ================= -->
+    <div class="modal fade" id="modalEditTutorAdmin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Perbarui Profil Tutor</h5>
+                        <small class="text-muted">Ubah biodata, kontak WhatsApp, email, atau penempatan tutor.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formEditTutorAdmin" action="">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="redirect_to" value="admin">
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nama Lengkap &amp; Gelar <span class="text-danger">*</span></label>
+                                <input type="text" name="nama_gelar" id="editTutorNamaGelar" class="form-control form-control-sm rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">No. WhatsApp <span class="text-danger">*</span></label>
+                                <input type="text" name="whatsapp" id="editTutorWhatsapp" class="form-control form-control-sm rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Email Akun <span class="text-danger">*</span></label>
+                                <input type="email" name="email" id="editTutorEmail" class="form-control form-control-sm rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Tautan Meeting</label>
+                                <input type="url" name="tautan_meeting" id="editTutorMeeting" class="form-control form-control-sm rounded-3" placeholder="https://meet.google.com/...">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Fokus Program / Modul <span class="text-danger">*</span></label>
+                                <input type="text" name="jenjang_modul" id="editTutorModul" class="form-control form-control-sm rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Penempatan Cabang / Lab <span class="text-danger">*</span></label>
+                                <input type="text" name="penempatan" id="editTutorPenempatan" class="form-control form-control-sm rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Maks. Kelas / Minggu</label>
+                                <input type="text" name="max_kelas_minggu" id="editTutorMaxKelas" class="form-control form-control-sm rounded-3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Preferensi Mengajar</label>
+                                <input type="text" name="preferensi_mengajar" id="editTutorPreferensi" class="form-control form-control-sm rounded-3">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-3 px-4 fw-semibold">Simpan Profil Tutor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH PROGRAM KELAS (B-05) ================= -->
+    <div class="modal fade" id="modalTambahProgramKelas" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark">Tambah Program Kelas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ route('admin.program-kelas.store') }}">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Program <span class="text-danger">*</span></label>
+                            <input type="text" name="nama_program" class="form-control form-control-sm rounded-3" placeholder="Contoh: Drone Coding" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Jenjang <span class="text-danger">*</span></label>
+                            <select name="jenjang" class="form-select form-select-sm rounded-3" required>
+                                <option value="TK">TK</option>
+                                <option value="SD">SD</option>
+                                <option value="SMP">SMP</option>
+                                <option value="TK & SD" selected>TK &amp; SD</option>
+                                <option value="SD & SMP">SD &amp; SMP</option>
+                                <option value="TK, SD & SMP">TK, SD &amp; SMP</option>
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label small fw-semibold">Deskripsi Singkat</label>
+                            <textarea name="deskripsi" rows="2" class="form-control form-control-sm rounded-3" placeholder="Penjelasan singkat program belajar..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-3 px-4 fw-semibold">Simpan Program</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: UBAH PROGRAM KELAS (B-05) ================= -->
+    <div class="modal fade" id="modalEditProgramKelas" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark">Ubah Program Kelas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formEditProgramKelas" action="">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Program <span class="text-danger">*</span></label>
+                            <input type="text" name="nama_program" id="editProgNama" class="form-control form-control-sm rounded-3" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Jenjang <span class="text-danger">*</span></label>
+                            <input type="text" name="jenjang" id="editProgJenjang" class="form-control form-control-sm rounded-3" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Deskripsi Singkat</label>
+                            <textarea name="deskripsi" id="editProgDeskripsi" rows="2" class="form-control form-control-sm rounded-3"></textarea>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label small fw-semibold">Urutan Tampil</label>
+                            <input type="number" name="urutan" id="editProgUrutan" min="1" class="form-control form-control-sm rounded-3">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-3 px-4 fw-semibold">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openModalEditTutorAdmin(id, namaGelar, whatsapp, email, meeting, modul, penempatan, maxKelas, preferensi) {
+            document.getElementById('formEditTutorAdmin').action = '{{ url('/admin/tutor') }}/' + id;
+            document.getElementById('editTutorNamaGelar').value = namaGelar || '';
+            document.getElementById('editTutorWhatsapp').value = whatsapp || '';
+            document.getElementById('editTutorEmail').value = email || '';
+            document.getElementById('editTutorMeeting').value = meeting || '';
+            document.getElementById('editTutorModul').value = modul || '';
+            document.getElementById('editTutorPenempatan').value = penempatan || '';
+            document.getElementById('editTutorMaxKelas').value = maxKelas || '';
+            document.getElementById('editTutorPreferensi').value = preferensi || '';
+            if (window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditTutorAdmin')).show();
+            }
+        }
+
+        function openModalEditProgramKelas(id, nama, jenjang, deskripsi, urutan) {
+            document.getElementById('formEditProgramKelas').action = '{{ url('/admin/program-kelas') }}/' + id;
+            document.getElementById('editProgNama').value = nama || '';
+            document.getElementById('editProgJenjang').value = jenjang || '';
+            document.getElementById('editProgDeskripsi').value = deskripsi || '';
+            document.getElementById('editProgUrutan').value = urutan || 1;
+            if (window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditProgramKelas')).show();
+            }
+        }
     </script>
 </body>
 

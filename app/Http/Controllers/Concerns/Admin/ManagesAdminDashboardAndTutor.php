@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Concerns\Admin;
 
 use App\Models\AkunKeluarga;
 use App\Models\Jadwal;
+use App\Models\LogResetKredensial;
 use App\Models\Pengumuman;
+use App\Models\ProgramKelas;
 use App\Models\Reschedule;
 use App\Models\Siswa;
 use App\Models\Tutor;
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 trait ManagesAdminDashboardAndTutor
@@ -176,6 +180,11 @@ trait ManagesAdminDashboardAndTutor
             ? Tutor::orderBy('id_tutor', 'desc')->get()
             : collect();
 
+        $programKelasList = Schema::hasTable('program_kelas')
+            ? ProgramKelas::orderBy('urutan')->orderBy('id_program')->get()
+            : collect();
+        $activePrograms = $programKelasList->where('status_aktif', true)->values();
+
         $allJadwalList = Schema::hasTable('jadwal')
             ? Jadwal::orderBy('tanggal', 'desc')->orderBy('waktu_mulai', 'asc')->get()
             : collect();
@@ -213,6 +222,8 @@ trait ManagesAdminDashboardAndTutor
             'daftarProgramDirektori',
             'daftarStatusPaketDirektori',
             'tutorList',
+            'programKelasList',
+            'activePrograms',
             'allJadwalList',
             'totalJadwalTerjadwal',
             'totalJadwalBerlangsung',
@@ -436,10 +447,198 @@ trait ManagesAdminDashboardAndTutor
     }
 
     /**
-     * Aktifkan atau Nonaktifkan akun tutor (Persetujuan / Aktivasi Admin).
+     * B-08: Perbarui profil Tutor oleh Admin.
      */
-    public function toggleStatusTutor(int $id): RedirectResponse
+    public function updateTutor(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        $user = Auth::user();
+        if (! $user || ! $user->isAdmin()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Admin.'], 403);
+            }
+            abort(403, 'Akses ditolak. Khusus Admin.');
+        }
+
+        $this->ensureTablesExist();
+
+        $tutor = Tutor::find($id);
+        if (! $tutor) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Data tutor tidak ditemukan.'], 404);
+            }
+
+            return back()->with('error', 'Data tutor tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'nama_gelar' => ['required', 'string', 'min:3', 'max:150'],
+            'whatsapp' => ['required', 'string', 'min:10', 'max:25'],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('tutor', 'email')->ignore($tutor->id_tutor, 'id_tutor'),
+            ],
+            'tautan_meeting' => ['nullable', 'url', 'max:255'],
+            'jenjang_modul' => ['required', 'string', 'max:100'],
+            'penempatan' => ['required', 'string', 'max:100'],
+            'max_kelas_minggu' => ['nullable', 'string', 'max:100'],
+            'preferensi_mengajar' => ['nullable', 'string', 'max:150'],
+        ], [
+            'nama_gelar.required' => 'Nama lengkap dan gelar wajib diisi.',
+            'whatsapp.required' => 'Nomor WhatsApp aktif wajib diisi.',
+            'email.required' => 'Email tutor wajib diisi.',
+            'email.email' => 'Format email tutor tidak valid.',
+            'email.unique' => 'Email tutor sudah digunakan tutor lain.',
+            'tautan_meeting.url' => 'Tautan meeting harus berupa URL yang valid.',
+            'jenjang_modul.required' => 'Fokus program kursus wajib dipilih.',
+            'penempatan.required' => 'Penempatan cabang / lab utama wajib dipilih.',
+        ]);
+
+        $cleanName = trim(explode(',', $validated['nama_gelar'])[0]);
+        $firstWord = explode(' ', $cleanName)[0] ?: $cleanName;
+        $panggilan = 'Kak '.$firstWord;
+
+        $tutor->update([
+            'nama_lengkap' => trim($validated['nama_gelar']),
+            'nama_gelar' => trim($validated['nama_gelar']),
+            'nama_panggilan' => $panggilan,
+            'nomor_whatsapp' => trim($validated['whatsapp']),
+            'whatsapp' => trim($validated['whatsapp']),
+            'email' => trim($validated['email']),
+            'spesialisasi' => str_contains($validated['jenjang_modul'], 'TK') ? 'TK' : 'SD',
+            'jenjang_modul' => trim($validated['jenjang_modul']),
+            'penempatan' => trim($validated['penempatan']),
+            'tautan_meeting' => ! empty($validated['tautan_meeting']) ? trim((string) $validated['tautan_meeting']) : $tutor->tautan_meeting,
+            'max_kelas_minggu' => ! empty($validated['max_kelas_minggu']) ? trim((string) $validated['max_kelas_minggu']) : $tutor->max_kelas_minggu,
+            'preferensi_mengajar' => ! empty($validated['preferensi_mengajar']) ? trim((string) $validated['preferensi_mengajar']) : $tutor->preferensi_mengajar,
+        ]);
+
+        $msg = "Profil tutor {$tutor->nama_lengkap} berhasil diperbarui.";
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => $tutor->fresh(),
+            ]);
+        }
+
+        $targetRedirect = $request->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.tutor');
+
+        return $targetRedirect->with('success', $msg);
+    }
+
+    /**
+     * B-08: Reset password akun Tutor (hash + audit log tanpa menyimpan plaintext).
+     */
+    public function resetPasswordTutor(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isAdmin()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Admin.'], 403);
+            }
+            abort(403, 'Akses ditolak. Khusus Admin.');
+        }
+
+        $this->ensureTablesExist();
+
+        $tutor = Tutor::find($id);
+        if (! $tutor) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Data tutor tidak ditemukan.'], 404);
+            }
+
+            return back()->with('error', 'Data tutor tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'password_baru' => ['nullable', 'string', 'min:8', 'max:100'],
+        ], [
+            'password_baru.min' => 'Kata sandi baru tutor minimal 8 karakter.',
+        ]);
+
+        $plainPassword = ! empty($validated['password_baru'])
+            ? (string) $validated['password_baru']
+            : Str::password(10, true, true, false, false);
+        $hashedPassword = Hash::make($plainPassword);
+
+        $username = ltrim((string) ($tutor->username ?? ''), '@');
+        if ($tutor->id_pengguna && Schema::hasTable('pengguna')) {
+            $penggunaRow = DB::table('pengguna')->where('id_pengguna', $tutor->id_pengguna)->first();
+            if ($penggunaRow) {
+                $username = $penggunaRow->username ?: $username;
+                DB::table('pengguna')
+                    ->where('id_pengguna', $tutor->id_pengguna)
+                    ->update([
+                        'password_hash' => $hashedPassword,
+                        'jumlah_gagal_login' => 0,
+                        'terkunci_sampai' => null,
+                    ]);
+            }
+        }
+
+        if ($username !== '' && Schema::hasTable('users')) {
+            DB::table('users')
+                ->where('username', $username)
+                ->update(['password' => $hashedPassword]);
+        }
+
+        if (Schema::hasTable('log_reset_kredensial')) {
+            LogResetKredensial::create([
+                'id_keluarga' => null,
+                'target_type' => 'Tutor',
+                'target_id' => $tutor->id_tutor,
+                'target_username' => $username !== '' ? $username : null,
+                'aksi' => 'reset_password_tutor',
+                'pelaku_id' => $user->id,
+                'pelaku_nama' => $user->name ?? 'Admin',
+                'pelaku_role' => 'Admin',
+                'ip_address' => $request->ip(),
+                'catatan' => 'Reset kata sandi Tutor ('.$tutor->nama_lengkap.') oleh Admin.',
+            ]);
+        }
+
+        $msg = "Kata sandi untuk tutor {$tutor->nama_lengkap} berhasil direset.";
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => [
+                    'id_tutor' => $tutor->id_tutor,
+                    'username' => $username,
+                    'password_sementara' => $plainPassword,
+                ],
+            ]);
+        }
+
+        $targetRedirect = $request->input('redirect_to') === 'admin'
+            ? redirect()->route('admin')
+            : redirect()->route('admin.tutor');
+
+        return $targetRedirect
+            ->with('success', $msg)
+            ->with('reset_credential_once', [
+                'label' => 'Kata Sandi Sementara Tutor ('.($username !== '' ? $username : $tutor->nama_lengkap).')',
+                'value' => $plainPassword,
+            ]);
+    }
+
+    /**
+     * Aktifkan atau Nonaktifkan akun tutor (Persetujuan / Aktivasi Admin) [B-09].
+     */
+    public function toggleStatusTutor(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isAdmin()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Admin.'], 403);
+            }
+            abort(403, 'Akses ditolak. Khusus Admin.');
+        }
+
         $this->ensureTablesExist();
 
         $tutor = DB::table('tutor')->where('id_tutor', $id)->first();
@@ -453,14 +652,30 @@ trait ManagesAdminDashboardAndTutor
                     ->update(['status_aktif' => ($newStatus === 'Aktif' ? 1 : 0)]);
             }
 
-            $targetRedirect = request()->input('redirect_to') === 'admin'
+            $msg = "Status tutor {$tutor->nama_lengkap} berhasil diubah menjadi {$newStatus}!";
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $msg,
+                    'data' => [
+                        'id_tutor' => $id,
+                        'status' => $newStatus,
+                    ],
+                ]);
+            }
+
+            $targetRedirect = $request->input('redirect_to') === 'admin'
                 ? redirect()->route('admin')
                 : redirect()->route('admin.tutor');
 
-            return $targetRedirect->with('success', "Status tutor {$tutor->nama_lengkap} berhasil diubah menjadi {$newStatus}!");
+            return $targetRedirect->with('success', $msg);
         }
 
-        $targetRedirect = request()->input('redirect_to') === 'admin'
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['success' => false, 'message' => 'Data tutor tidak ditemukan.'], 404);
+        }
+
+        $targetRedirect = $request->input('redirect_to') === 'admin'
             ? redirect()->route('admin')
             : redirect()->route('admin.tutor');
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\Admin\ManagesKeluarga;
 use App\Http\Controllers\Concerns\Admin\ManagesKredensialKeluarga;
 use App\Http\Controllers\Concerns\Admin\ManagesOrangTuaAndKontak;
 use App\Http\Controllers\Concerns\Admin\ManagesPaketBelajar;
+use App\Http\Controllers\Concerns\Admin\ManagesProgramKelas;
 use App\Http\Controllers\Concerns\Admin\ManagesSiswa;
 
 /**
@@ -26,5 +27,6 @@ class AdminController extends Controller
     use ManagesKredensialKeluarga;
     use ManagesOrangTuaAndKontak;
     use ManagesPaketBelajar;
+    use ManagesProgramKelas;
     use ManagesSiswa;
 }

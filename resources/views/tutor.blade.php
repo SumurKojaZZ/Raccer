@@ -526,6 +526,15 @@
                     </div>
                 @endif
 
+                @if (session('reset_credential_once'))
+                    <div class="alert alert-warning rounded-3 mb-4 shadow-sm" role="alert">
+                        <i class="bi bi-shield-lock-fill me-2"></i>
+                        <strong>{{ session('reset_credential_once')['label'] ?? 'Kredensial Baru' }}:</strong>
+                        <span class="badge bg-dark text-white font-monospace fs-6 ms-1">{{ session('reset_credential_once')['value'] ?? '-' }}</span>
+                        <small class="d-block text-muted mt-1">Salin sekarang — nilai ini hanya ditampilkan satu kali dan tersimpan sebagai hash di database.</small>
+                    </div>
+                @endif
+
                 <!-- Page Header: Judul & Subtitle Sesuai Wireframe -->
                 <div class="mb-4">
                     <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.3px;">Data & Manajemen Akun Tutor</h3>
@@ -974,8 +983,14 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer border-0 pt-0 pb-4 px-4">
-                        <button type="button" class="btn btn-light border bg-white px-4 py-2 rounded-3 text-secondary fw-semibold w-100" data-bs-dismiss="modal">
+                    <div class="modal-footer border-0 pt-0 pb-4 px-4 d-flex gap-2">
+                        <form method="POST" action="{{ route('admin.tutor.reset-password', $tutor->id_tutor ?? $tutor->id) }}" class="m-0 flex-grow-1">
+                            @csrf
+                            <button type="submit" class="btn btn-warning text-dark px-3 py-2 rounded-3 fw-semibold w-100">
+                                <i class="bi bi-key me-1"></i>Reset Sandi
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-light border bg-white px-4 py-2 rounded-3 text-secondary fw-semibold flex-grow-1" data-bs-dismiss="modal">
                             Tutup
                         </button>
                     </div>
