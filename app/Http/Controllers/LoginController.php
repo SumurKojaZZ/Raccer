@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\Auth\RendersAuthPortals;
 use App\Http\Controllers\Concerns\Auth\SeedsSampleAuthAccounts;
+use App\Models\PaketSiswa;
 use App\Models\Siswa;
 use App\Models\User;
 use App\Services\JadwalSiswaService;
@@ -795,16 +796,26 @@ class LoginController extends Controller
         // B-46: Ambil daftar pengumuman aktif untuk Orang Tua
         $pengumumanList = app(PengumumanService::class)->listPublikUntukAudiens('Orang_Tua');
 
-        // B-47: Ambil daftar jadwal sesi aktif per anak beserta status jadwal pengganti
+        // B-47, B-50, B-51: Jadwal sesi aktif, riwayat paket Selesai, dan tautan WhatsApp Tutor per anak
         $rescheduleService = app(RescheduleJadwalService::class);
         $materiService = app(MateriModulService::class);
         $jadwalPerAnak = [];
         $materiPerAnak = [];
+        $riwayatPaketSelesaiPerAnak = [];
+        $waTutorPerAnak = [];
         foreach ($siswaList as $s) {
             $sid = $s->id_siswa ?? $s->id ?? null;
             if ($sid) {
-                $jadwalPerAnak[$sid] = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+                $jadwalAnak = $rescheduleService->getJadwalUntukSiswa((int) $sid);
+                $jadwalPerAnak[$sid] = $jadwalAnak;
                 $materiPerAnak[$sid] = $materiService->getMateriUntukSiswa((int) $sid);
+                $riwayatPaketSelesaiPerAnak[$sid] = Schema::hasTable('paket_siswa')
+                    ? PaketSiswa::where('id_siswa', (int) $sid)
+                        ->where('status_paket', 'Selesai')
+                        ->orderByDesc('id_paket_siswa')
+                        ->get()
+                    : collect();
+                $waTutorPerAnak[$sid] = OrangTuaController::buildWaTutorLinksForSchedules($jadwalAnak, $s, $user->name ?? 'Wali Murid');
             }
         }
 
@@ -823,7 +834,9 @@ class LoginController extends Controller
             'raporPerAnak',
             'pengumumanList',
             'jadwalPerAnak',
-            'materiPerAnak'
+            'materiPerAnak',
+            'riwayatPaketSelesaiPerAnak',
+            'waTutorPerAnak'
         ));
     }
 

@@ -16,8 +16,7 @@ class RescheduleJadwalService
 {
     public function __construct(
         private readonly BentrokJadwalService $bentrokService
-    ) {
-    }
+    ) {}
 
     /**
      * Ubah jadwal kelas ke slot pengganti dengan validasi bentrok (B-12) dan tanpa memotong kuota ganda.
@@ -112,8 +111,8 @@ class RescheduleJadwalService
             $tanggalLamaRaw = $jadwal->tanggal ? Carbon::parse($jadwal->tanggal)->toDateString() : now()->toDateString();
             $jamMulaiLama = $jadwal->jam_mulai ?: $jadwal->waktu_mulai ?: '-';
             $jamSelesaiLama = $jadwal->jam_selesai ?: $jadwal->waktu_selesai ?: '-';
-            $jadwalLamaLabel = Carbon::parse($tanggalLamaRaw)->format('d/m/Y') . " {$jamMulaiLama}-{$jamSelesaiLama}";
-            $jadwalBaruLabel = Carbon::parse($tanggalBaru)->format('d/m/Y') . " {$data['jam_mulai_baru']}-{$data['jam_selesai_baru']}";
+            $jadwalLamaLabel = Carbon::parse($tanggalLamaRaw)->format('d/m/Y')." {$jamMulaiLama}-{$jamSelesaiLama}";
+            $jadwalBaruLabel = Carbon::parse($tanggalBaru)->format('d/m/Y')." {$data['jam_mulai_baru']}-{$data['jam_selesai_baru']}";
 
             $namaKelas = $jadwal->kelas ?: $jadwal->program ?: 'Kelas';
             $jumlahPeserta = $pesertaIds->count();
@@ -190,7 +189,7 @@ class RescheduleJadwalService
     public function getRiwayat(?string $tanggal = null, ?string $tutor = null): Collection
     {
         if (! Schema::hasTable('reschedule')) {
-            return new Collection();
+            return new Collection;
         }
 
         $query = Reschedule::query()->orderByDesc('id');
@@ -208,7 +207,65 @@ class RescheduleJadwalService
         }
 
         if ($tutor !== null && trim($tutor) !== '' && Schema::hasColumn('reschedule', 'tutor')) {
-            $query->where('tutor', 'like', '%' . trim($tutor) . '%');
+            $query->where('tutor', 'like', '%'.trim($tutor).'%');
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * B-40: Ambil log riwayat reschedule khusus kelas yang diampu oleh Tutor yang sedang login.
+     */
+    public function getRiwayatUntukTutor(User $user, ?string $tanggal = null): Collection
+    {
+        if (! Schema::hasTable('reschedule')) {
+            return new Collection;
+        }
+
+        $identifiers = app(RubrikRaporService::class)->getTutorIdentifiers($user);
+        if (empty($identifiers)) {
+            return new Collection;
+        }
+
+        $jadwalIds = new Collection;
+        if (Schema::hasTable('jadwal')) {
+            $jadwalIds = Jadwal::query()
+                ->where(function ($q) use ($identifiers): void {
+                    foreach ($identifiers as $ident) {
+                        $needle = '%'.mb_strtolower($ident).'%';
+                        $q->orWhereRaw('LOWER(COALESCE(tutor, "")) LIKE ?', [$needle])
+                            ->orWhereRaw('LOWER(COALESCE(tutor_pengampu, "")) LIKE ?', [$needle]);
+                    }
+                })
+                ->pluck('id')
+                ->unique()
+                ->values();
+        }
+
+        $query = Reschedule::query()
+            ->where(function ($q) use ($identifiers, $jadwalIds): void {
+                if ($jadwalIds->isNotEmpty()) {
+                    $q->whereIn('jadwal_id', $jadwalIds->all());
+                }
+                if (Schema::hasColumn('reschedule', 'tutor')) {
+                    foreach ($identifiers as $ident) {
+                        $needle = '%'.mb_strtolower($ident).'%';
+                        $q->orWhereRaw('LOWER(COALESCE(tutor, "")) LIKE ?', [$needle]);
+                    }
+                }
+            })
+            ->orderByDesc('id');
+
+        if ($tanggal !== null && trim($tanggal) !== '') {
+            if (Schema::hasColumn('reschedule', 'tanggal_baru')) {
+                $query->where(function ($sub) use ($tanggal): void {
+                    $sub->whereDate('tanggal_baru', $tanggal)
+                        ->orWhereDate('tanggal_lama', $tanggal)
+                        ->orWhereDate('created_at', $tanggal);
+                });
+            } else {
+                $query->whereDate('created_at', $tanggal);
+            }
         }
 
         return $query->get();
@@ -222,7 +279,7 @@ class RescheduleJadwalService
     public function getJadwalUntukSiswa(int $idSiswa): Collection
     {
         if (! Schema::hasTable('jadwal') || ! Schema::hasTable('peserta_jadwal')) {
-            return new Collection();
+            return new Collection;
         }
 
         $jadwalIds = DB::table('peserta_jadwal')
@@ -232,7 +289,7 @@ class RescheduleJadwalService
             ->values();
 
         if ($jadwalIds->isEmpty()) {
-            return new Collection();
+            return new Collection;
         }
 
         return Jadwal::query()

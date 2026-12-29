@@ -8,9 +8,11 @@ use App\Models\OrangTua;
 use App\Models\PaketSiswa;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\RescheduleJadwalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -1083,5 +1085,159 @@ class OrangTuaController extends Controller
                 'anak' => $anakData,
             ],
         ]);
+    }
+
+    /**
+     * B-50: Melihat riwayat paket kursus anak yang sudah Selesai (anti-IDOR keluarga_id).
+     */
+    public function riwayatPaketAnak(Request $request, int $id): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || (! $user->isOrangTua() && ! $user->isAdmin())) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            return response()->json(['success' => false, 'message' => 'Data anak tidak ditemukan.'], 404);
+        }
+
+        if ($user->isOrangTua()) {
+            $idKeluargaUser = self::resolveKeluargaIdFromUser($user);
+            if (! $idKeluargaUser || (int) $siswa->id_keluarga !== (int) $idKeluargaUser) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Anda hanya dapat melihat riwayat paket anak dalam Akun Keluarga Anda sendiri.'], 403);
+            }
+        }
+
+        $riwayat = Schema::hasTable('paket_siswa')
+            ? PaketSiswa::where('id_siswa', $siswa->id_siswa)
+                ->where('status_paket', 'Selesai')
+                ->orderByDesc('id_paket_siswa')
+                ->get()
+            : collect();
+
+        return response()->json([
+            'success' => true,
+            'siswa' => [
+                'id_siswa' => $siswa->id_siswa,
+                'nama_lengkap' => $siswa->nama_lengkap ?? $siswa->nama,
+                'nama_panggilan' => $siswa->nama_panggilan,
+            ],
+            'total' => $riwayat->count(),
+            'data' => $riwayat->values(),
+        ]);
+    }
+
+    /**
+     * B-51: Menghasilkan tautan WhatsApp (wa.me) untuk menghubungi Tutor terkait izin / permintaan reschedule.
+     */
+    public function hubungiTutorJadwal(Request $request, int $id): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || (! $user->isOrangTua() && ! $user->isAdmin())) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $siswa = Siswa::find($id);
+        if (! $siswa) {
+            return response()->json(['success' => false, 'message' => 'Data anak tidak ditemukan.'], 404);
+        }
+
+        if ($user->isOrangTua()) {
+            $idKeluargaUser = self::resolveKeluargaIdFromUser($user);
+            if (! $idKeluargaUser || (int) $siswa->id_keluarga !== (int) $idKeluargaUser) {
+                return response()->json(['success' => false, 'message' => 'Akses ditolak. Anda hanya dapat menghubungi tutor untuk anak dalam Akun Keluarga Anda sendiri.'], 403);
+            }
+        }
+
+        $jadwalList = app(RescheduleJadwalService::class)->getJadwalUntukSiswa($siswa->id_siswa);
+        $links = self::buildWaTutorLinksForSchedules($jadwalList, $siswa, $user->name ?? 'Wali Murid');
+
+        $items = $jadwalList->map(function ($jdw) use ($links): array {
+            $info = $links[$jdw->id] ?? null;
+
+            return [
+                'id_jadwal' => $jdw->id,
+                'program' => $jdw->program ?: $jdw->kelas,
+                'tanggal' => $jdw->tanggal ? (string) $jdw->tanggal : null,
+                'jam' => trim(($jdw->jam_mulai ?: $jdw->waktu_mulai).' - '.($jdw->jam_selesai ?: $jdw->waktu_selesai)),
+                'tutor_nama' => $jdw->tutor_pengampu ?: $jdw->tutor,
+                'wa_url' => $info['wa_url'] ?? null,
+                'pesan_template' => $info['pesan'] ?? null,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'siswa' => [
+                'id_siswa' => $siswa->id_siswa,
+                'nama_lengkap' => $siswa->nama_lengkap ?? $siswa->nama,
+            ],
+            'data' => $items,
+        ]);
+    }
+
+    /**
+     * Helper: Bangun tautan wa.me ke Tutor untuk daftar jadwal siswa (B-51).
+     *
+     * @param  Collection<int, mixed>  $jadwalList
+     * @return array<int, array{wa_url: string, pesan: string, nomor_wa: string}>
+     */
+    public static function buildWaTutorLinksForSchedules($jadwalList, object $siswa, string $namaWali): array
+    {
+        if (! Schema::hasTable('tutor') || $jadwalList->isEmpty()) {
+            return [];
+        }
+
+        $tutors = DB::table('tutor')->get();
+        $result = [];
+        $namaAnak = $siswa->nama_lengkap ?? $siswa->nama_panggilan ?? $siswa->nama ?? 'Anak';
+
+        foreach ($jadwalList as $jdw) {
+            $tutorName = trim((string) ($jdw->tutor_pengampu ?: ($jdw->tutor ?? '')));
+            if ($tutorName === '') {
+                continue;
+            }
+
+            $matchedTutor = $tutors->first(function ($t) use ($tutorName): bool {
+                $needle = mb_strtolower($tutorName);
+                foreach (['nama_panggilan', 'nama_lengkap', 'nama_gelar'] as $col) {
+                    $val = mb_strtolower(trim((string) ($t->{$col} ?? '')));
+                    if ($val !== '' && ($val === $needle || str_contains($val, $needle) || str_contains($needle, $val))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+
+            $rawWa = (string) ($matchedTutor?->nomor_whatsapp ?: ($matchedTutor?->whatsapp ?? ''));
+            $digits = preg_replace('/[^0-9]/', '', $rawWa) ?? '';
+            if ($digits === '') {
+                continue;
+            }
+            if (str_starts_with($digits, '0')) {
+                $digits = '62'.substr($digits, 1);
+            } elseif (! str_starts_with($digits, '62')) {
+                $digits = '62'.$digits;
+            }
+            if (strlen($digits) < 10) {
+                continue;
+            }
+
+            $namaKelas = $jdw->program ?: ($jdw->kelas ?: 'Kelas Robotika');
+            $tgl = $jdw->formatted_tanggal ?? ($jdw->tanggal ? (string) $jdw->tanggal : '-');
+            $jam = trim(($jdw->jam_mulai ?: ($jdw->waktu_mulai ?? '')).' - '.($jdw->jam_selesai ?: ($jdw->waktu_selesai ?? '')), ' -');
+
+            $pesan = "Halo {$tutorName}, saya {$namaWali} (wali dari {$namaAnak}). Izin menyampaikan konfirmasi kehadiran / permintaan reschedule untuk kelas {$namaKelas} pada {$tgl} ({$jam}). Terima kasih.";
+
+            $result[(int) $jdw->id] = [
+                'nomor_wa' => $digits,
+                'pesan' => $pesan,
+                'wa_url' => 'https://wa.me/'.$digits.'?text='.rawurlencode($pesan),
+            ];
+        }
+
+        return $result;
     }
 }

@@ -1504,6 +1504,11 @@
                                                     <span class="badge px-2 py-1 rounded-pill bg-light text-secondary border"
                                                         style="font-size: 0.74rem;">Terjadwal</span>
                                                 @endif
+                                                <button type="button" class="btn btn-outline-warning text-dark btn-sm rounded-3 px-2 py-1 fw-medium"
+                                                    style="font-size: 0.78rem;"
+                                                    onclick="openModalRescheduleTutor({{ (int) $j->id }}, '{{ addslashes($j->program ?? $j->kelas ?? 'Kelas Robotika') }}', '{{ addslashes($j->tanggal ?? date('Y-m-d')) }}', '{{ addslashes($j->jam_mulai ?? $j->waktu_mulai ?? '09:00') }}', '{{ addslashes($j->jam_selesai ?? $j->waktu_selesai ?? '10:30') }}', '{{ addslashes($j->lokasi ?? '') }}', '{{ addslashes($j->moda ?? 'Offline') }}')">
+                                                    <i class="bi bi-calendar2-event me-1"></i>Reschedule
+                                                </button>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-1 fw-medium btn-buka-presensi"
                                                     style="font-size: 0.8rem;"
                                                     data-jadwal-id="{{ $j->id }}"
@@ -1558,6 +1563,70 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- B-40: Log Riwayat Reschedule Khusus Kelas yang Diampu Tutor -->
+                    <div class="bg-white p-3 p-md-4 rounded-4 border shadow-sm mb-4" id="riwayatRescheduleTutorSection">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-warning-subtle text-warning-emphasis" style="width: 34px; height: 34px;">
+                                    <i class="bi bi-calendar2-range-fill"></i>
+                                </span>
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-dark">Log Riwayat Reschedule Kelas Saya</h6>
+                                    <small class="text-muted" style="font-size: 0.76rem;">Khusus perubahan jadwal pada kelas yang Anda ampu (B-40)</small>
+                                </div>
+                            </div>
+                            <span class="badge bg-light text-secondary border rounded-pill px-3 py-1" style="font-size: 0.74rem;">
+                                {{ ($riwayatRescheduleTutor ?? collect())->count() }} Riwayat
+                            </span>
+                        </div>
+
+                        @if (($riwayatRescheduleTutor ?? collect())->isNotEmpty())
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" style="font-size: 0.82rem;">
+                                    <thead class="table-light text-muted text-uppercase" style="font-size: 0.7rem;">
+                                        <tr>
+                                            <th>Kelas</th>
+                                            <th>Jadwal Lama</th>
+                                            <th>Jadwal Pengganti</th>
+                                            <th>Alasan</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($riwayatRescheduleTutor as $resItem)
+                                            <tr>
+                                                <td class="fw-semibold text-dark">{{ $resItem->kelas ?: '-' }}</td>
+                                                <td class="text-muted">
+                                                    {{ $resItem->tanggal_lama ? $resItem->tanggal_lama->format('d M Y') : '-' }}
+                                                    @if (! empty($resItem->jadwal_lama))
+                                                        <div style="font-size: 0.74rem;">{{ $resItem->jadwal_lama }}</div>
+                                                    @endif
+                                                </td>
+                                                <td class="text-primary fw-medium">
+                                                    {{ $resItem->tanggal_baru ? $resItem->tanggal_baru->format('d M Y') : '-' }}
+                                                    @if (! empty($resItem->jadwal_baru))
+                                                        <div style="font-size: 0.74rem;">{{ $resItem->jadwal_baru }}</div>
+                                                    @endif
+                                                </td>
+                                                <td class="text-muted">{{ $resItem->alasan ?: '-' }}</td>
+                                                <td>
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1">
+                                                        {{ $resItem->status ?: 'Disetujui' }}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
+                                <i class="bi bi-calendar-check d-block fs-4 mb-1 opacity-50"></i>
+                                Belum ada riwayat reschedule pada kelas yang Anda ampu.
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Bottom Section: Materi untuk Kelas Anda -->
@@ -2259,6 +2328,89 @@
                 window.location.reload();
             }
         });
+    </script>
+
+    <!-- Modal Reschedule Kelas Pengganti (Tutor) -->
+    <div class="modal fade" id="modalRescheduleJadwalTutor" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg p-2">
+                <div class="modal-header border-0 pb-1">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Reschedule Kelas Pengganti</h5>
+                        <small class="text-muted" id="rescheduleTutorSubtitle">Ajukan jadwal pengganti untuk kelas yang Anda ampu</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" id="formRescheduleJadwalTutor" action="#">
+                    @csrf
+                    <div class="modal-body pt-2" style="font-size: 0.85rem;">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark mb-1">Tanggal Pengganti <span class="text-danger">*</span></label>
+                            <input type="date" name="tanggal_baru" id="rescheduleTutorTanggalBaru" class="form-control rounded-3" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Jam Mulai Baru <span class="text-danger">*</span></label>
+                                <input type="time" name="jam_mulai_baru" id="rescheduleTutorJamMulaiBaru" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold text-dark mb-1">Jam Selesai Baru <span class="text-danger">*</span></label>
+                                <input type="time" name="jam_selesai_baru" id="rescheduleTutorJamSelesaiBaru" class="form-control rounded-3" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label fw-semibold text-dark mb-1">Lokasi / Ruangan Baru</label>
+                                <input type="text" name="lokasi_baru" id="rescheduleTutorLokasiBaru" class="form-control rounded-3">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label fw-semibold text-dark mb-1">Moda</label>
+                                <select name="moda_baru" id="rescheduleTutorModaBaru" class="form-select rounded-3">
+                                    <option value="Offline">Offline</option>
+                                    <option value="Online">Online</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold text-dark mb-1">Alasan Reschedule <span class="text-danger">*</span></label>
+                            <textarea name="alasan" id="rescheduleTutorAlasan" rows="3" class="form-control rounded-3" required minlength="5" maxlength="500"
+                                placeholder="Contoh: Penyesuaian jadwal / izin mendadak"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">Simpan Reschedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openModalRescheduleTutor(id, kelas, tanggal, jamMulai, jamSelesai, lokasi, moda) {
+            const form = document.getElementById('formRescheduleJadwalTutor');
+            if (form) {
+                form.action = '{{ url('/jadwal') }}/' + id + '/reschedule';
+            }
+            const sub = document.getElementById('rescheduleTutorSubtitle');
+            if (sub) {
+                sub.textContent = kelas + ' · Pindahkan jadwal tanpa memotong kuota ganda';
+            }
+            const normalizeTime = (val, fallback) => {
+                const clean = String(val || '').replace('.', ':').replace(/[^0-9:]/g, '').slice(0, 5);
+                return /^\d{2}:\d{2}$/.test(clean) ? clean : fallback;
+            };
+            document.getElementById('rescheduleTutorTanggalBaru').value = String(tanggal || '').slice(0, 10);
+            document.getElementById('rescheduleTutorJamMulaiBaru').value = normalizeTime(jamMulai, '09:00');
+            document.getElementById('rescheduleTutorJamSelesaiBaru').value = normalizeTime(jamSelesai, '10:30');
+            document.getElementById('rescheduleTutorLokasiBaru').value = lokasi || '';
+            document.getElementById('rescheduleTutorModaBaru').value = moda || 'Offline';
+            document.getElementById('rescheduleTutorAlasan').value = '';
+            if (window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRescheduleJadwalTutor')).show();
+            }
+        }
     </script>
 </body>
 

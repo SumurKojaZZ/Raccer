@@ -720,9 +720,21 @@
                                                             </div>
                                                         @endif
                                                     </div>
-                                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.72rem;">
-                                                        {{ $jdw->status ?: 'Terjadwal' }}
-                                                    </span>
+                                                    @php
+                                                        $waTutorLink = ($waTutorPerAnak[$s->id_siswa][$jdw->id]['wa_url'] ?? null);
+                                                    @endphp
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        @if (! empty($waTutorLink))
+                                                            <a href="{{ $waTutorLink }}" target="_blank" rel="noopener noreferrer"
+                                                               class="btn btn-sm btn-success rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1"
+                                                               style="font-size: 0.72rem;">
+                                                                <i class="bi bi-whatsapp"></i> Hubungi Tutor (Izin/Reschedule)
+                                                            </a>
+                                                        @endif
+                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                            {{ $jdw->status ?: 'Terjadwal' }}
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             @endforeach
                                         </div>
@@ -730,6 +742,47 @@
                                         <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
                                             <i class="bi bi-calendar-x d-block fs-4 mb-1 opacity-50"></i>
                                             Belum ada jadwal sesi aktif untuk {{ $s->nama_panggilan ?? $s->nama_lengkap }}.
+                                        </div>
+                                    @endif
+                                </div>
+
+                                {{-- B-50: Riwayat Paket Kursus Anak yang Sudah Selesai --}}
+                                @php
+                                    $paketSelesaiAnak = ($riwayatPaketSelesaiPerAnak ?? [])[$s->id_siswa] ?? collect();
+                                @endphp
+                                <div class="mt-3 p-3 rounded-3 border bg-white" id="riwayatPaketSelesai{{ $s->id_siswa }}">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.5px;">RIWAYAT PAKET KURSUS SELESAI</div>
+                                            <strong class="text-dark" style="font-size: 0.9rem;">Paket Selesai {{ $s->nama_panggilan ?? $s->nama_lengkap }}</strong>
+                                        </div>
+                                        <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                            {{ $paketSelesaiAnak->count() }} Paket Selesai
+                                        </span>
+                                    </div>
+
+                                    @if ($paketSelesaiAnak->isNotEmpty())
+                                        <div class="d-flex flex-column gap-2">
+                                            @foreach ($paketSelesaiAnak as $pkt)
+                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 px-3 rounded-3 border bg-light bg-opacity-50" style="font-size: 0.82rem;">
+                                                    <div>
+                                                        <div class="fw-bold text-dark">{{ $pkt->program ?: 'Program Belajar' }} &middot; {{ $pkt->jenis_paket ?: 'Paket' }}</div>
+                                                        <small class="text-muted">
+                                                            Sesi: {{ $pkt->sesi_terpakai ?? 0 }}/{{ $pkt->total_sesi ?? 0 }}
+                                                            @if (! empty($pkt->status_pembayaran))
+                                                                &bull; Pembayaran: {{ $pkt->status_pembayaran }}
+                                                            @endif
+                                                        </small>
+                                                    </div>
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                                        Selesai
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="text-center py-2 text-muted" style="font-size: 0.8rem;">
+                                            Belum ada riwayat paket kursus yang berstatus Selesai.
                                         </div>
                                     @endif
                                 </div>

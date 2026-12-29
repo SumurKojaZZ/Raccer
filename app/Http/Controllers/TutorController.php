@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\MateriModulService;
 use App\Services\PengumumanService;
 use App\Services\PresensiService;
+use App\Services\RescheduleJadwalService;
 use App\Services\RubrikRaporService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -170,6 +171,9 @@ class TutorController extends Controller
         $tutorJadwalIds = $allJadwalTutor->pluck('id')->filter()->map(fn ($id) => (int) $id)->values()->all();
         $materiTutorList = app(MateriModulService::class)->getMateriUntukDaftarJadwal($tutorJadwalIds);
 
+        // Sprint 5 (B-40): Log riwayat reschedule khusus kelas yang diampu Tutor
+        $riwayatRescheduleTutor = app(RescheduleJadwalService::class)->getRiwayatUntukTutor($user);
+
         return view('portal-tutor', compact(
             'user',
             'tutorProfile',
@@ -192,6 +196,7 @@ class TutorController extends Controller
             'totalSiswaTerdaftar',
             'pengumumanList',
             'activeTab',
+            'riwayatRescheduleTutor',
             'filterJadwal',
             'kriteriaRubrikList',
             'evaluasiSesiList',

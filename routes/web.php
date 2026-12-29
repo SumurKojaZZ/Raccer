@@ -309,8 +309,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/jadwal/{jadwal}/reschedule', [RescheduleController::class, 'rescheduleJadwal'])->name('jadwal.reschedule');
     Route::post('/api/jadwal/{jadwal}/reschedule', [RescheduleController::class, 'rescheduleJadwal'])->name('api.jadwal.reschedule');
 
+    // B-40: Log riwayat reschedule khusus kelas yang diampu Tutor
+    Route::get('/api/tutor/reschedule/riwayat', [RescheduleController::class, 'riwayatTutor'])->name('api.tutor.reschedule.riwayat');
+
     // B-47: Daftar Jadwal Sesi Anak & Status Jadwal Pengganti (Orang Tua, anti-IDOR keluarga_id)
     Route::get('/api/orang-tua/anak/{id}/jadwal', [RescheduleController::class, 'jadwalAnakOrangTua'])->name('api.orang-tua.anak.jadwal');
+    Route::get('/api/orang-tua/anak/{id}/riwayat-paket', [OrangTuaController::class, 'riwayatPaketAnak'])->whereNumber('id')->name('api.orang-tua.anak.riwayat-paket');
+    Route::get('/api/orang-tua/anak/{id}/hubungi-tutor', [OrangTuaController::class, 'hubungiTutorJadwal'])->whereNumber('id')->name('api.orang-tua.anak.hubungi-tutor');
 
     // Sprint 5: Materi & Modul Belajar (B-34, B-35, B-54, B-61) — storage non-public + anti-IDOR
     Route::post('/tutor/jadwal/{jadwal}/materi', [MateriModulController::class, 'store'])->name('tutor.jadwal.materi.store');

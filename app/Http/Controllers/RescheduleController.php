@@ -18,8 +18,7 @@ class RescheduleController extends Controller
 {
     public function __construct(
         private readonly RescheduleJadwalService $rescheduleService
-    ) {
-    }
+    ) {}
 
     /**
      * Reschedule jadwal kelas ke slot pengganti (B-39: Admin atau Tutor pengampu).
@@ -156,6 +155,31 @@ class RescheduleController extends Controller
         return response()->json([
             'success' => true,
             'data' => $jadwalList,
+        ]);
+    }
+
+    /**
+     * B-40: Log riwayat reschedule khusus kelas yang diampu oleh Tutor.
+     */
+    public function riwayatTutor(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || (! $user->isTutor() && ! $user->isAdmin())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Tutor atau Admin.',
+            ], 403);
+        }
+
+        $tanggal = $request->query('tanggal');
+        $riwayat = $user->isAdmin()
+            ? $this->rescheduleService->getRiwayat($tanggal)
+            : $this->rescheduleService->getRiwayatUntukTutor($user, $tanggal);
+
+        return response()->json([
+            'success' => true,
+            'total' => $riwayat->count(),
+            'data' => $riwayat->values(),
         ]);
     }
 }
