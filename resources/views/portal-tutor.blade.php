@@ -1565,6 +1565,109 @@
                         </div>
                     </div>
 
+                    <!-- B-33: Rekap Kehadiran Bulanan Kelas yang Diampu Tutor -->
+                    @php
+                        $rekapSafe = $rekapKehadiranTutor ?? [
+                            'bulan' => now()->month,
+                            'tahun' => now()->year,
+                            'periode_label' => now()->locale('id')->isoFormat('MMMM Y'),
+                            'summary' => ['total_sesi' => 0, 'hadir' => 0, 'izin_sakit' => 0, 'hangus' => 0, 'total_presensi' => 0],
+                            'per_kelas' => [],
+                        ];
+                        $bulanList = [
+                            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                        ];
+                    @endphp
+                    <div class="bg-white p-3 p-md-4 rounded-4 border shadow-sm mb-4" id="rekapKehadiranTutorSection">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 34px; height: 34px;">
+                                    <i class="bi bi-clipboard2-data-fill"></i>
+                                </span>
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-dark">Rekap Kehadiran Bulanan</h6>
+                                    <small class="text-muted" style="font-size: 0.76rem;">Ringkasan Hadir, Izin/Sakit, dan Hangus kelas yang Anda ampu — {{ $rekapSafe['periode_label'] }} (B-33)</small>
+                                </div>
+                            </div>
+                            <form method="GET" action="{{ route('tutor') }}#rekapKehadiranTutorSection" class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="hidden" name="tab" value="{{ $activeTab ?? 'beranda' }}">
+                                <select name="bulan_rekap" class="form-select form-select-sm rounded-3" style="width: auto;">
+                                    @foreach ($bulanList as $num => $label)
+                                        <option value="{{ $num }}" @selected((int) $rekapSafe['bulan'] === $num)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="number" name="tahun_rekap" value="{{ $rekapSafe['tahun'] }}" min="2020" max="2100" class="form-control form-control-sm rounded-3" style="width: 84px;">
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Filter</button>
+                            </form>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle text-center">
+                                    <div class="fw-bold fs-4 text-success-emphasis">{{ $rekapSafe['summary']['hadir'] }}</div>
+                                    <div class="small fw-semibold text-success-emphasis">Hadir</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-warning-subtle border border-warning-subtle text-center">
+                                    <div class="fw-bold fs-4 text-warning-emphasis">{{ $rekapSafe['summary']['izin_sakit'] }}</div>
+                                    <div class="small fw-semibold text-warning-emphasis">Izin / Sakit</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-danger-subtle border border-danger-subtle text-center">
+                                    <div class="fw-bold fs-4 text-danger-emphasis">{{ $rekapSafe['summary']['hangus'] }}</div>
+                                    <div class="small fw-semibold text-danger-emphasis">Hangus</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-light border text-center">
+                                    <div class="fw-bold fs-4 text-dark">{{ $rekapSafe['summary']['total_sesi'] }}</div>
+                                    <div class="small fw-semibold text-muted">Total Sesi</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (! empty($rekapSafe['per_kelas']))
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" style="font-size: 0.82rem;">
+                                    <thead class="table-light text-muted text-uppercase" style="font-size: 0.7rem;">
+                                        <tr>
+                                            <th>Tanggal</th>
+                                            <th>Program / Kelas</th>
+                                            <th class="text-center">Hadir</th>
+                                            <th class="text-center">Izin/Sakit</th>
+                                            <th class="text-center">Hangus</th>
+                                            <th class="text-center">Peserta</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($rekapSafe['per_kelas'] as $item)
+                                            <tr>
+                                                <td class="text-muted">{{ $item['tanggal'] }}</td>
+                                                <td class="fw-semibold text-dark">
+                                                    {{ $item['kelas'] }}
+                                                    <div class="text-muted fw-normal" style="font-size: 0.74rem;">{{ $item['program'] }}</div>
+                                                </td>
+                                                <td class="text-center"><span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2">{{ $item['hadir'] }}</span></td>
+                                                <td class="text-center"><span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2">{{ $item['izin_sakit'] }}</span></td>
+                                                <td class="text-center"><span class="badge bg-danger-subtle text-danger-emphasis rounded-pill px-2">{{ $item['hangus'] }}</span></td>
+                                                <td class="text-center fw-semibold">{{ $item['total_peserta'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="text-center py-3 text-muted" style="font-size: 0.82rem;">
+                                <i class="bi bi-calendar-x d-block fs-4 mb-1 opacity-50"></i>
+                                Belum ada data kehadiran pada bulan {{ $rekapSafe['periode_label'] }} untuk kelas yang Anda ampu.
+                            </div>
+                        @endif
+                    </div>
+
                     <!-- B-40: Log Riwayat Reschedule Khusus Kelas yang Diampu Tutor -->
                     <div class="bg-white p-3 p-md-4 rounded-4 border shadow-sm mb-4" id="riwayatRescheduleTutorSection">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
@@ -1715,11 +1818,6 @@
                     </div>
                 @endif
 
-                <!-- Footer Copyright & Timezone -->
-                <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between text-muted pt-2 pb-3"
-                    style="font-size: 0.78rem;">
-                    <span>© 2026 RACER ROBOTIC. Bertumbuh bersama teknologi.</span>
-                    <span>Semua jadwal dalam Waktu Indonesia Barat (WIB)</span>
                 <!-- ================= MATERI & MODUL BELAJAR PER SESI (B-34 & B-35) ================= -->
                 <section class="mt-4 bg-white border rounded-4 p-4 shadow-sm" id="panelMateriTutor">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
@@ -1841,6 +1939,12 @@
                         </div>
                     @endif
                 </section>
+
+                <!-- Footer Copyright & Timezone -->
+                <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between text-muted pt-3 pb-3 mt-2"
+                    style="font-size: 0.78rem;">
+                    <span>© 2026 RACER ROBOTIC. Bertumbuh bersama teknologi.</span>
+                    <span>Semua jadwal dalam Waktu Indonesia Barat (WIB)</span>
                 </div>
             </main>
         </div>

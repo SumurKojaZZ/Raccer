@@ -1406,6 +1406,17 @@
                                 <a href="{{ route('admin.export.students') }}" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1">
                                     <i class="bi bi-file-earmark-spreadsheet-fill"></i> Ekspor CSV
                                 </a>
+                                <form method="GET" action="{{ route('admin.export.rekap-kehadiran') }}" class="d-inline-flex align-items-center gap-1" id="formExportRekapKehadiran">
+                                    <select name="bulan" class="form-select form-select-sm rounded-pill" style="width: auto;" title="Bulan Rekap">
+                                        @for ($m = 1; $m <= 12; $m++)
+                                            <option value="{{ $m }}" @selected($m === now()->month)>{{ \Illuminate\Support\Carbon::createFromDate(null, $m, 1)->locale('id')->isoFormat('MMM') }}</option>
+                                        @endfor
+                                    </select>
+                                    <input type="number" name="tahun" value="{{ now()->year }}" min="2020" max="2100" class="form-control form-control-sm rounded-pill" style="width: 78px;" title="Tahun Rekap">
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1" title="Unduh rekap kehadiran bulanan seluruh siswa (CSV, B-26)">
+                                        <i class="bi bi-download"></i> Rekap Hadir CSV
+                                    </button>
+                                </form>
                                 <a href="{{ route('admin.siswa.direktori') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                                     Kelola Status &amp; Filter
                                 </a>

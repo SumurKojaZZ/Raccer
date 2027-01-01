@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\MateriModulService;
 use App\Services\PengumumanService;
 use App\Services\PresensiService;
+use App\Services\RekapKehadiranService;
 use App\Services\RescheduleJadwalService;
 use App\Services\RubrikRaporService;
 use Illuminate\Http\JsonResponse;
@@ -174,6 +175,11 @@ class TutorController extends Controller
         // Sprint 5 (B-40): Log riwayat reschedule khusus kelas yang diampu Tutor
         $riwayatRescheduleTutor = app(RescheduleJadwalService::class)->getRiwayatUntukTutor($user);
 
+        // Sprint 5 (B-33): Rekap kehadiran bulanan khusus kelas yang diampu Tutor
+        $bulanRekap = (int) $request->input('bulan_rekap', $bulanKalender);
+        $tahunRekap = (int) $request->input('tahun_rekap', $tahunKalender);
+        $rekapKehadiranTutor = app(RekapKehadiranService::class)->rekapUntukTutor($user, $bulanRekap, $tahunRekap);
+
         return view('portal-tutor', compact(
             'user',
             'tutorProfile',
@@ -197,6 +203,9 @@ class TutorController extends Controller
             'pengumumanList',
             'activeTab',
             'riwayatRescheduleTutor',
+            'rekapKehadiranTutor',
+            'bulanRekap',
+            'tahunRekap',
             'filterJadwal',
             'kriteriaRubrikList',
             'evaluasiSesiList',

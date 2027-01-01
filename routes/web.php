@@ -7,6 +7,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MateriModulController;
 use App\Http\Controllers\OrangTuaController;
 use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\RekapKehadiranController;
 use App\Http\Controllers\RescheduleController;
 use App\Http\Controllers\RubrikRaporController;
 use App\Http\Controllers\SiswaPresensiController;
@@ -116,12 +117,16 @@ Route::middleware(['auth', CheckIdleTimeout::class, 'admin'])->group(function ()
 Route::middleware([CheckIdleTimeout::class, EnsureAdminStrict::class])->group(function () {
     Route::get('/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('admin.export.students');
     Route::post('/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('admin.import.students.validate');
+    Route::get('/admin/export/rekap-kehadiran', [RekapKehadiranController::class, 'exportAdmin'])->name('admin.export.rekap-kehadiran');
+    Route::get('/admin/rekap-kehadiran', [RekapKehadiranController::class, 'rekapAdmin'])->name('admin.rekap-kehadiran');
 });
 
 Route::middleware([EnsureAdminStrict::class])->group(function () {
     Route::get('/api/admin/export/students', [ExportImportSiswaController::class, 'exportStudents'])->name('api.admin.export.students');
     Route::post('/api/admin/import/students/validate', [ExportImportSiswaController::class, 'validateImport'])->name('api.admin.import.students.validate');
     Route::get('/api/admin/audit/ekspor', [ExportImportSiswaController::class, 'indexAuditLogs'])->name('api.admin.audit.ekspor');
+    Route::get('/api/admin/rekap-kehadiran', [RekapKehadiranController::class, 'rekapAdmin'])->name('api.admin.rekap-kehadiran');
+    Route::get('/api/admin/export/rekap-kehadiran', [RekapKehadiranController::class, 'exportAdmin'])->name('api.admin.export.rekap-kehadiran');
 });
 
 // ── API Admin Endpoint ──────────────────────────────────
@@ -272,6 +277,9 @@ Route::middleware(['auth', 'tutor', CheckIdleTimeout::class])->group(function ()
     Route::delete('/tutor/rubrik/{id}', [RubrikRaporController::class, 'destroyRubrik'])->name('tutor.rubrik.destroy');
     Route::post('/tutor/jadwal/{id}/evaluasi', [RubrikRaporController::class, 'storeEvaluasiSesi'])->name('tutor.jadwal.evaluasi.store');
     Route::post('/tutor/rapor-akhir', [RubrikRaporController::class, 'storeRaporAkhir'])->name('tutor.rapor-akhir.store');
+
+    // B-33: Rekap Kehadiran Bulanan Kelas yang Diampu Tutor
+    Route::get('/tutor/rekap-kehadiran', [RekapKehadiranController::class, 'rekapTutor'])->name('tutor.rekap-kehadiran');
 });
 
 // ── API Tutor Endpoint (Jadwal Mengajar Pribadi Terisolasi & Filter Hari/Minggu) ──
@@ -282,6 +290,7 @@ Route::middleware(['auth', 'tutor'])->group(function () {
     Route::get('/api/tutor/jadwal/{id}/peserta', [TutorController::class, 'getPesertaJadwal'])->name('api.tutor.jadwal.peserta');
     Route::match(['post', 'put', 'patch'], '/api/tutor/jadwal/{id}/link', [TutorController::class, 'updateLinkKelas'])->name('api.tutor.jadwal.link');
     Route::post('/api/tutor/jadwal/{id}/presensi', [TutorController::class, 'simpanPresensi'])->name('api.tutor.jadwal.presensi');
+    Route::get('/api/tutor/rekap-kehadiran', [RekapKehadiranController::class, 'rekapTutor'])->name('api.tutor.rekap-kehadiran');
 });
 
 // ── Shared Endpoint Peserta Jadwal, Link Kelas Online, & Rubrik/E-Rapor (Sprint 4: B-36, B-37, B-38, B-53, B-60) ──

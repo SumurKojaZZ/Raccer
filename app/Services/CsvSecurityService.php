@@ -117,7 +117,12 @@ class CsvSecurityService
         $content = stream_get_contents($stream);
         fclose($stream);
 
-        return $content === false ? '' : $content;
+        if ($content === false || $content === '') {
+            return '';
+        }
+
+        // Prefix UTF-8 BOM agar Excel membaca karakter Unicode (·, —, dsb.) dengan benar
+        return "\xEF\xBB\xBF".$content;
     }
 
     /**
